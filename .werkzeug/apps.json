@@ -1,0 +1,192 @@
+[
+ {
+  "slug": "zackbuero",
+  "color": "#1D4E89",
+  "name": "ZackBüro",
+  "new": true,
+  "tagline": "Alles in einer App für kleine Firmen",
+  "shot": "zackbuero-start.jpg",
+  "text": "Dein ganzes Büro. Eine App. Kein Abo. Kunden, Angebot bis Rechnung, Lager, Einkauf, Projekte, Personal und offene Posten.",
+  "price": "499 €"
+ },
+ {
+  "slug": "zackservice",
+  "color": "#B23C0A",
+  "name": "ZackService",
+  "new": false,
+  "tagline": "Die Büro-App für alle Gewerke",
+  "shot": "zackservice-start.jpg",
+  "text": "Vom Angebot bis zur Buchhaltung – alles an einem Ort. Du kannst mehr als ein Gewerk? Deine App auch.",
+  "price": "249 €"
+ },
+ {
+  "slug": "zackservice-kfz",
+  "color": "#A93F06",
+  "name": "ZackService Kfz",
+  "new": false,
+  "tagline": "Die Büro-App für die Kfz-Werkstatt",
+  "shot": "zackservice-kfz-start.jpg",
+  "text": "Jedes Auto im Blick – vom Kostenvoranschlag bis zur Abholung. Dazu Reifen-Einlagerung und Gebrauchtwagenhandel.",
+  "price": "299 €"
+ },
+ {
+  "slug": "hausmeister-pro",
+  "color": "#2F6B1A",
+  "name": "Hausmeister Pro",
+  "new": false,
+  "tagline": "Die Büro-App für Hausmeisterdienste",
+  "shot": "hausmeister-pro-start.jpg",
+  "text": "Jedes Objekt im Griff – ohne Zettel. Jeder Einsatz geplant, jeder Schlüssel gefunden.",
+  "price": "199 €"
+ },
+ {
+  "slug": "fewoverwaltung-pro",
+  "color": "#0B6E63",
+  "name": "FewoVerwaltung Pro",
+  "new": false,
+  "tagline": "Die Büro-App für Ferienwohnungen",
+  "shot": "fewoverwaltung-pro-start.jpg",
+  "text": "Vermieten ohne Zettelwirtschaft. Von der Anfrage bis zur Rechnung in zwei Minuten.",
+  "price": "149 €"
+ },
+ {
+  "slug": "hufschmied-pro",
+  "color": "#8E4515",
+  "name": "Hufschmied Pro",
+  "new": false,
+  "tagline": "Die Büro-App für den Huf",
+  "shot": "hufschmied-pro-start.jpg",
+  "text": "Weniger Büro. Mehr Huf. Vom Stall zur fertigen Rechnung in vier Schritten – auf dem Handy, im Auto, im Stall.",
+  "price": "199 €"
+ },
+ {
+  "slug": "reitstall-pro",
+  "color": "#6A3F1E",
+  "name": "Reitstall Pro",
+  "new": false,
+  "tagline": "Die Büro-App für Reitställe",
+  "shot": "reitstall-pro-start.jpg",
+  "text": "Den Stall im Griff – ohne Zettel. Jedes Pferd im Blick, vom Futter bis zum Ausritt.",
+  "price": "199 €"
+ },
+ {
+  "slug": "zackmiete",
+  "color": "#8E3320",
+  "name": "ZackMiete",
+  "new": false,
+  "tagline": "Die Vermieter-App ohne Abo",
+  "shot": "zackmiete-start.jpg",
+  "text": "Deine Wohnungen. Deine Mieter. Zack abgerechnet. Für private Vermieter: Mieteingang, Kaution und Nebenkostenabrechnung für alle Mieter auf einmal.",
+  "price": "199 €"
+ },
+ {
+  "slug": "zackmiete-pro",
+  "color": "#1D262F",
+  "name": "ZackMiete Pro",
+  "new": false,
+  "tagline": "Für Wohnen und Gewerbe",
+  "shot": "zackmiete-pro-start.jpg",
+  "text": "Laden, Büro, Wohnung. Ein Haus. Eine App. Alles aus ZackMiete – plus Umsatzsteuer, Indexmiete und DATEV-Export.",
+  "price": "599 €"
+ },
+ {
+  "slug": "zackvertrieb",
+  "color": "#164A99",
+  "name": "ZackVertrieb",
+  "new": false,
+  "tagline": "Die Vertriebs-App ohne Abo",
+  "shot": "zackvertrieb-start.jpg",
+  "text": "Mehr Abschlüsse. Kein Kunde vergessen. Zack verkauft. Jedes Geschäft im Blick, jeder nächste Schritt geplant.",
+  "price": "299 €"
+ },
+ {
+  "slug": "zackhandel",
+  "color": "#861D47",
+  "name": "ZackHandel",
+  "new": false,
+  "tagline": "Die Händler-App ohne Abo",
+  "shot": "zackhandel-start.jpg",
+  "text": "Verkaufen. Abrechnen. Kasse stimmt. Zack fertig. Warenkorb, Rechnungen und Kassenbuch – dazu Service, Software und Ankauf.",
+  "price": "299 €"
+ },
+ {
+  "slug": "zackverein",
+  "color": "#146C3A",
+  "name": "ZackVerein",
+  "new": false,
+  "tagline": "Die Vereinsverwaltung ohne Abo",
+  "shot": "zackverein-start.jpg",
+  "text": "Euer Verein. Ein Büro. Zack erledigt. Beiträge, Kasse und Versammlung – fertig für Mitglieder und Finanzamt.",
+  "price": "149 €"
+ },
+ {
+  "slug": "zackdart",
+  "color": "#C8202E",
+  "name": "ZackDart",
+  "new": false,
+  "tagline": "Die App für euren Dartverein",
+  "shot": "zackdart-start.jpg",
+  "text": "Euer Dartverein. Ein Board. Zack erledigt. Liga, Turniere, Zähler und Training – und die komplette Mitgliederverwaltung gleich dazu.",
+  "price": "149 €"
+ },
+ {
+  "slug": "zackbossel",
+  "color": "#2B7A3D",
+  "name": "ZackBossel",
+  "new": false,
+  "tagline": "Die App für Boßel- und Klootschießervereine",
+  "shot": "zackbossel-start.jpg",
+  "text": "Euer Boßelverein. Eine Straße. Zack erledigt. Punktspiele nach FKV-Regeln, Boßelzettel an der Strecke, Einzelwerfen und Gästetouren – und die komplette Mitgliederverwaltung gleich dazu.",
+  "price": "149 €"
+ },
+ {
+  "slug": "zackjagd",
+  "color": "#3B6B2C",
+  "name": "ZackJagd",
+  "new": false,
+  "tagline": "Die Revier-App für Jäger und Pächter",
+  "shot": "zackjagd-start.jpg",
+  "text": "Dein Revier. Dein Handy. Zack erledigt. Strecke und Abschussplan, Büchsenlicht, Revierkarte mit Hochsitzen, Wildbret mit Trichinen-Kontrolle und der Drückjagd-Planer – auch draußen ohne Netz.",
+  "price": "199 €"
+ },
+ {
+  "slug": "zackwehr",
+  "color": "#C8102E",
+  "name": "ZackWehr",
+  "new": false,
+  "tagline": "Die App für die Freiwillige Feuerwehr",
+  "shot": "zackwehr-start.jpg",
+  "text": "Einsatzbereit. Auf einen Blick. Zack erledigt. Einsatzberichte, Atemschutz-Ampel, Dienstplan mit Anwesenheit, Fahrzeuge und Geräteprüfungen – auch im Gerätehaus ohne Netz.",
+  "price": "199 €"
+ },
+ {
+  "slug": "zackangel",
+  "color": "#0B6E8F",
+  "name": "ZackAngel",
+  "new": true,
+  "tagline": "Die App für Angelvereine",
+  "shot": "zackangel-start.jpg",
+  "text": "Dein Verein. Dein Wasser. Zack erledigt. Fangbuch mit Schonzeit-Warnung, Gewässer und Besatz, Erlaubnisscheine, Gastkarten und Arbeitsdienst – auch am Wasser ohne Netz.",
+  "price": "149 €"
+ },
+ {
+  "slug": "zackimker",
+  "color": "#B57B06",
+  "name": "ZackImker",
+  "new": true,
+  "tagline": "Die App für Imker",
+  "shot": "zackimker-start.jpg",
+  "text": "Deine Bienen. Dein Honig. Zack erledigt. Stockkarte, Varroa und Bestandsbuch, Ernte, Etiketten und Verkauf – auch am Bienenstand ohne Netz.",
+  "price": "149 €"
+ },
+ {
+  "slug": "nornet-pro",
+  "color": "#3730A3",
+  "name": "NOR::NET Pro",
+  "new": false,
+  "tagline": "Netzwerk-Dokumentation für IT-Profis",
+  "shot": "nornet-pro-start.jpg",
+  "text": "Dein Netzwerk. Komplett dokumentiert. Ohne Cloud. Racks, Kabel, Etagen, IP-Adressen und Ausfallrisiken in einer Datei.",
+  "price": "499 €"
+ }
+]
