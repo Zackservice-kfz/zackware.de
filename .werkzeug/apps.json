@@ -188,5 +188,15 @@
   "shot": "nornet-pro-start.jpg",
   "text": "Dein Netzwerk. Komplett dokumentiert. Ohne Cloud. Racks, Kabel, Etagen, IP-Adressen und Ausfallrisiken in einer Datei.",
   "price": "499 €"
+ },
+ {
+  "slug": "zackprojekt-pro",
+  "color": "#0F2A4A",
+  "name": "ZackProjekt Pro",
+  "new": true,
+  "tagline": "IT-Projekte, Doku & Wartung für IT-Profis",
+  "shot": "zackprojekt-pro-start.jpg",
+  "text": "IT-Projekte. Doku. Wartung. Zack erledigt. Handbücher per Assistent, Protokolle mit Unterschrift, Wartungsverträge, Datenschutz und NIS-2 – ohne Cloud, ohne Abo.",
+  "price": "499 €"
  }
 ]

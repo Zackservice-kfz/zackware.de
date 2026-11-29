@@ -18,8 +18,8 @@ WORLDS = [
    ['hufschmied-pro', 'reitstall-pro', 'zackjagd', 'zackimker']),
   ('vereine', 'Vereine & Ehrenamt', 'Für Vorstand, Kasse und Mannschaft', 'Mitglieder, Beiträge, Kasse und Versammlung – plus alles, was euren Sport oder eure Wehr ausmacht.', '#C2185B', '#FF5C8A', 'people',
    ['zackverein', 'zackdart', 'zackbossel', 'zackangel', 'zackwehr']),
-  ('profi', 'Für IT-Profis', 'Für IT-Abteilungen und Systemhäuser', 'Netzwerk-Dokumentation ohne Cloud – nachweisbar, offline und auf dem Stick dabei.', '#4338CA', '#22D3EE', 'chip',
-   ['nornet-pro']),
+  ('profi', 'Für IT-Profis', 'Für IT-Abteilungen und Systemhäuser', 'Netzwerk-Dokumentation und IT-Projekte ohne Cloud – nachweisbar, offline und auf dem Stick dabei.', '#4338CA', '#22D3EE', 'chip',
+   ['nornet-pro', 'zackprojekt-pro']),
 ]
 WORLD_OF = {s: w for w in WORLDS for s in w[7]}
 assert set(WORLD_OF) == set(A), set(A) ^ set(WORLD_OF)
@@ -53,7 +53,7 @@ LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg
 def header(pre, active=''):
     dd = ''.join(f'<a href="{pre}index.html#welt-{w[0]}" style="--wc:{w[4]};--wc2:{w[5]}"><span class="wi">{I(w[6])}</span><span><b>{e(w[1])}</b><small>{len(w[7])} {"App" if len(w[7]) == 1 else "Apps"} · {e(w[2])}</small></span></a>' for w in WORLDS)
     return (f'<header class="top"><div class="wrap"><a class="brand" href="{pre}index.html">{LOGO}<span>Zack<b>Ware</b></span></a>'
-            f'<nav id="nav"><div class="dd"><a href="{pre}index.html#apps" class="ddt">Apps {I("down", "i s")}</a><div class="ddm">{dd}<a class="ddall" href="{pre}index.html#apps">Alle 19 Apps ansehen {I("arrow", "i s")}</a></div></div>'
+            f'<nav id="nav"><div class="dd"><a href="{pre}index.html#apps" class="ddt">Apps {I("down", "i s")}</a><div class="ddm">{dd}<a class="ddall" href="{pre}index.html#apps">Alle {len(ORDER)} Apps ansehen {I("arrow", "i s")}</a></div></div>'
             f'<a href="{pre}profi.html" class="pro{" on" if active == "profi" else ""}">{I("chip", "i s")} Für IT-Profis</a><a href="{pre}index.html#preise">Preise</a><a href="{pre}index.html#kein-abo">Kein Abo</a><a href="{pre}index.html#ueber-mich">Über mich</a>'
             f'<a class="btn sm" href="{pre}index.html#kontakt">{I("wa")} Kontakt</a></nav>'
             f'<button class="burger" aria-label="Menü" onclick="document.body.classList.toggle(\'open\')">{I("menu")}</button></div></header>')
@@ -80,14 +80,16 @@ def card(s, pre):
 
 def related(s, pre):
     w = WORLD_OF[s]; same = [x for x in w[7] if x != s]
-    if w[0] == 'profi': same = ['zackbuero', 'zackhandel', 'zackvertrieb']
-    i = ORDER.index(s); fill = [x for x in ORDER[i + 1:] + ORDER[:i] if x != s and x not in same and x != 'nornet-pro']
+    if w[0] == 'profi': same = [x for x in w[7] if x != s] + ['zackbuero', 'zackvertrieb']
+    i = ORDER.index(s); fill = [x for x in ORDER[i + 1:] + ORDER[:i] if x != s and x not in same and WORLD_OF[x][0] != 'profi']
     pick = (same + fill)[:3]
     return f'<h2 style="margin-top:48px">Das könnte dich auch interessieren</h2><div class="grid">' + ''.join(card(x, pre) for x in pick) + '</div>'
 
 # ---------- Startseite ----------
 def index():
-    head = rd('.werkzeug/index_head.html').replace('<link rel="stylesheet" href="style.css">', '<link rel="stylesheet" href="style.css?v=3">')
+    head = re.sub(r'\d+ Apps ohne Abo', f'{len(ORDER)} Apps ohne Abo', rd('.werkzeug/index_head.html'))
+    if 'zackprojekt-pro.html' not in head: head = head.replace('"name": "NOR::NET Pro"}]}', '"name": "NOR::NET Pro"}, {"@type": "ListItem", "position": 20, "url": "https://zackware.de/apps/zackprojekt-pro.html", "name": "ZackProjekt Pro"}]}')
+    head = head.replace('<link rel="stylesheet" href="style.css">', '<link rel="stylesheet" href="style.css?v=3">')
     icons = ''.join(f'<a href="apps/{s}.html" title="{e(A[s]["name"])}"><img src="img/{s}-icon.png" alt="{e(A[s]["name"])}" width="54" height="54"></a>' for s in ORDER)
     tiles = ''.join(f'<a class="wtile" href="#welt-{w[0]}" style="--wc:{w[4]};--wc2:{w[5]}"><span class="wi">{I(w[6])}</span><b>{e(w[1])}</b><small>{e(w[2])}</small>'
                     f'<span class="wic">{"".join(f"<img src=img/{s}-icon.png alt=\"\" width=30 height=30 loading=lazy>" for s in w[7])}</span><span class="wn">{len(w[7])} {"App" if len(w[7]) == 1 else "Apps"} {I("arrow", "i s")}</span></a>' for w in WORLDS)
@@ -99,7 +101,12 @@ def index():
                        f'<p>{e(w[3])} Dazu: eigene Seite mit allem, was Admins wissen wollen – Datenschutz, Stick-Betrieb, Nachweise, englische Version.</p>'
                        f'<div class="term"><span>Signal-Tracer</span> · Beispiel<br><i>→</i> Switch SW-02 · Port 17<br><i>→</i> Patchfeld PF-A1 · Dose 2.14<br><i>→</i> PC im Büro Einkauf · VLAN 20<span class="cur">_</span></div>'
                        f'<div class="cta"><a class="btn" href="profi.html">Zum Profi-Bereich {I("arrow")}</a><a class="btn ghost dark" href="apps/nornet-pro.html">NOR::NET Pro ansehen</a></div></div>'
-                       f'<a class="proshot" href="apps/nornet-pro.html"><img src="img/{a["shot"]}" alt="NOR::NET Pro – Netzwerk-Dokumentation" loading="lazy"><span class="price">{e(a["price"])}</span></a></div></div>')
+                       f'<a class="proshot" href="apps/nornet-pro.html"><img src="img/{a["shot"]}" alt="NOR::NET Pro – Netzwerk-Dokumentation" loading="lazy"><span class="price">{e(a["price"])}</span></a></div>'
+                       f'<div class="prof" style="margin-top:56px"><div><span class="k">Neu im Profi-Bereich</span><h3>IT-Projekte. Doku. Wartung. <em>Zack erledigt.</em></h3>'
+                       f'<p>ZackProjekt Pro schreibt Handbücher nach ITIL, ISO 20000 und ISO 27001 per Assistent, macht Abnahme und Übergabe mit Unterschrift – und hilft dir danach, mit Wartungsverträgen, Quartalsberichten und Zertifikaten weiter zu verdienen. Mit Datenschutz-Assistent und NIS-2-Melde-Uhr.</p>'
+                       f'<div class="term"><span>Prüfer-Check</span> · Beispiel<br><i>→</i> Servicetechniker-Handbuch · 18 von 18 Kapiteln ✓<br><i>→</i> Abnahme · von beiden unterschrieben ✓<br><i>→</i> Wartungsvertrag · 3.540 € pro Jahr<span class="cur">_</span></div>'
+                       f'<div class="cta"><a class="btn" href="apps/zackprojekt-pro.html">ZackProjekt Pro ansehen {I("arrow")}</a><a class="btn ghost dark" href="demo/ZackProjekt_Pro_Demo.html" target="_blank" rel="noopener">Demo starten</a></div></div>'
+                       f'<a class="proshot" href="apps/zackprojekt-pro.html"><img src="img/{A["zackprojekt-pro"]["shot"]}" alt="ZackProjekt Pro – IT-Projekte und Wartung" loading="lazy"><span class="price">{e(A["zackprojekt-pro"]["price"])}</span></a></div></div>')
             continue
         worlds += (f'<div class="world" id="welt-{w[0]}" style="--wc:{w[4]};--wc2:{w[5]}"><div class="wh"><span class="wi">{I(w[6])}</span><div><h3>{e(w[1])}</h3><p>{e(w[3])}</p></div><span class="wcount">{len(w[7])} Apps</span></div>'
                    f'<div class="grid">{"".join(card(s, "") for s in w[7])}</div></div>')
@@ -110,12 +117,12 @@ def index():
              ('devices', 'PC, Tablet und Handy', 'Im Browser starten oder als App aufs Handy holen.'), ('person', 'Persönlich erreichbar', 'Kein Callcenter. Du sprichst direkt mit dem, der die App gebaut hat.')]
     body = f'''<main><section class="hero"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="wrap hg"><div><span class="k lt">Software aus Ostfriesland</span>
 <h1>Weniger Büro.<br><em>Mehr Feierabend.</em></h1>
-<p class="lead">19 Apps für Betriebe, Vermieter, Vereine und IT-Profis. Läuft ohne Internet, deine Daten bleiben bei dir – und du zahlst <b>einmal statt jeden Monat</b>.</p>
+<p class="lead">{len(ORDER)} Apps für Betriebe, Vermieter, Vereine und IT-Profis. Läuft ohne Internet, deine Daten bleiben bei dir – und du zahlst <b>einmal statt jeden Monat</b>.</p>
 <div class="cta"><a class="btn" href="#apps">Passende App finden {I("arrow")}</a><a class="btn ghost dark" href="profi.html">{I("chip")} Für IT-Profis</a></div>
 <div class="ticks">{"".join(f"<span>{I('check', 'ck')}{t}</span>" for t in ["Kein Abo", "Läuft ohne Internet", "Daten bleiben bei dir", "Kostenlose Demo"])}</div></div>
 <div class="hv"><img src="img/zackbuero-start.jpg" alt="ZackBüro – alles in einer App für kleine Firmen" class="h1i" fetchpriority="high"><img src="img/zackjagd-start.jpg" alt="Jagd-App ZackJagd – Revierkarte" class="h2i"><div class="hp">ab <b>149 €</b><small>einmalig · kein Abo</small></div></div></div>
 <div class="marq" aria-label="Alle Apps"><div class="mtrack">{icons}{icons}</div></div></section>
-<section class="stats"><div class="wrap sgrid"><div><b>19</b><span>Apps für echte Arbeit</span></div><div><b>0 €</b><span>Abo – nie</span></div><div><b>100 %</b><span>offline nutzbar</span></div><div><b>1</b><span>Ansprechpartner: ich</span></div></div></section>
+<section class="stats"><div class="wrap sgrid"><div><b>{len(ORDER)}</b><span>Apps für echte Arbeit</span></div><div><b>0 €</b><span>Abo – nie</span></div><div><b>100 %</b><span>offline nutzbar</span></div><div><b>1</b><span>Ansprechpartner: ich</span></div></div></section>
 <section class="sec alt" id="apps"><div class="wrap"><span class="k">Die Apps</span><h2>Finde deine App –<br><em>in fünf Bereichen.</em></h2><p class="lead">Wähle deinen Bereich. Jede App kannst du sofort kostenlos im Browser ausprobieren.</p>
 <div class="wtiles">{tiles}</div>{worlds}
 <div class="miss"><b>Deine Branche fehlt?</b> Sprich mich an – ich baue dir die passende App. <a href="#kontakt">Kontakt {I("arrow")}</a></div>
@@ -152,11 +159,16 @@ def profi():
 <div class="phv"><img src="img/{a["shot"]}" alt="NOR::NET Pro – Rack-Ansicht" data-zoom><img src="img/nornet-pro-img_ch_plan.jpg" alt="NOR::NET Pro – Bauplan" class="p2" data-zoom></div></div></section>
 <section class="sec pdark"><div class="wrap"><span class="k lt">Warum Profis ZackWare einsetzen</span><h2>Software, die in <em>euer Netz</em> passt –<br>nicht umgekehrt.</h2>
 <div class="feats">{"".join(f'<div class="feat">{I(i)}<h3>{t}</h3><p>{x}</p></div>' for i, t, x in why)}</div></div></section>
-<section class="sec pdark2"><div class="wrap two"><div><span class="k lt">Das Werkzeug</span><h2>NOR::NET Pro</h2><p class="lead">{e(a["text"])}</p><ul class="bl">{"".join(f"<li>{I('check', 'ck')}<span>{e(f)}</span></li>" for f in feats)}</ul>
+<section class="sec pdark2"><div class="wrap two"><div><span class="k lt">Das Netzwerk-Werkzeug</span><h2>NOR::NET Pro</h2><p class="lead">{e(a["text"])}</p><ul class="bl">{"".join(f"<li>{I('check', 'ck')}<span>{e(f)}</span></li>" for f in feats)}</ul>
 <div class="cta"><a class="btn" href="apps/nornet-pro.html">Zur Produktseite {I("arrow")}</a><a class="btn ghost dark" href="pdf/NOR-NET_Pro_Anleitung.pdf" target="_blank">{I("dl")} Anleitung (PDF)</a></div></div>
 <div class="getbox dk"><div class="pp"><img src="img/nornet-pro-icon.png" alt="" width="64" height="64"><div><b>NOR::NET Pro</b><small>Einzelplatz-Lizenz, einmalig</small></div><span class="price big">{e(a["price"])}</span></div>
 <div class="g">{I("win")}<span><b>Windows-Programm</b><small>mit mehreren Fenstern und automatischer Sicherung</small></span></div><div class="g">{I("usb")}<span><b>Stick-Modus</b><small>Programm und Daten auf dem USB-Stick</small></span></div><div class="g">{I("globe")}<span><b>Deutsch und Englisch</b><small>beide Sprachversionen enthalten</small></span></div><div class="g">{I("code")}<span><b>Browser-Version</b><small>läuft in jedem aktuellen Browser, auch ohne Installation</small></span></div>
 <a class="btn full" href="mailto:profides@t-online.de?subject=Anfrage%20NOR%3A%3ANET%20Pro">{I("mail")} Angebot anfordern</a><p class="small">Mehrere Standorte oder Kundennetze? Ich mache dir einen Paketpreis.</p></div></div></section>
+<section class="sec pdark2"><div class="wrap two"><div><span class="k lt">Das zweite Werkzeug</span><h2>ZackProjekt Pro<span class=new>NEU</span></h2><p class="lead">IT-Projekte. Doku. Wartung. Zack erledigt. Handbücher per Assistent, Protokolle mit Unterschrift, Wartungsverträge, Datenschutz und NIS-2 – ohne Cloud, ohne Abo.</p><ul class="bl"><li><svg viewBox="0 0 24 24" class="ck" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>★ Assistent schreibt Servicetechniker- und Entwicklerhandbuch</span></li><li><svg viewBox="0 0 24 24" class="ck" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Nach ITIL 4, ISO 20000, ISO 27001, BSI, DSGVO, NIS-2, GoBD, ISO 9001</span></li><li><svg viewBox="0 0 24 24" class="ck" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Abnahme, Übergabe, Wartung und Restore-Test – am Tablet unterschrieben</span></li><li><svg viewBox="0 0 24 24" class="ck" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Wartungsplan mit Vertragswert, Kündigungs-Cockpit, Lizenz-Abgleich</span></li><li><svg viewBox="0 0 24 24" class="ck" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Quartalsbericht, Restore- und Schulungs-Zertifikat, Notfallhandbuch</span></li><li><svg viewBox="0 0 24 24" class="ck" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Datenschutz-Assistent, Datenpannen-Uhr, NIS-2-Sicherheitsmappe</span></li></ul>
+<div class="cta"><a class="btn" href="apps/zackprojekt-pro.html">Zur Produktseite <svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn ghost dark" href="pdf/ZackProjekt_Pro_Anleitung.pdf" target="_blank"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M4.5 20h15"/></svg> Anleitung (PDF)</a></div></div>
+<div class="getbox dk"><div class="pp"><img src="img/zackprojekt-pro-icon.png" alt="" width="64" height="64"><div><b>ZackProjekt Pro</b><small>Einzelplatz-Lizenz, einmalig</small></div><span class="price big">499 €</span></div>
+<div class="g"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM12.5 4.2 21 3v8.5h-8.5zM3 12.5h7.5v7L3 18.5zM12.5 12.5H21V21l-8.5-1.2z"/></svg><span><b>Windows-Programm</b><small>mehrere Fenster, automatische Sicherung</small></span></div><div class="g"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M9 2h6v6H9zM7 8h10v9a5 5 0 0 1-10 0z"/><path d="M10.5 4.5v1M13.5 4.5v1"/></svg><span><b>Stick-Modus</b><small>Programm und Daten auf dem USB-Stick</small></span></div><div class="g"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span><b>Deutsch und Englisch</b><small>beide Sprachversionen enthalten</small></span></div><div class="g"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg><span><b>Browser-Version</b><small>läuft in jedem aktuellen Browser, auch ohne Installation</small></span></div>
+<a class="btn full" href="mailto:profides@t-online.de?subject=Anfrage%20NOR%3A%3ANET%20Pro"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg> Angebot anfordern</a><p class="small">Mehrere Standorte oder Kundennetze? Ich mache dir einen Paketpreis.</p></div></div></section>
 <section class="sec pdark"><div class="wrap"><span class="k lt">Auch im Haus</span><h2>Für das Büro hinter der IT</h2><p class="lead">Systemhäuser und IT-Dienstleister haben auch Kunden, Angebote und Rechnungen. Diese Apps passen dazu:</p>
 <div class="grid">{"".join(card(s, "").replace("<p>" + e(A[s]["text"]) + "</p>", "<p>" + e(t) + "</p>") for s, t in more)}</div></div></section>
 <section class="sec pdark2"><div class="wrap"><span class="k lt">So läuft es ab</span><h2>In vier Schritten <em>produktiv</em></h2><div class="steps">
