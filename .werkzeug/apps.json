@@ -218,5 +218,25 @@
   "shot": "zackhof-start.jpg",
   "text": "Düngung mit Sperrfristen und Düngebedarf, Pflanzenschutz elektronisch, Tiere mit HIT-Erinnerung, Arzneimittel mit Wartezeit – und das Kontroll-Paket.",
   "price": "299 €"
+ },
+ {
+  "slug": "zackpflege",
+  "color": "#B4436C",
+  "name": "ZackPflege",
+  "new": true,
+  "tagline": "Pflege zu Hause, ohne Papierchaos",
+  "shot": "zackpflege-start.jpg",
+  "text": "Was steht euch von der Pflegekasse zu – und was verfällt bald? Geldbörse mit allen Töpfen, Erstattungsantrag, Pflegetagebuch für den Gutachter, Medikamente und Notfallblatt.",
+  "price": "149 €"
+ },
+ {
+  "slug": "zackpflege-pro",
+  "color": "#8E2F53",
+  "name": "ZackPflege Pro",
+  "new": true,
+  "tagline": "Für Alltagsbegleiter und Entlastungsdienste",
+  "shot": "zackpflege-pro-start.jpg",
+  "text": "Einsätze mit Unterschrift, Rechnung und Leistungsnachweis an die Pflegekasse mit einem Klick – mit Budget-Prüfung je Klient. Dazu Mitarbeiter, Nachweise und Datenschutz.",
+  "price": "299 €"
  }
 ]
