@@ -14,8 +14,8 @@ WORLDS = [
    ['zackbuero', 'zackamt', 'zackservice', 'zackservice-kfz', 'hausmeister-pro', 'zackhandel', 'zackvertrieb']),
   ('vermieten', 'Vermieten & Gäste', 'Für Vermieter und Gastgeber', 'Mieter, Gäste, Buchungen, Kaution und Nebenkosten – ohne Zettelwirtschaft.', '#0E8C7E', '#38C9B2', 'house',
    ['zackmiete', 'zackmiete-pro', 'fewoverwaltung-pro']),
-  ('natur', 'Tiere & Natur', 'Für draußen – auch ohne Netz', 'Pferde, Revier und Bienen: alles dokumentiert, direkt am Stall, im Wald oder am Bienenstand.', '#4F7A1F', '#9CCB3B', 'leaf',
-   ['hufschmied-pro', 'reitstall-pro', 'zackjagd', 'zackimker']),
+  ('natur', 'Tiere & Natur', 'Für draußen – auch ohne Netz', 'Hof, Pferde, Revier und Bienen: alles dokumentiert, direkt am Stall, auf dem Feld, im Wald oder am Bienenstand.', '#4F7A1F', '#9CCB3B', 'leaf',
+   ['zackhof', 'hufschmied-pro', 'reitstall-pro', 'zackjagd', 'zackimker']),
   ('vereine', 'Vereine & Ehrenamt', 'Für Vorstand, Kasse und Mannschaft', 'Mitglieder, Beiträge, Kasse und Versammlung – plus alles, was euren Sport oder eure Wehr ausmacht.', '#C2185B', '#FF5C8A', 'people',
    ['zackverein', 'zackdart', 'zackbossel', 'zackangel', 'zackwehr']),
   ('profi', 'Für IT-Profis', 'Für IT-Abteilungen und Systemhäuser', 'Netzwerk-Dokumentation und IT-Projekte ohne Cloud – nachweisbar, offline und auf dem Stick dabei.', '#4338CA', '#22D3EE', 'chip',
@@ -90,6 +90,7 @@ def index():
     head = re.sub(r'\d+ Apps ohne Abo', f'{len(ORDER)} Apps ohne Abo', rd('.werkzeug/index_head.html'))
     if 'zackprojekt-pro.html' not in head: head = head.replace('"name": "NOR::NET Pro"}]}', '"name": "NOR::NET Pro"}, {"@type": "ListItem", "position": 20, "url": "https://zackware.de/apps/zackprojekt-pro.html", "name": "ZackProjekt Pro"}]}')
     if 'zackamt.html' not in head: head = head.replace('"name": "ZackProjekt Pro"}]}', '"name": "ZackProjekt Pro"}, {"@type": "ListItem", "position": 21, "url": "https://zackware.de/apps/zackamt.html", "name": "ZackAmt"}]}')
+    if 'zackhof.html' not in head: head = head.replace('"name": "ZackAmt"}]}', '"name": "ZackAmt"}, {"@type": "ListItem", "position": 22, "url": "https://zackware.de/apps/zackhof.html", "name": "ZackHof"}]}')
     head = head.replace('<link rel="stylesheet" href="style.css">', '<link rel="stylesheet" href="style.css?v=3">')
     icons = ''.join(f'<a href="apps/{s}.html" title="{e(A[s]["name"])}"><img src="img/{s}-icon.png" alt="{e(A[s]["name"])}" width="54" height="54"></a>' for s in ORDER)
     tiles = ''.join(f'<a class="wtile" href="#welt-{w[0]}" style="--wc:{w[4]};--wc2:{w[5]}"><span class="wi">{I(w[6])}</span><b>{e(w[1])}</b><small>{e(w[2])}</small>'

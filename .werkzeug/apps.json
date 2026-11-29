@@ -208,5 +208,15 @@
   "shot": "zackprojekt-pro-start.jpg",
   "text": "IT-Projekte. Doku. Wartung. Zack erledigt. Handbücher per Assistent, Protokolle mit Unterschrift, Wartungsverträge, Datenschutz und NIS-2 – ohne Cloud, ohne Abo.",
   "price": "499 €"
+ },
+ {
+  "slug": "zackhof",
+  "color": "#2F6B2A",
+  "name": "ZackHof",
+  "new": true,
+  "tagline": "Papierkram vom Hof, erledigt",
+  "shot": "zackhof-start.jpg",
+  "text": "Düngung mit Sperrfristen und Düngebedarf, Pflanzenschutz elektronisch, Tiere mit HIT-Erinnerung, Arzneimittel mit Wartezeit – und das Kontroll-Paket.",
+  "price": "299 €"
  }
 ]
