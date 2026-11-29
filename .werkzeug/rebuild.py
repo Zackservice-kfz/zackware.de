@@ -11,7 +11,7 @@ e = lambda s: html.escape(str(s), quote=True)
 # ---------- Welten (Sortierung der Apps) ----------
 WORLDS = [
   ('firma', 'Firma & Handwerk', 'Für Betriebe, die anpacken', 'Angebote, Aufträge, Rechnungen, Lager und Kunden – für Handwerk, Werkstatt, Handel und das ganze Büro.', '#E2541B', '#FF9A3D', 'brief',
-   ['zackbuero', 'zackservice', 'zackservice-kfz', 'hausmeister-pro', 'zackhandel', 'zackvertrieb']),
+   ['zackbuero', 'zackamt', 'zackservice', 'zackservice-kfz', 'hausmeister-pro', 'zackhandel', 'zackvertrieb']),
   ('vermieten', 'Vermieten & Gäste', 'Für Vermieter und Gastgeber', 'Mieter, Gäste, Buchungen, Kaution und Nebenkosten – ohne Zettelwirtschaft.', '#0E8C7E', '#38C9B2', 'house',
    ['zackmiete', 'zackmiete-pro', 'fewoverwaltung-pro']),
   ('natur', 'Tiere & Natur', 'Für draußen – auch ohne Netz', 'Pferde, Revier und Bienen: alles dokumentiert, direkt am Stall, im Wald oder am Bienenstand.', '#4F7A1F', '#9CCB3B', 'leaf',
@@ -89,6 +89,7 @@ def related(s, pre):
 def index():
     head = re.sub(r'\d+ Apps ohne Abo', f'{len(ORDER)} Apps ohne Abo', rd('.werkzeug/index_head.html'))
     if 'zackprojekt-pro.html' not in head: head = head.replace('"name": "NOR::NET Pro"}]}', '"name": "NOR::NET Pro"}, {"@type": "ListItem", "position": 20, "url": "https://zackware.de/apps/zackprojekt-pro.html", "name": "ZackProjekt Pro"}]}')
+    if 'zackamt.html' not in head: head = head.replace('"name": "ZackProjekt Pro"}]}', '"name": "ZackProjekt Pro"}, {"@type": "ListItem", "position": 21, "url": "https://zackware.de/apps/zackamt.html", "name": "ZackAmt"}]}')
     head = head.replace('<link rel="stylesheet" href="style.css">', '<link rel="stylesheet" href="style.css?v=3">')
     icons = ''.join(f'<a href="apps/{s}.html" title="{e(A[s]["name"])}"><img src="img/{s}-icon.png" alt="{e(A[s]["name"])}" width="54" height="54"></a>' for s in ORDER)
     tiles = ''.join(f'<a class="wtile" href="#welt-{w[0]}" style="--wc:{w[4]};--wc2:{w[5]}"><span class="wi">{I(w[6])}</span><b>{e(w[1])}</b><small>{e(w[2])}</small>'

@@ -10,6 +10,16 @@
   "price": "299 €"
  },
  {
+  "slug": "zackamt",
+  "color": "#0D5F73",
+  "name": "ZackAmt",
+  "new": true,
+  "tagline": "Rücken frei vor Amt und Prüfer",
+  "shot": "zackamt-start.jpg",
+  "text": "Alle Steuer- und Prüffristen im Blick, Behördenbriefe in einfachen Worten, Unterweisungen mit Unterschrift, Verfahrensdoku und Prüfer-Paket.",
+  "price": "199 €"
+ },
+ {
   "slug": "zackservice",
   "color": "#B23C0A",
   "name": "ZackService",
