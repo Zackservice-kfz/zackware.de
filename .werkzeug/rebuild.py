@@ -97,7 +97,7 @@ def index():
             a = A['nornet-pro']
             worlds += (f'<div class="world pro" id="welt-profi"><div class="prof"><div><span class="k">Profi-Bereich</span><h3>Für IT-Abteilungen und <em>Systemhäuser</em></h3>'
                        f'<p>{e(w[3])} Dazu: eigene Seite mit allem, was Admins wissen wollen – Datenschutz, Stick-Betrieb, Nachweise, englische Version.</p>'
-                       f'<div class="term"><span>$</span> nornet --status<br><i>✓</i> 42 Racks · 1.318 Ports · 0 Lücken<br><i>✓</i> NIS2-Nachweis bereit<span class="cur">_</span></div>'
+                       f'<div class="term"><span>Signal-Tracer</span> · Beispiel<br><i>→</i> Switch SW-02 · Port 17<br><i>→</i> Patchfeld PF-A1 · Dose 2.14<br><i>→</i> PC im Büro Einkauf · VLAN 20<span class="cur">_</span></div>'
                        f'<div class="cta"><a class="btn" href="profi.html">Zum Profi-Bereich {I("arrow")}</a><a class="btn ghost dark" href="apps/nornet-pro.html">NOR::NET Pro ansehen</a></div></div>'
                        f'<a class="proshot" href="apps/nornet-pro.html"><img src="img/{a["shot"]}" alt="NOR::NET Pro – Netzwerk-Dokumentation" loading="lazy"><span class="price">{e(a["price"])}</span></a></div></div>')
             continue
@@ -148,7 +148,7 @@ def profi():
     body = f'''<main><section class="phero"><div class="pgrid-bg"></div><div class="wrap phg"><div><nav class="crumb"><a href="index.html">Start</a> › Für IT-Profis</nav><span class="k lt">ZackWare Pro · für IT-Abteilungen &amp; Systemhäuser</span>
 <h1>Dein Netzwerk.<br><em>Komplett dokumentiert.</em></h1><p class="lead">Racks, Kabel, Etagen, IP-Adressen und Ausfallrisiken in einer Datei – offline, ohne Cloud und ohne Abo. Gebaut für Admins, die Nachweise brauchen und keine weitere SaaS-Plattform.</p>
 <div class="cta"><a class="btn" href="demo/NOR-NET_Pro_Demo.html" target="_blank" rel="noopener">Demo starten {I("arrow")}</a><a class="btn ghost dark" href="apps/nornet-pro.html">Alle Funktionen</a></div>
-<div class="term big"><span>admin@it:~$</span> nornet trace SW-02/Port-17<br><i>→</i> Patchfeld PF-A1 · Port 17<br><i>→</i> Dose 2.14 · Büro Einkauf<br><i>→</i> PC-EK-03 · 10.20.4.37 · VLAN 20<span class="cur">_</span></div></div>
+<div class="term big"><span>Signal-Tracer</span> · Beispiel: Switch SW-02, Port 17<br><i>→</i> Patchfeld PF-A1 · Port 17<br><i>→</i> Dose 2.14 · Büro Einkauf<br><i>→</i> PC-EK-03 · 10.20.4.37 · VLAN 20<span class="cur">_</span></div></div>
 <div class="phv"><img src="img/{a["shot"]}" alt="NOR::NET Pro – Rack-Ansicht" data-zoom><img src="img/nornet-pro-img_ch_plan.jpg" alt="NOR::NET Pro – Bauplan" class="p2" data-zoom></div></div></section>
 <section class="sec pdark"><div class="wrap"><span class="k lt">Warum Profis ZackWare einsetzen</span><h2>Software, die in <em>euer Netz</em> passt –<br>nicht umgekehrt.</h2>
 <div class="feats">{"".join(f'<div class="feat">{I(i)}<h3>{t}</h3><p>{x}</p></div>' for i, t, x in why)}</div></div></section>
