@@ -395,6 +395,14 @@ html.fam body{font-size:16px}html.big body{font-size:18px}html.fam .head h2{font
 .pos-ed td{padding:4px}.pos-ed input,.pos-ed select,.pos-ed textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);resize:vertical}
 .tile{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);cursor:pointer}.tile .s{font-size:12px;color:var(--muted)}
 .nowrap{white-space:nowrap}
+.livebar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;position:sticky;top:64px;z-index:5;background:var(--bg);padding:6px 0}.livebar>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;min-width:110px}.livebar b{font-size:17px}.livebar span{font-size:11px;color:var(--muted)}.livebar>div:first-child{flex-direction:row;align-items:center;gap:8px}
+.svgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}.svcard .fg{gap:10px}
+.svcard input,.svcard select{min-height:44px}
+.pstrip{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.pthumb{border:0;padding:0;background:none;cursor:pointer}.pthumb img{width:64px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.pboard{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.pboard figure{margin:0;cursor:pointer;background:var(--gll);border-radius:12px;overflow:hidden;border:1px solid var(--line)}.pboard img{width:100%;height:130px;object-fit:cover;display:block}.pboard figcaption{font-size:12px;padding:6px 8px}
+.pkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.pk{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;border:2px solid var(--line);border-radius:14px;padding:12px;background:var(--card);cursor:pointer;min-height:84px}.pk svg{width:20px;height:20px;color:var(--muted)}.pk small{font-size:11.5px;color:var(--muted)}.pk.on{border-color:var(--g);background:var(--gll)}.pk.on svg{color:var(--g)}
+.chart{width:100%;height:auto;display:block;color:var(--ink)}.legend{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.fg.c3{grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:700px){.fg.c3{grid-template-columns:1fr}.svgrid{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -408,7 +416,7 @@ html.fam body{font-size:16px}html.big body{font-size:18px}html.fam .head h2{font
 const IS_DEMO = !!window.__ZH_DEMO__;
 const IS_PRO = !!window.__ZH_PRO__;
 const APPNAME = IS_PRO ? 'ZackHaus Pro' : 'ZackHaus';
-const VERSION = '1.0';
+const VERSION = '1.1';
 const DB_NAME = (IS_PRO ? 'zackhauspro' : 'zackhaus') + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = (IS_PRO ? 'zhp' : 'zh') + (IS_DEMO ? 'd' : '') + '_';
 
@@ -626,6 +634,9 @@ Object.assign(ICON, {
   list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.1M4.5 12h.1M4.5 18h.1"/>',
   lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
+  plug: '<path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0z"/><path d="M12 16.5V21"/>',
+  chartbar: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   ban: '<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',
   wrench: '<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 1-2-2Z"/>',
   paperclip: '<path d="M20 11.5 12 19.5a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15 7"/>'
@@ -642,7 +653,7 @@ function freshData() {
     meta: { created: today(), version: VERSION, setupDone: false, lastBackup: '', device: { name: '', code: '' }, theme: '', cur: '' },
     owner: { company: '', name: '', street: '', zip: '', city: '', phone: '', email: '', web: '', taxNo: '', vatId: '', iban: '', bic: '', bank: '', logo: '', dena: '', title: '', small: false, payDays: 14, quoteDays: 30, hourly: 95 },
     profile: { state: 'NI' },
-    settings: { remindDays: 21, backupDays: 14, fontBig: false, prices: { ...PRICE_DEF } },
+    settings: { remindDays: 21, backupDays: 14, fontBig: false, prices: { ...PRICE_DEF } }, rules: null,
     ctr: {},
     objects: [], offers: [], apps: [], tasks: [], customers: [], quotes: [], invoices: [], templates: [], contacts: []
   };
@@ -657,7 +668,8 @@ function normalize(d) {
   d.settings = { ...f.settings, ...(d.settings || {}) }; d.settings.prices = { ...PRICE_DEF, ...(d.settings.prices || {}) };
   d.ctr ||= {};
   COLLECTIONS.forEach(c => { if (!Array.isArray(d[c])) d[c] = []; });
-  d.objects.forEach(o => { Object.keys(OBJ_DEF).forEach(k => { if (o[k] === undefined) o[k] = OBJ_DEF[k]; }); o.plan ||= {}; });
+  d.objects.forEach(o => { Object.keys(OBJ_DEF).forEach(k => { if (o[k] === undefined) o[k] = Array.isArray(OBJ_DEF[k]) ? [] : OBJ_DEF[k]; }); o.plan ||= {}; });
+  if (d.rules && !d.rules.meta) d.rules = null;
   d.offers.forEach(x => { x.items ||= {}; x.extra ||= []; });
   d.apps.forEach(a => { a.d ||= {}; });
   d.quotes.forEach(q => { q.pos ||= []; }); d.invoices.forEach(i => { i.pos ||= []; }); d.templates.forEach(t => { t.pos ||= []; });
@@ -712,13 +724,15 @@ function curObj() {
    ZackHaus – Förderregeln, Kostenwerte, Hausmodell, Fahrplan
    Stand der Regeln: 30.11.2026. Bei Änderungen nur hier anpassen.
    ========================================================= */
-const STAND = {
-  date: '2026-11-30', text: '30.11.2026',
-  basis: 'BEG-Reform vom 21.07.2026 (KfW 458 Heizungsförderung, BAFA BEG Einzelmaßnahmen nach Richtlinie vom 17.08.2026), Gebäudemodernisierungsgesetz (GModG, seit 29.07.2026), § 35c EStG, Brennstoffemissionshandel 2026/2027.'
-};
-
-/* ---------- Förderregeln ---------- */
-const R = {
+/* ---------- Regelwerk (versioniert, per Update-Datei austauschbar) ----------
+   Alle Fördersätze, Deckel, Boni und Stichtage stehen hier als reine Daten (JSON).
+   Ein Update kommt als Datei „ZackHaus-Regeln-<Datum>.json“ und wird in den Einstellungen geladen –
+   die App muss dafür nicht neu gebaut werden. */
+const RULES_DEFAULT = {
+  meta: { schema: 1, version: '2026-11-30', stand: '30.11.2026',
+    basis: 'BEG-Reform vom 21.07.2026 (KfW 458 Heizungsförderung, BAFA BEG Einzelmaßnahmen nach Richtlinie vom 17.08.2026, KfW 261), Gebäudemodernisierungsgesetz (GModG, seit 29.07.2026), § 35c EStG, § 14a EnWG, § 12 Abs. 3 UStG, Brennstoffemissionshandel 2026/2027.',
+    quellen: ['kfw.de: Produktseiten 458, 261, 270, 358/359', 'bafa.de: BEG Einzelmaßnahmen (Gebäudehülle, Anlagentechnik, Heizungsoptimierung, Fachplanung)', 'bundesnetzagentur.de: Steuerbare Verbrauchseinrichtungen (§ 14a EnWG)', 'gesetze-im-internet.de: § 12 UStG, § 41a EnWG'],
+    angekuendigt: ['Wertschöpfungsbonus für Wärmepumpen aus EU-Fertigung ab 1. Quartal 2027 (KfW: „soll eingeführt werden“, Details offen) – nicht eingerechnet.', 'BAFA: Worst-Performing-Building-Bonus für Dämmung ab voraussichtlich 1. Quartal 2027 – nicht eingerechnet.', 'Energieberatung für Wohngebäude (EBW): Richtlinie endet nach Wortlaut am 31.12.2026, Nachfolge offen.'] },
   kfw458: {
     grund: 30,
     kgb: [['2027-02-01', 16], ['2027-08-01', 12], ['2028-02-01', 8], ['2028-08-01', 4]], // Antrag VOR diesem Datum → Satz; danach 0
@@ -731,9 +745,34 @@ const R = {
   ebw: { satz: 50, max12: 650, max3: 850, ende: '2026-12-31' },
   st35c: { satz: 20, max: 40000, jahre: [7, 7, 6], bis: '2029-12-31' },
   kfw358: { max: 120000, einkommen: 90000 },
-  kfw261: { max: 150000 },
-  pvEinspeisung: 0.077
+  kfw261: { max: 150000, ee: 65,
+    tz: { EH40: { EE: 10, NH: 15 }, EH55: { EE: 5, NH: 10 }, EH70: { EE: 0, NH: 5 }, EH85: { EE: 0, NH: 5 }, Denkmal: { EE: 5, NH: 10 } },
+    wpb: { EH40: 10, EH55: 10, EH70: 10 }, sersan: { EH40: 15, EH55: 15, EH70: 5 },
+    bb: { efh: 10000, jeWE: 4000, max: 40000, satz: 50 } },
+  pvEinspeisung: 0.077, pvUst0Kwp: 30,
+  p14a: { m1: 150, m1Spanne: [110, 190], m2: 60, netzAP: 0.09 },
+  dyn: { vorteil: 0.15 },
+  co2: { jetzt: 65, bis2027: [55, 65], ets2: 2028, szenario: [[2028, 80], [2035, 150], [2045, 200]] },
+  fp: { gas: 1.1, oel: 1.1, nacht: 1.8, kohle: 1.2, pellet: 0.2, fern: 0.7, wp: 1.8 },
+  ureferenz: { wand: 0.28, dach: 0.20, ogd: 0.20, boden: 0.35, fenster: 1.3 }
 };
+const deepClone = x => JSON.parse(JSON.stringify(x));
+function deepMerge(a, b) { if (!b || typeof b !== 'object' || Array.isArray(b)) return b === undefined ? a : b; const o = Array.isArray(a) ? [] : { ...a }; for (const k of Object.keys(b)) o[k] = (a && typeof a[k] === 'object' && !Array.isArray(a[k])) ? deepMerge(a[k], b[k]) : b[k]; return o; }
+let R = deepClone(RULES_DEFAULT);
+const STAND = { get date() { return R.meta.version; }, get text() { return R.meta.stand; }, get basis() { return R.meta.basis; } };
+/** Aktives Regelwerk: eingebaut oder neuere Update-Datei (data.rules) */
+function applyRules() {
+  const u = data && data.rules;
+  R = (u && u.meta && u.meta.schema === RULES_DEFAULT.meta.schema && String(u.meta.version) > RULES_DEFAULT.meta.version) ? deepMerge(deepClone(RULES_DEFAULT), u) : deepClone(RULES_DEFAULT);
+  if (typeof _planC !== 'undefined') _planC.clear();
+}
+/** Prüft eine Regel-Datei: gleiche Struktur, Zahlen bleiben Zahlen */
+function checkRules(u) {
+  if (!u || u.app !== 'ZackHaus-Regeln' || !u.rules || !u.rules.meta) return 'Das ist keine Regel-Datei von ZackHaus.';
+  if (u.rules.meta.schema !== RULES_DEFAULT.meta.schema) return 'Diese Regel-Datei passt nicht zu dieser App-Version. Bitte die App aktualisieren.';
+  const walk = (def, val, path) => { if (val === undefined) return ''; if (typeof def === 'number' && typeof val !== 'number') return path; if (typeof def === 'string' && typeof val !== 'string') return path; if (def && typeof def === 'object' && !Array.isArray(def)) { for (const k of Object.keys(val || {})) { const e = walk(def[k], val[k], path + '.' + k); if (e) return e; } } return ''; };
+  const bad = walk(RULES_DEFAULT, u.rules, 'rules'); return bad ? 'Ungültiger Wert in der Regel-Datei: ' + bad : '';
+}
 /** Klimageschwindigkeits-Bonus in % für ein Antragsdatum */
 function kgbRate(date) { for (const [d, r] of R.kfw458.kgb) if (date < d) return r; return 0; }
 /** Förderfähige Kosten 1. Wohneinheit KfW 458 für ein Antragsdatum */
@@ -831,7 +870,10 @@ const OBJ_DEF = {
   pv: 0, pvMoeglich: true, hydDone: false, lueft: false,
   fassadeSowieso: false, dachSowieso: false, fensterDefekt: false, isfp: false, isfpDate: '', kaufDate: '',
   zve: '', kind: false, steuer: false, budget: 0, zielHeiz: 'wp_luft', planStart: '',
-  aWand: 0, aDach: 0, aOgd: 0, aBoden: 0, aFenster: 0, notes: ''
+  aWand: 0, aDach: 0, aOgd: 0, aBoden: 0, aFenster: 0, notes: '',
+  nrf: 0, zDach: '', zFassade: '', zFenster: '', zKeller: '', vlMess: '', zaehler: 'ok', zaehlerNote: '',
+  dNeigung: 35, dAzimut: 0, dSchatten: 'keine', dFlaeche: 0, dNote: '', stromKwh: 0, eAuto: 0, wallbox: false, tarif: 'fix', p14a: '',
+  photos: [], co2Szen: 'mittel', kredZins: 3.5, kredJahre: 20, kredAnteil: 100, preisSteig: 2, sersan: false, nh: false, akt: ''
 };
 
 /* ---------- Geometrie (grob aus Wohnfläche) ---------- */
@@ -857,7 +899,7 @@ function baseState(o) {
   const dachPart = o.dach === 'boden' ? 'ogd' : 'dach';
   const s = {
     u: { wand: stateU(o, 'wand', o.uWand), dach: o.dach !== 'boden' ? stateU(o, 'dach', o.uDach) : 0, ogd: o.dach === 'boden' ? stateU(o, 'ogd', o.uDach) : 0, boden: stateU(o, 'boden', o.uBoden), fenster: U_FENSTER[o.fenster] || 2.8 },
-    wb: o.uWand === 'gut' ? 0.05 : 0.10, fenster: o.fenster, heiz: o.heiz, emit: o.emit, hyd: !!o.hydDone, lueft: !!o.lueft, pv: num(o.pv), speicher: num(o.speicher) || 0, dachPart
+    wb: o.uWand === 'gut' ? 0.05 : 0.10, fenster: o.fenster, heiz: o.heiz, emit: o.emit, hyd: !!o.hydDone, lueft: !!o.lueft, pv: num(o.pv), speicher: num(o.speicher) || 0, wallbox: !!o.wallbox, dachPart
   };
   return s;
 }
@@ -879,7 +921,8 @@ function physics(o, s) {
 /** Vorlauftemperatur, die die Heizkörper bei dieser Heizlast brauchen */
 function vorlauf(o, s, load) {
   if (s.emit === 'fbh') return 35;
-  const e = EMIT[s.emit] || EMIT.hk_alt, vd = e[1], ref = s.emit === 'hk_alt' ? designLoad(o) : baseLoad(o);
+  const e = EMIT[s.emit] || EMIT.hk_alt, mess = num(o.vlMess) > 0 && s.emit === o.emit && !s.hkTausch;
+  const vd = mess ? clamp(num(o.vlMess), 30, 90) : e[1], ref = mess ? baseLoad(o) : s.emit === 'hk_alt' ? designLoad(o) : baseLoad(o);
   let vl = clamp(20 + (vd - 20) * Math.pow(Math.max(0.05, load / ref), 1 / 1.3), 30, 85);
   if (s.hkTausch) vl = Math.min(vl, 52);
   return vl;
@@ -903,7 +946,7 @@ function calib(o) {
   return { f: clamp(raw, 0.5, 1.3), raw, has: true, end, baseQh: p.Qh, typ };
 }
 const wwNeed = o => 700 * Math.max(1, num(o.personen) || 2); // Personen im ganzen Haus
-const hausStrom = o => 1000 * Math.max(1, num(o.we) || 1) + 600 * Math.max(1, num(o.personen) || 2);
+const hausStrom = o => num(o.stromKwh) > 0 ? num(o.stromKwh) : 1000 * Math.max(1, num(o.we) || 1) + 600 * Math.max(1, num(o.personen) || 2);
 /** Bewertung eines Zustands: Energie (Heizung, Warmwasser, Haushaltsstrom), Kosten, CO2, Heizlast, Klasse */
 function evalState(o, s, cal = calib(o)) {
   const p = physics(o, s), h = HEIZ[s.heiz] || HEIZ.gas_nt, ww = wwNeed(o);
@@ -912,17 +955,25 @@ function evalState(o, s, cal = calib(o)) {
   if (h.wp) { vl = vorlauf(o, s, p.load); const jh = jazLuft(vl) * (h.wp === 'sole' ? 1.18 : 1), jw = h.wp === 'sole' ? 3.3 : 2.8; end = Qh / jh + ww / jw; jaz = (Qh + ww) / end; }
   else end = (Qh + ww) / h.eta;
   const ps = num(data.settings.prices.strom) || PRICE_DEF.strom;
-  const strom = hausStrom(o) + (s.lueft ? 350 * (num(o.we) || 1) : 0);
-  let own = 0, prod = 0;
-  if (s.pv > 0) { prod = s.pv * 950; const need = strom + (h.wp ? end * 0.35 : 0); own = Math.min(prod * (s.speicher ? 0.6 : 0.3), need * (s.speicher ? 0.7 : 0.4)); }
-  // PV-Eigenstrom ersetzt zuerst Haushaltsstrom, der Rest den Wärmepumpen-Strom
-  const ownHaus = Math.min(own, strom), ownWp = own - ownHaus;
-  const heatCost = Math.max(0, end - ownWp) * priceKwh(fuel), stromCost = (strom - ownHaus) * ps, feed = (prod - own) * R.pvEinspeisung;
-  const cost = heatCost + stromCost - feed;
-  const co2 = (end * FUEL[fuel].co2 + strom * 0.37 - own * 0.37) / 1000;
+  const strom = hausStrom(o) + (s.lueft ? 350 * (num(o.we) || 1) : 0), ev = evLoad(o);
+  const wpEl = h.wp ? end : 0, wpMonth = HEAT_MONTH.map((f, m) => h.wp ? (Qh / Math.max(1, Qh + ww)) * end * f + (ww / Math.max(1, Qh + ww)) * end * DAYS[m] / 365 : 0);
+  let own = 0, prod = 0, sim = null;
+  if (s.pv > 0) { sim = simPV({ kwp: s.pv, kwh: s.speicher, yieldKwp: pvYield(o) }, { haus: strom, wpMonth, ev, evSmart: !!s.wallbox }); prod = sim.prod; own = sim.own; }
+  // Eigenstrom anteilig auf Haushalt, Wärmepumpe, E-Auto verteilen
+  const elLoad = strom + wpEl + ev, fOwn = elLoad ? Math.min(1, own / elLoad) : 0;
+  const gridHaus = strom * (1 - fOwn), gridWp = wpEl * (1 - fOwn), gridEv = ev * (1 - fOwn);
+  let heatCost = h.wp ? gridWp * priceKwh('wp') : end * priceKwh(fuel);
+  const stromCost = (gridHaus + gridEv) * ps, feed = (prod - own) * R.pvEinspeisung;
+  // § 14a EnWG und dynamischer Tarif (nur mit Wärmepumpe oder Wallbox/E-Auto)
+  let bonus = 0; const steuerbar = h.wp || (ev > 0 && s.wallbox);
+  if (steuerbar && o.p14a === 'm1') bonus += R.p14a.m1;
+  if (steuerbar && o.p14a === 'm2') bonus += (R.p14a.m2 / 100) * R.p14a.netzAP * (gridWp + (s.wallbox ? gridEv : 0));
+  if (steuerbar && o.tarif === 'dyn') bonus += R.dyn.vorteil * (gridWp * priceKwh('wp') + (s.wallbox ? gridEv * ps : 0));
+  const cost = heatCost + stromCost - feed - bonus;
+  const co2kg = (h.wp ? 0 : end * FUEL[fuel].co2) + (gridHaus + gridWp + gridEv) * 0.37;
   const loadCal = p.load * clamp(fEff, 0.8, 1.2);
   const spec = end / p.g.wf;
-  return { ...p, Qh, fEff, ww, end, fuel, vl, jaz, cost, heatCost: end * priceKwh(fuel), stromCost, feed, co2: Math.max(0, co2), loadCal, spec, klasse: effKlasse(spec), prod, own };
+  return { ...p, Qh, fEff, ww, end, fuel, vl, jaz, cost, heatCost, stromCost, feed, bonus, co2: Math.max(0, co2kg) / 1000, loadCal, spec, klasse: effKlasse(spec), prod, own, sim, elLoad, ev, wpEl, fossil: h.wp ? 0 : end };
 }
 function effKlasse(v) { const t = [[30, 'A+'], [50, 'A'], [75, 'B'], [100, 'C'], [130, 'D'], [160, 'E'], [200, 'F'], [250, 'G']]; for (const [g, k] of t) if (v < g) return k; return 'H'; }
 const KL_COL = { 'A+': '#1a9850', A: '#4cb04f', B: '#9bcf4f', C: '#d4e34a', D: '#fee04a', E: '#fdb64a', F: '#f88b3c', G: '#e8542f', H: '#c62a26' };
@@ -944,9 +995,10 @@ const MASS = {
   lueft: { l: 'Lüftungsanlage mit Wärmerückgewinnung', short: 'Lüftungsanlage', icon: 'wind', prog: 'em', gew: 'lueft', opt: true },
   heiz: { l: 'Heizung tauschen', short: 'Neue Heizung', icon: 'fire', prog: 'kfw458', gew: 'wp' },
   pv: { l: 'Photovoltaik mit Stromspeicher', short: 'Photovoltaik', icon: 'sun', prog: 'pv', gew: 'pv' },
-  fpbb: { l: 'Baubegleitung durch Energieberater', short: 'Baubegleitung', icon: 'users', prog: 'fpbb', gew: 'beratung', opt: true }
+  fpbb: { l: 'Baubegleitung durch Energieberater', short: 'Baubegleitung', icon: 'users', prog: 'fpbb', gew: 'beratung', opt: true },
+  wallbox: { l: 'Wallbox mit PV-Überschussladen', short: 'Wallbox', icon: 'plug', prog: 'pv', gew: 'pv' }
 };
-const MASS_ORDER = ['ebw', 'hyd', 'rohr', 'ogd', 'kd', 'heiz', 'wand', 'fenster', 'tuer', 'dach', 'lueft', 'pv', 'fpbb'];
+const MASS_ORDER = ['ebw', 'hyd', 'rohr', 'ogd', 'kd', 'heiz', 'wand', 'fenster', 'tuer', 'dach', 'lueft', 'pv', 'wallbox', 'fpbb'];
 /** Kostenrahmen (inkl. MwSt.) Stand 11/2026 – grobe Richtwerte */
 const COST = {
   ebw: we => we <= 2 ? [1600, 2600] : [2400, 4000],
@@ -959,7 +1011,7 @@ const COST = {
   lueft: we => [9000 * Math.min(we, 1) + 6000 * Math.max(0, we - 1), 16000 * Math.min(we, 1) + 9000 * Math.max(0, we - 1)],
   wp_luft: kw => { const m = 16000 + 1400 * kw; return [m * 0.88, m * 1.15]; }, wp_sole: kw => { const m = 24000 + 2300 * kw; return [m * 0.88, m * 1.15]; },
   pellet: kw => { const m = 23000 + 900 * kw; return [m * 0.88, m * 1.15]; }, fern: () => [9000, 16000],
-  hk: [700, 1000], oeltank: [1000, 2500], netz: [70, 110],
+  hk: [700, 1000], oeltank: [1000, 2500], netz: [70, 110], zaehler: [2500, 4500], wallbox: [1200, 2500],
   pv: kwp => kwp <= 10 ? [kwp * 1350, kwp * 1750] : [kwp * 1250, kwp * 1600], speicher: k => [k * 550, k * 850],
   fpbb: we => we <= 2 ? [1500, 3500] : [3000, 8000],
   sowiesoPutz: a => [a * 60, a * 90], sowiesoDach: a => [a * 150, a * 220]
@@ -989,6 +1041,7 @@ function candidates(o) {
   const zh = o.zielHeiz || 'wp_luft';
   if (zh !== 'keep' && !(h.wp || (o.heiz === 'fern' && o.heizOk !== false)) && o.heiz !== zh) add('heiz', [0, 0], { ziel: zh });
   if (o.pvMoeglich && !num(o.pv)) add('pv', [0, 0]);
+  if (num(o.eAuto) > 0 && !o.wallbox) add('wallbox', COST.wallbox);
   add('fpbb', COST.fpbb(we));
   return list;
 }
@@ -1030,13 +1083,13 @@ function buildPlan(o) {
   }
   const pv = steps.find(s => s.k === 'pv');
   if (pv) {
-    const wpStrom = heiz && HEIZ[heiz.ziel]?.wp ? tEval.Qh / 3.5 : 0;
-    const need = hausStrom(o) + wpStrom;
-    pv.kwp = num(o.plan.pv?.kwp) || clamp(Math.round(need / 950 * 1.3), 5, we > 2 ? 30 : 15);
-    pv.kwh = Math.round(pv.kwp * 0.8);
+    const wpStrom = heiz && HEIZ[heiz.ziel]?.wp ? (tEval.Qh + tEval.ww) / 3.3 : h.wp ? tEval.end : 0;
+    const need = hausStrom(o) + wpStrom + evLoad(o), sug = pvSuggest(o, need);
+    pv.kwp = num(o.plan.pv?.kwp) || sug.kwp; pv.kwh = o.plan.pv?.kwh !== undefined && o.plan.pv?.kwh !== '' ? num(o.plan.pv.kwh) : sug.kwh; pv.yieldKwp = sug.yieldKwp; pv.roof = sug.roof; pv.need = need;
     const a = COST.pv(pv.kwp), b = COST.speicher(pv.kwh); pv.cost = [a[0] + b[0], a[1] + b[1]];
-    pv.l = `Photovoltaik ${fmtNum(pv.kwp)} kWp mit ${fmtNum(pv.kwh)} kWh Speicher`;
+    pv.l = `Photovoltaik ${fmtNum(pv.kwp, pv.kwp % 1 ? 1 : 0)} kWp${pv.kwh ? ` mit ${fmtNum(pv.kwh)} kWh Speicher` : ''}`;
   }
+  if (o.zaehler === 'alt') { const t = (heiz && HEIZ[heiz.ziel]?.wp) ? heiz : pv || steps.find(s => s.k === 'wallbox'); if (t) { t.cost = [t.cost[0] + COST.zaehler[0], t.cost[1] + COST.zaehler[1]]; t.zaehler = true; notes.push({ cls: 'gold', t: `Der Zählerschrank ist alt – für ${t.short} muss er meist erneuert werden (ca. ${range(...COST.zaehler)}). Das ist eingerechnet${t.k === 'heiz' ? ' und bei der Wärmepumpe als Umfeldmaßnahme förderfähig' : ''}.` }); } }
   steps.forEach(s => { if (s.costUser) s.cost = [s.costUser, s.costUser]; s.c = s.costUser || mid(s.cost); });
 
   /* ---- Reihenfolge und Jahre ---- */
@@ -1054,11 +1107,12 @@ function buildPlan(o) {
       case 'dach': return dachYear;
       case 'heiz': return heizUrgent ? 1 : (bigHull.length ? Math.max(...bigHull.map(x => baseYear(x))) + 1 : 2);
       case 'pv': return Math.max(has('dach') ? dachYear : 1, heiz ? baseYear(heiz) : 1);
+      case 'wallbox': return has('pv') ? baseYear(steps.find(x => x.k === 'pv')) : 1;
       case 'fpbb': return bigHull.length ? Math.min(...bigHull.map(x => baseYear(x))) : 1;
     }
     return 2;
   };
-  const ORD = ['ebw', 'hyd', 'rohr', 'ogd', 'kd', 'fpbb', 'heiz', 'fenster', 'tuer', 'wand', 'dach', 'lueft', 'pv'];
+  const ORD = ['ebw', 'hyd', 'rohr', 'ogd', 'kd', 'fpbb', 'heiz', 'fenster', 'tuer', 'wand', 'dach', 'lueft', 'pv', 'wallbox'];
   steps.forEach(s => { s.ph = baseYear(s); });
   steps.sort((a, b) => a.ph - b.ph || ORD.indexOf(a.k) - ORD.indexOf(b.k));
   // Budget je Jahr: Schritte bei Bedarf nach hinten schieben, Reihenfolge bleibt
@@ -1095,6 +1149,7 @@ function buildPlan(o) {
         heiz.kwTarget = heiz.kw; heiz.kw = interim; let c = COST[heiz.ziel](heiz.kw);
         if (heiz.hkN) c = [c[0] + heiz.hkN * COST.hk[0], c[1] + heiz.hkN * COST.hk[1]];
         if (heiz.netz) { const wf = geo(o).wf; c = [c[0] + wf * COST.netz[0], c[1] + wf * COST.netz[1]]; }
+        if (heiz.zaehler) c = [c[0] + COST.zaehler[0], c[1] + COST.zaehler[1]];
         if (o.heiz === 'oel' || o.heiz === 'oel_bw') c = [c[0] + COST.oeltank[0], c[1] + COST.oeltank[1]];
         if (!heiz.costUser) { heiz.cost = c; heiz.c = mid(c); }
       }
@@ -1108,7 +1163,7 @@ function buildPlan(o) {
   steps.forEach(s => { s.grant = 0; s.via = ''; s.tax = 0; s.why = ''; });
   steps.filter(s => s.k === 'ebw').forEach(s => { s.grant = ebwGrant(s.c, we, s.antrag); s.via = 'ebw'; if (!s.grant) s.why = 'Die Richtlinie für die geförderte Energieberatung endet nach heutigem Stand am 31.12.2026.'; });
   steps.filter(s => s.k === 'fpbb').forEach(s => { s.grant = fpbbGrant(s.c, we); s.via = 'fpbb'; });
-  steps.filter(s => s.k === 'pv').forEach(s => { s.via = 'pv'; });
+  steps.filter(s => s.k === 'pv' || s.k === 'wallbox').forEach(s => { s.via = 'pv'; });
   // Heizung (KfW 458)
   if (heiz) { const kf = kfwHeiz({ cost: heiz.c, we, self: num(o.self), kgbOk: kgb, zve: o.zve, kind: o.kind, date: heiz.antrag }); heiz.grant = kf.grant; heiz.kfw = kf; heiz.via = 'kfw458'; if (heiz.ziel === 'keep') heiz.grant = 0; }
   // Einzelmaßnahmen (BAFA) – gebündelt je Kalenderjahr, mit Höchstgrenze
@@ -1146,6 +1201,7 @@ function buildPlan(o) {
     if (s.k === 'heiz') { st.heiz = s.ziel; if (s.hkN) st.hkTausch = 55; if (s.netz) { st.emit = 'hk_neu'; st.hkTausch = 50; } st.hyd = true; }
     else if (s.k === 'hyd') st.hyd = true;
     else if (s.k === 'pv') { st.pv = s.kwp; st.speicher = s.kwh; }
+    else if (s.k === 'wallbox') st.wallbox = true;
     else applyMeasure(o, st, s);
     const e = evalState(o, st, cal);
     s.save = Math.max(0, prev.cost - e.cost); s.saveCo2 = Math.max(0, prev.co2 - e.co2); s.saveKwh = Math.max(0, prev.end - e.end); s.after = e;
@@ -1153,7 +1209,7 @@ function buildPlan(o) {
     const sw = s.sowieso ? mid(s.sowieso) : 0; s.extra = Math.max(0, s.net - sw); s.payback = s.save > 30 ? s.extra / s.save : null;
     prev = e;
   });
-  const fin = prev;
+  const fin = prev, finalState = JSON.parse(JSON.stringify(st));
 
   /* ---- Hinweise zur Logik ---- */
   if (heiz && HEIZ[heiz.ziel]?.wp) {
@@ -1174,7 +1230,7 @@ function buildPlan(o) {
 
   const NP = { red: 0, gold: 1, sea: 2, blue: 3 }; notes.sort((a, b) => (NP[a.cls] ?? 4) - (NP[b.cls] ?? 4));
   const tot = k => sum(steps, s => s[k]);
-  return { steps, base, final: fin, target: tEval, sizeNow, sizeTarget, notes, cal, isfp, kgb, heizUrgent,
+  return { finalState, steps, base, final: fin, target: tEval, sizeNow, sizeTarget, notes, cal, isfp, kgb, heizUrgent,
     taxHint, cost: tot('c'), costLo: sum(steps, s => s.cost[0]), costHi: sum(steps, s => s.cost[1]), grant: tot('grant'), tax: tot('tax'), net: tot('net'), save: base.cost - fin.cost, co2: base.co2 - fin.co2 };
 }
 /** Wendet eine Hüll-Maßnahme auf einen Zustand an */
@@ -1275,12 +1331,12 @@ function openForm(def, item = {}) {
 const NAV = IS_PRO ? [
   ['', [['dashboard', 'Übersicht', 'home'], ['calendar', 'Fristen', 'calendar']]],
   ['Kunden', [['customers', 'Kunden', 'users'], ['objects', 'Objekte & Fahrpläne', 'building'], ['apps', 'Förderanträge', 'clipboard']]],
-  ['Gewähltes Objekt', [['house', 'Haus-Daten', 'house'], ['plan', 'Fahrplan', 'route'], ['funding', 'Förderung', 'euro'], ['compare', 'Angebote prüfen', 'scale']]],
+  ['Gewähltes Objekt', [['survey', 'Aufmaß vor Ort', 'camera'], ['house', 'Haus-Daten', 'house'], ['config', 'Konfigurator', 'sliders'], ['plan', 'Fahrplan', 'route'], ['funding', 'Förderung', 'euro'], ['econ', 'Wirtschaftlichkeit', 'chartbar'], ['compare', 'Angebote prüfen', 'scale']]],
   ['Büro', [['quotes', 'Angebote', 'file'], ['invoices', 'Rechnungen', 'wallet'], ['templates', 'Vorlagen', 'layers']]],
   ['', [['know', 'Wissen & Regeln', 'book'], ['settings', 'Einstellungen', 'settings']]]
 ] : [
   ['', [['dashboard', 'Übersicht', 'home'], ['calendar', 'Fristen', 'calendar']]],
-  ['Mein Haus', [['house', 'Haus-Daten', 'house'], ['plan', 'Fahrplan', 'route'], ['funding', 'Förderung', 'euro'], ['compare', 'Angebote vergleichen', 'scale'], ['apps', 'Meine Anträge', 'clipboard']]],
+  ['Mein Haus', [['house', 'Haus-Daten', 'house'], ['plan', 'Fahrplan', 'route'], ['funding', 'Förderung', 'euro'], ['econ', 'Wirtschaftlichkeit', 'chartbar'], ['compare', 'Angebote vergleichen', 'scale'], ['apps', 'Meine Anträge', 'clipboard']]],
   ['', [['know', 'Wissen & Regeln', 'book'], ['settings', 'Einstellungen', 'settings']]]
 ];
 const LABELS = Object.fromEntries(NAV.flatMap(([, it]) => it.map(([k, l]) => [k, l])));
@@ -1294,7 +1350,7 @@ function navCounts() {
 }
 function renderNav() {
   const cnt = navCounts(), o = data.owner, logo = photoSrc(o.logo);
-  $('#side').innerHTML = `<div class="brand"><div class="crest">${logo ? `<img src="${logo}" alt="">` : APP_LOGO}</div><div><b>${esc(APPNAME)}</b><span>${esc(o.company || o.name || (IS_PRO ? 'Energieberatung & Sanierung' : 'Sanierungs- & Förder-Lotse'))}${IS_DEMO ? ' · Demo' : ''}</span></div></div>
+  $('#side').innerHTML = `<div class="brand"><div class="crest">${logo ? `<img src="${logo}" alt="">` : APP_LOGO}</div><div><b>${esc(APPNAME)}</b><span>${esc(o.company || o.name || (IS_PRO ? 'Planen, fördern, verkaufen' : 'Sanierungs- & Förder-Lotse'))}${IS_DEMO ? ' · Demo' : ''}</span></div></div>
   <nav class="nav">${NAV.map(([h, it]) => `${h ? `<h6>${h}</h6>` : ''}${it.map(([k, l, i]) => `<button data-go="${k}" class="${view === k ? 'on' : ''}">${svg(i)}<span>${l}</span>${cnt[k] ? `<span class="cnt ${cnt[k][1]}">${cnt[k][0]}</span>` : ''}</button>`).join('')}`).join('')}</nav>
   <div class="side-foot"><span>${backupLabel()}</span><button class="iconbtn" data-act="theme" title="Hell / Dunkel" aria-label="Hell oder dunkel">${svg('moon')}</button></div>`;
 }
@@ -1316,7 +1372,9 @@ const infoBtn = act => `<button class="iconbtn sm" data-act="${act}" title="Was 
 
 /* ---------- Rendern ---------- */
 const VIEWS = {};
+let _rulesRef;
 function render() {
+  if (data && _rulesRef !== data.rules) { _rulesRef = data.rules; applyRules(); }
   if (!data.meta.setupDone && !IS_DEMO) { renderOnboarding(); return; }
   if (!$('#side')) shell();
   renderNav();
@@ -1352,7 +1410,7 @@ function applyTheme() { document.documentElement.dataset.theme = data.meta.theme
 ACTS.go = v => { while (modalStack.length) closeModal(); go(v); };
 ACTS.goTab = (v, t) => { while (modalStack.length) closeModal(); go(v, { tab: t }); };
 ACTS.quickAdd = () => {
-  const b = IS_PRO ? [['newCustomer', 'users', 'Neuer Kunde'], ['newObject', 'house', 'Neues Objekt'], ['newQuote', 'file', 'Angebot schreiben'], ['newApp', 'clipboard', 'Förderantrag erfassen'], ['newOffer', 'scale', 'Fremd-Angebot prüfen'], ['newTask', 'calendar', 'Eigene Frist']]
+  const b = IS_PRO ? [['go:survey', 'camera', 'Aufmaß vor Ort'], ['newCustomer', 'users', 'Neuer Kunde'], ['newObject', 'house', 'Neues Objekt'], ['newQuote', 'file', 'Angebot schreiben'], ['newApp', 'clipboard', 'Förderantrag erfassen'], ['newOffer', 'scale', 'Fremd-Angebot prüfen'], ['newTask', 'calendar', 'Eigene Frist']]
     : [['go:house', 'house', 'Haus-Daten ändern'], ['go:plan', 'route', 'Fahrplan ansehen'], ['newOffer', 'scale', 'Handwerker-Angebot erfassen'], ['newApp', 'clipboard', 'Förderantrag erfassen'], ['newTask', 'calendar', 'Eigene Frist']];
   openModal({ title: 'Schnell erfassen', body: `<div class="grid g2">${b.map(([a, i, l]) => `<button class="btn" style="justify-content:flex-start;padding:14px" data-act="${a}">${svg(i)} ${l}</button>`).join('')}</div>` });
 };
@@ -1496,6 +1554,12 @@ function houseFields(o) {
     { k: 'pvMoeglich', label: 'Dach ist für Photovoltaik geeignet (nicht verschattet)', type: 'check' }, { k: 'lueft', label: 'Lüftungsanlage mit Wärmerückgewinnung vorhanden', type: 'check' },
     { k: 'fassadeSowieso', label: 'Putz/Fassade muss sowieso erneuert werden', type: 'check' }, { k: 'dachSowieso', label: 'Dach muss sowieso neu gedeckt werden', type: 'check' },
     { k: 'fensterDefekt', label: 'Fenster sind kaputt / müssen sowieso raus', type: 'check' }, { k: 'planStart', label: 'Fahrplan beginnt am', type: 'date', hint: 'Leer = heute' },
+    { type: 'sec', label: 'Dach für Photovoltaik, Strom und E-Auto' },
+    { k: 'dNeigung', label: 'Dachneigung (°)', type: 'number', step: '1' }, { k: 'dAzimut', label: 'Dach zeigt nach', type: 'select', opts: AZIMUT },
+    { k: 'dSchatten', label: 'Verschattung', type: 'select', opts: SCHATTEN.map(x => [x[0], x[1]]) }, { k: 'dFlaeche', label: 'Nutzbare Dachfläche (m², 0 = egal)', type: 'number', step: 'any' },
+    { k: 'stromKwh', label: 'Haushaltsstrom (kWh/Jahr, 0 = schätzen)', type: 'number', step: '1' }, { k: 'eAuto', label: 'E-Auto: km im Jahr (0 = keins)', type: 'number', step: '500' },
+    { k: 'wallbox', label: 'Wallbox vorhanden', type: 'check' }, { k: 'zaehler', label: 'Zählerschrank', type: 'select', opts: ZAEHLER },
+    { k: 'tarif', label: 'Stromtarif', type: 'select', opts: [['fix', 'Festpreis'], ['dyn', 'Dynamischer Tarif (mit Smart Meter)']] }, { k: 'p14a', label: '§ 14a (günstigeres Netzentgelt für WP/Wallbox)', type: 'select', opts: [['', 'nein'], ['m1', 'Modul 1 (pauschal)'], ['m2', 'Modul 2 (eigener Zähler)']] },
     { type: 'sec', label: 'Für die Förderung' },
     { k: 'isfp', label: 'Es gibt schon einen geförderten Sanierungsfahrplan (iSFP)', type: 'check' }, { k: 'isfpDate', label: 'iSFP erstellt am', type: 'date' },
     { k: 'zve', label: 'Zu versteuerndes Haushaltseinkommen (€/Jahr, freiwillig)', type: 'money', hint: 'Mittel der Steuerbescheide von vor 2 und 3 Jahren. Nur für den Einkommensbonus – bleibt auf diesem Gerät.' },
@@ -1517,7 +1581,7 @@ VIEWS.house = () => {
 VIEWS.house.after = () => {
   const f = $('#houseF'); if (!f) return; wireForm(f);
   const o = objById(f.dataset.obj), fields = houseFields(o);
-  const upd = debounce(() => { const v = readForm(f, fields); ['bj', 'we', 'wf', 'geschosse', 'heizJahr', 'personen', 'self', 'pv'].forEach(k => { v[k] = num(v[k]); }); const relabel = v.dach !== o.dach || v.keller !== o.keller; Object.assign(o, v); touch(o); save(); $('#houseRes').innerHTML = houseResult(o); if (relabel) render(); renderNav(); }, 250);
+  const upd = debounce(() => { const v = readForm(f, fields); ['bj', 'we', 'wf', 'geschosse', 'heizJahr', 'personen', 'self', 'pv', 'dNeigung', 'dAzimut', 'dFlaeche', 'stromKwh', 'eAuto'].forEach(k => { v[k] = num(v[k]); }); const relabel = v.dach !== o.dach || v.keller !== o.keller; Object.assign(o, v); touch(o); save(); $('#houseRes').innerHTML = houseResult(o); if (relabel) render(); renderNav(); }, 250);
   f.addEventListener('input', upd); f.addEventListener('change', upd);
   $$('[data-quick]', f).forEach(b => b.onclick = () => { const q = b.dataset.quick; ['uWand', 'uDach', 'uBoden'].forEach(k => { f.elements[k].value = q; }); f.elements.fenster.value = q === 'orig' ? (num(o.bj) < 1995 ? 'alt2' : 'wsv2') : q === 'teil' ? 'wsv2' : 'dreifach'; upd(); });
 };
@@ -1562,7 +1626,7 @@ VIEWS.plan = () => {
   if (!o) return VIEWS.house();
   const p = planCache(o), years = [...new Set(p.steps.map(s => s.year))], start = o.planStart || today();
   const off = candidates(o).filter(c => !p.steps.some(s => s.k === c.k));
-  return head('Haus-Fahrplan', `${IS_PRO ? esc(objLabel(o)) + ' · ' : ''}In dieser Reihenfolge lohnt es sich – mit Kosten, Förderung und Ersparnis.`, `${objSwitch()}<button class="btn" data-go="house">${svg('house')} Haus-Daten</button><button class="btn btn-p" data-act="printPlan:${o.id}">${svg('print')} Fahrplan als PDF</button>`) +
+  return head('Haus-Fahrplan', `${IS_PRO ? esc(objLabel(o)) + ' · ' : ''}In dieser Reihenfolge lohnt es sich – mit Kosten, Förderung und Ersparnis.`, `${objSwitch()}<button class="btn" data-go="house">${svg('house')} Haus-Daten</button>${IS_PRO ? `<button class="btn" data-act="planToQuote:${o.id}">${svg('file')} Als Angebot (LV)</button><button class="btn" data-act="handover:${o.id}">${svg('users')} Steckbrief Partner</button><button class="btn" data-act="expose:${o.id}">${svg('star')} Kunden-Exposé</button>` : ''}<button class="btn btn-p" data-act="printPlan:${o.id}">${svg('print')} Fahrplan als PDF</button>`) +
     `<div class="grid g4" style="margin-bottom:16px">${kpi('Kosten gesamt', range(p.costLo, p.costHi), 'grobe Spanne, inkl. MwSt.', 'euro')}${kpi('Förderung', '≈ ' + eurR(p.grant + p.tax), p.tax ? `davon Steuerbonus ${eurR(p.tax)}` : 'Zuschüsse KfW & BAFA', 'gift', 'g')}${kpi('Eigenanteil', '≈ ' + eurR(p.net), 'nach Förderung', 'wallet', 'blue')}${kpi('Ersparnis', eur(p.save) + '/Jahr', `${fmtNum(p.co2, 1)} t CO₂ weniger`, 'leaf', 'g')}</div>
     <div class="card pad" style="margin-bottom:16px"><div class="klrow">${klasseBadge(p.base.klasse)}<div class="grow"><div class="klscale">${['A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map(k => `<i style="background:${KL_COL[k]}" class="${k === p.base.klasse ? 'from' : ''}${k === p.final.klasse ? ' to' : ''}">${k}</i>`).join('')}</div><div class="small muted" style="margin-top:6px">Heute ${fmtNum(p.base.spec)} kWh/m² · ${eur(p.base.cost)} im Jahr → nachher ${fmtNum(p.final.spec)} kWh/m² · ${eur(p.final.cost)} im Jahr</div></div>${klasseBadge(p.final.klasse)}</div></div>
     ${p.notes.map(n => `<div class="note ${n.cls}" style="margin-bottom:10px">${n.t}</div>`).join('')}
@@ -1590,7 +1654,7 @@ function planTotals(p) {
 }
 /** Kurze Begründung für eine Maßnahme */
 function whyShort(k, o) {
-  return { ebw: 'Bringt einen geprüften Fahrplan, 50 % Zuschuss zur Beratung und den iSFP-Bonus.', hyd: 'Gleiche Wärme in allen Räumen, 5–10 % weniger Energie. Günstig.', rohr: 'Warme Rohre im kalten Keller verschenken Wärme.', ogd: 'Günstig, schnell, viel Wirkung.', kd: 'Wärmere Füße, wenig Aufwand.', dach: 'Warme Luft steigt nach oben.', wand: 'Die Wände sind oft die größte Fläche.', fenster: 'Weniger Zugluft, wärmere Scheiben.', tuer: 'Dicht und sicher.', lueft: 'Frische Luft ohne Wärmeverlust, schützt vor Schimmel im dichten Haus.', heiz: 'Weg von Öl und Gas, mit hoher Förderung.', pv: 'Eigener Strom für Haushalt und Wärmepumpe.', fpbb: 'Der Energieberater prüft Angebote und Baustelle – Kosten zur Hälfte gefördert.' }[k] || '';
+  return { ebw: 'Bringt einen geprüften Fahrplan, 50 % Zuschuss zur Beratung und den iSFP-Bonus.', hyd: 'Gleiche Wärme in allen Räumen, 5–10 % weniger Energie. Günstig.', rohr: 'Warme Rohre im kalten Keller verschenken Wärme.', ogd: 'Günstig, schnell, viel Wirkung.', kd: 'Wärmere Füße, wenig Aufwand.', dach: 'Warme Luft steigt nach oben.', wand: 'Die Wände sind oft die größte Fläche.', fenster: 'Weniger Zugluft, wärmere Scheiben.', tuer: 'Dicht und sicher.', lueft: 'Frische Luft ohne Wärmeverlust, schützt vor Schimmel im dichten Haus.', heiz: 'Weg von Öl und Gas, mit hoher Förderung.', pv: 'Eigener Strom für Haushalt und Wärmepumpe.', wallbox: 'E-Auto mit Sonnenstrom laden.', fpbb: 'Der Energieberater prüft Angebote und Baustelle – Kosten zur Hälfte gefördert.' }[k] || '';
 }
 function whyText(s, p, o) {
   const age = heizAge(o);
@@ -1609,7 +1673,8 @@ function whyText(s, p, o) {
       if (HEIZ[s.ziel]?.wp) t += s.kwTarget ? `Größe <b>${s.kw} kW</b>: reicht heute mit Hilfe des Heizstabs und regelt nach der Dämmung (dann ≈ ${s.kwTarget} kW Bedarf) gut herunter – nicht ${p.sizeNow} kW wie nach heutigem Zustand.` : `Ausgelegt auf das gedämmte Haus: <b>${s.kw} kW</b>${p.sizeNow > s.kw ? ` (nach heutigem Zustand wären es ${p.sizeNow} kW)` : ''}. Hydraulischer Abgleich, Abbau und Entsorgung der alten Heizung sind eingerechnet${o.heiz.startsWith('oel') ? ', ebenso der Öltank' : ''}.`;
       if (s.netz) t += ' Weil es bisher keine Wasser-Heizung gibt, sind neue Heizkörper und Rohre in allen Räumen eingeplant.';
       return t; }
-    case 'pv': return `${fmtNum(s.kwp)} kWp erzeugen etwa ${kwh(s.kwp * 950)} Strom im Jahr. Mit Speicher nutzt du rund 60 % selbst – für Haushalt${p.steps.some(x => x.k === 'heiz' && HEIZ[x.ziel]?.wp) ? ' und Wärmepumpe' : ''}. Für Photovoltaik gibt es keinen Zuschuss, aber 0 % Mehrwertsteuer. Einspeisung ≈ ${fmtNum(R.pvEinspeisung * 100, 1)} ct/kWh.`;
+    case 'pv': return `${fmtNum(s.kwp, s.kwp % 1 ? 1 : 0)} kWp erzeugen hier etwa ${kwh(s.kwp * s.yieldKwp)} Strom im Jahr (${fmtNum(s.yieldKwp)} kWh je kWp nach Neigung, Ausrichtung und Schatten). ${s.after?.sim ? `Davon nutzt du rund ${pct(Math.round(s.after.sim.eigen * 100))} selbst und deckst ${pct(Math.round(s.after.sim.autark * 100))} deines Stroms` : 'Mit Speicher nutzt du einen großen Teil selbst'} – für Haushalt${p.steps.some(x => x.k === 'heiz' && HEIZ[x.ziel]?.wp) ? ' und Wärmepumpe' : ''}. Für Photovoltaik gibt es keinen Zuschuss, aber 0 % Mehrwertsteuer. Einspeisung ≈ ${fmtNum(R.pvEinspeisung * 100, 1)} ct/kWh.`;
+    case 'wallbox': return `Wallbox für das E-Auto (${fmtNum(o.eAuto)} km ≈ ${kwh(evLoad(o))} im Jahr). Mit Überschussladen tankt das Auto möglichst viel Sonnenstrom. Als steuerbare Einrichtung (§ 14a) gibt es günstigeres Netzentgelt.`;
     case 'fpbb': return 'Der Energieberater plant die Arbeiten mit, prüft die Angebote und nimmt die Baustelle ab. Die Kosten werden zur Hälfte gefördert.';
   }
   return '';
@@ -1673,10 +1738,12 @@ const PROGRAMS = [
   ['KfW 358/359 – Ergänzungskredit', 'Kredit bis 120.000 € je Wohnung für Maßnahmen mit Zuschusszusage. Zinsvorteil (358) bei Haushaltseinkommen bis 90.000 €. Antrag bei der Hausbank innerhalb von 12 Monaten nach der Zuschusszusage.'],
   ['KfW 261 – Effizienzhaus-Sanierung (Kredit)', 'Für die Komplettsanierung zum Effizienzhaus: bis 150.000 € je Wohnung. Tilgungszuschuss seit 21.07.2026 deutlich kleiner (z. B. EH 40: 10 %, EH 55: 5 %, EH 70/85: keiner).'],
   ['Steuerbonus § 35c EStG', '20 % der Kosten, verteilt auf drei Jahre (7/7/6 %), höchstens 40.000 € je Haus. Selbst bewohnt, älter als 10 Jahre, Fachbetrieb, fertig bis 31.12.2029. Nicht zusammen mit KfW/BAFA für dieselbe Maßnahme.'],
+  ['KfW 261 – Effizienzhaus (Tilgungszuschuss je Klasse)', 'EE-Klasse: EH 40 10 %, EH 55 5 %, EH 70/85 0 %, Denkmal 5 %. NH-Klasse (QNG): EH 40 15 %, EH 55 10 %, EH 70/85 5 %, Denkmal 10 %. Worst-Performing-Building-Bonus +10 Punkte (EH 40/55/70), serielle Sanierung +15 (EH 40/55) bzw. +5 (EH 70). Mindestens 65 % erneuerbare Energien, Energieeffizienz-Experte Pflicht, Antrag vor Beginn.'],
+  ['§ 14a EnWG und dynamische Tarife', 'Wärmepumpe und Wallbox als steuerbare Verbrauchseinrichtung: Modul 1 pauschal ca. 110–190 € im Jahr (je Netzgebiet), Modul 2 Netzentgelt-Arbeitspreis −60 % mit eigenem Zähler, Modul 3 zeitvariabel (seit April 2025, nur mit Modul 1). Dynamische Stromtarife muss seit 2025 jeder Lieferant anbieten – Voraussetzung Smart Meter.'],
   ['Photovoltaik', 'Kein Bundes-Zuschuss. 0 % Mehrwertsteuer auf Anlage und Speicher, KfW-Kredit 270, Einspeisevergütung ca. 7,7 ct/kWh (bis 10 kWp, Teileinspeisung, sinkt halbjährlich um 1 %). Einige Länder und Kommunen fördern Speicher.'],
   ['Land, Kommune, Stadtwerke', 'Viele Regionen haben eigene Programme. Die Förderdatenbank des Bundes (foerderdatenbank.de) und die Verbraucherzentrale helfen beim Suchen.']
 ];
-function fundProgs() { return `<div class="grid g2">${PROGRAMS.map(([t, d]) => `<div class="card pad"><h3 style="margin:0 0 6px;font-size:16px">${esc(t)}</h3><p class="small" style="margin:0">${esc(d)}</p></div>`).join('')}</div><p class="small muted" style="margin-top:14px">Quelle: Merkblätter und Internetseiten von KfW und BAFA, Stand ${STAND.text}. ${esc(STAND.basis)} Förderung nur, solange Haushaltsmittel da sind – ein Rechtsanspruch besteht nicht.</p>`; }
+function fundProgs() { return `${R.meta.angekuendigt.length ? `<div class="note gold" style="margin-bottom:14px"><b>Angekündigt, noch nicht beschlossen – nicht eingerechnet:</b><ul class="klar">${R.meta.angekuendigt.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}<div class="grid g2">${PROGRAMS.map(([t, d]) => `<div class="card pad"><h3 style="margin:0 0 6px;font-size:16px">${esc(t)}</h3><p class="small" style="margin:0">${esc(d)}</p></div>`).join('')}</div><p class="small muted" style="margin-top:14px">Quelle: Merkblätter und Internetseiten von KfW und BAFA, Stand ${STAND.text}. ${esc(STAND.basis)} Förderung nur, solange Haushaltsmittel da sind – ein Rechtsanspruch besteht nicht.</p>`; }
 function fundHow() {
   const step = (n, t, d) => `<div class="li"><div class="av">${n}</div><div class="grow"><b>${t}</b><div class="small muted">${d}</div></div></div>`;
   return `<div class="grid g2"><div class="card pad"><div class="sec-t"><h3>${svg('fire')} Heizung (KfW 458)</h3></div><div class="list">
@@ -1735,7 +1802,7 @@ VIEWS.apps = () => {
 function appRow(a) {
   const st = appStatus(a), dl = appDeadlines(a)[0], o = objById(a.objId), steps = APP_ST.slice(0, 5), idx = steps.findIndex(s => s[0] === st);
   return `<div class="li" data-open="editApp:${a.id}" style="cursor:pointer;align-items:flex-start"><div class="av ${st === 'ausgezahlt' ? 'g' : st === 'abgelehnt' ? 'red' : ''}">${svg('clipboard')}</div><div class="grow"><b>${esc(PROGS[a.prog] || a.prog)}${a.what ? ' – ' + esc(a.what) : ''}</b><div class="small muted">${o ? esc(objLabel(o)) + ' · ' : ''}${a.betrag ? eur(a.betrag) + ' · ' : ''}${esc(APP_ST.find(s => s[0] === st)?.[1] || '')}</div>
-    <div class="appsteps">${steps.map((s, i) => `<i class="${i <= idx && st !== 'abgelehnt' ? 'on' : ''}" title="${s[1]}"></i>`).join('')}</div></div>
+    <div class="appsteps">${steps.map((s, i) => `<i class="${i <= idx && st !== 'abgelehnt' ? 'on' : ''}" title="${s[1]}"></i>`).join('')}</div>${appWarn(a).map(([c, t]) => `<div class="pill ${c}" style="margin-top:6px;white-space:normal">${esc(t)}</div>`).join('')}<div style="margin-top:6px"><button class="btn btn-sm" data-act="appChecklist:${a.id}">${svg('list')} Ablauf-Checkliste</button></div></div>
     <div style="text-align:right">${dl ? `${stPill(statusOf(dl.date), dl.date)}<div class="small muted" style="margin-top:3px;max-width:220px">${esc(dl.title)}</div>` : ''}</div></div>`;
 }
 function appDef(a) {
@@ -1751,7 +1818,7 @@ function appDef(a) {
       { k: 'd_beginn', label: 'Geplanter Beginn der Arbeiten', type: 'date' }, { k: 'd_antrag', label: 'Antrag gestellt am', type: 'date' },
       { k: 'd_zusage', label: 'Zusage / Bescheid vom', type: 'date' }, { k: 'd_ende', label: 'Bewilligungszeitraum endet (laut Bescheid)', type: 'date' },
       { k: 'd_rechnung', label: 'Letzte Rechnung / fertig am', type: 'date' }, { k: 'd_vn', label: 'Verwendungsnachweis fällig bis (laut Bescheid)', type: 'date' },
-      { k: 'd_nachweis', label: 'Nachweis eingereicht am', type: 'date' }, { k: 'd_geld', label: 'Geld ausgezahlt am', type: 'date' },
+      { k: 'd_bnd', label: 'BnD / TPN erstellt am', type: 'date' }, { k: 'd_nachweis', label: 'Nachweis eingereicht am', type: 'date' }, { k: 'd_geld', label: 'Geld ausgezahlt am', type: 'date' },
       { k: 'fristText', label: 'Eigene Frist: Was?', ph: 'z. B. Unterlagen nachreichen' }, { k: 'd_frist', label: 'Eigene Frist: Datum', type: 'date' },
       { k: 'notes', label: 'Notizen', type: 'textarea', full: true }
     ],
@@ -1947,13 +2014,17 @@ function dataTab() {
     <div class="fg" style="margin-bottom:10px"><div class="f"><label for="dvN">Name dieses Geräts</label><input id="dvN" value="${esc(d.name)}" placeholder="z. B. Büro-PC"></div><div class="f"><label for="dvC">Kürzel (1 Buchstabe)</label><input id="dvC" maxlength="2" value="${esc(d.code)}" placeholder="z. B. B"></div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="saveDevice">Gerät speichern</button><button class="btn btn-p" data-act="syncOut">${svg('download')} Abgleich-Datei</button><button class="btn" data-act="syncIn">${svg('upload')} Einlesen</button></div></div>
   <div class="card pad"><div class="sec-t"><h3>${svg('users')} Aus anderen Zack-Apps übernehmen</h3></div><p class="muted" style="margin-top:0">Firmendaten${IS_PRO ? ' und Kunden' : ''} aus einer Sicherung einer anderen Zack-App übernehmen – nichts doppelt eintippen.</p><button class="btn btn-p" data-act="importZack">${svg('upload')} Sicherungsdatei wählen</button></div>
+  <div class="card pad"><div class="sec-t"><h3>${svg('gavel')} Förderregeln</h3></div><p style="margin-top:0">Aktiv: <b>Stand ${STAND.text}</b> (${data.rules && R.meta.version === data.rules.meta?.version ? 'Update-Datei' : 'eingebaut'}, Version ${esc(R.meta.version)}).</p><p class="muted small">Ändern sich Fördersätze, Boni oder Stichtage, gibt es eine kleine Regel-Datei. Einfach laden – die App muss nicht neu installiert werden.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" data-act="rulesLoad">${svg('upload')} Regel-Update laden</button><button class="btn" data-act="rulesExport">${svg('download')} Regeln als Datei</button>${data.rules ? `<button class="btn" data-act="rulesReset">Eingebaute Regeln</button>` : ''}</div></div>
   <div class="card pad"><div class="sec-t"><h3>${svg('calendar')} Fristen in den Kalender</h3></div><p class="muted" style="margin-top:0">Alle Fristen als Kalender-Datei für Outlook, Google oder das Handy – mit Erinnerung eine Woche vorher.</p><button class="btn" data-act="icsExport">${svg('download')} Kalender-Datei</button></div>
-  ${IS_PRO ? `<div class="card pad"><div class="sec-t"><h3>${svg('file')} Export für Excel</h3></div><p class="muted" style="margin-top:0">Kunden, Objekte und Anträge als CSV-Datei.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="csvCustomers">${svg('download')} Kunden</button><button class="btn" data-act="csvApps">${svg('download')} Anträge</button></div></div>` : ''}
+  ${IS_PRO ? `<div class="card pad"><div class="sec-t"><h3>${svg('file')} Export für Excel</h3></div><p class="muted" style="margin-top:0">Kunden, Objekte und Anträge als CSV-Datei.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="csvCustomers">${svg('download')} Kunden</button><button class="btn" data-act="csvZackBuero">${svg('download')} Kunden für ZackBüro</button><button class="btn" data-act="csvApps">${svg('download')} Anträge</button></div></div>` : ''}
   <div class="card pad" style="border-color:var(--red)"><div class="sec-t"><h3 class="neg">${svg('alert')} Neu anfangen</h3></div><p class="muted" style="margin-top:0">Löscht alle Daten auf diesem Gerät. Vorher unbedingt sichern!</p><button class="btn btn-red" data-act="wipe">Alle Daten löschen</button></div></div>`;
 }
 function aboutTab() { return `<div class="card pad" style="max-width:760px"><div style="display:flex;gap:14px;align-items:center"><div class="crest" style="width:58px;height:58px">${APP_LOGO}</div><div><h3 style="margin:0">${APPNAME} ${VERSION}</h3><p class="muted" style="margin:2px 0 0">${IS_PRO ? 'Sanierungsfahrpläne, Förderanträge und Angebote – für Energieberater und Handwerksbetriebe' : 'Der ehrliche Sanierungs- und Förder-Lotse für dein Haus'} – eine Datei, offline, ohne Abo.</p></div></div>
   <dl class="kv" style="margin-top:16px"><dt>Daten</dt><dd>${plural(data.objects.length, 'Haus', 'Häuser')}, ${plural(data.offers.length, 'Angebot', 'Angebote')}, ${plural(data.apps.length, 'Antrag', 'Anträge')}${IS_PRO ? ', ' + plural(data.customers.length, 'Kunde', 'Kunden') + ', ' + plural(data.quotes.length, 'eigenes Angebot', 'eigene Angebote') : ''}</dd><dt>Gespeichert</dt><dd>nur auf diesem Gerät</dd><dt>Förderregeln geprüft</dt><dd><b>${STAND.text}</b></dd><dt>Grundlage</dt><dd class="small">${esc(STAND.basis)}</dd><dt>Hersteller</dt><dd>© 2026 Michael Gieser – Osteel</dd><dt>Kontakt</dt><dd>WhatsApp @zacksoftware · zackservice@t-online.de</dd></dl>
   <p class="small muted">${APPNAME} rechnet mit typischen Werten nach Baujahr und deinen Angaben. Alle Kosten, Förderbeträge und Ersparnisse sind <b>Schätzungen</b>. Die App ersetzt keine Energieberatung vor Ort, keine Heizlastberechnung und keine Förderberatung. Verbindlich sind die aktuellen Merkblätter und Bescheide von KfW und BAFA sowie die Angebote der Fachbetriebe. Förderregeln ändern sich – vor einem Antrag immer den aktuellen Stand prüfen.</p></div>`; }
+ACTS.rulesLoad = async () => { const u = await readJsonFile(); if (!u) return; const err = checkRules(u); if (err) return toast(err, { err: true, ms: 6000 }); if (String(u.rules.meta.version) <= RULES_DEFAULT.meta.version) return toast(`Diese Regeln (Stand ${u.rules.meta.stand}) sind nicht neuer als die eingebauten (Stand ${RULES_DEFAULT.meta.stand}).`, { err: true, ms: 6000 }); if (!await confirmBox(`Förderregeln mit Stand <b>${esc(u.rules.meta.stand)}</b> übernehmen? Alle Fahrpläne werden neu gerechnet.`, 'Übernehmen')) return; data.rules = u.rules; save(); render(); toast('Neue Förderregeln aktiv: Stand ' + u.rules.meta.stand + '.', { ms: 6000 }); };
+ACTS.rulesExport = () => downloadFile(`ZackHaus-Regeln-${R.meta.version}.json`, JSON.stringify({ app: 'ZackHaus-Regeln', created: new Date().toISOString(), rules: R }, null, 1), 'application/json');
+ACTS.rulesReset = async () => { if (!await confirmBox('Update-Datei entfernen und die eingebauten Regeln nutzen?', 'Zurücksetzen')) return; data.rules = null; save(); render(); toast('Eingebaute Regeln aktiv.'); };
 ACTS.persist = async () => { try { const ok = await navigator.storage?.persist?.(); toast(ok ? 'Der Browser löscht die Daten jetzt nicht mehr von selbst.' : 'Der Browser hat abgelehnt. Bitte regelmäßig sichern.'); } catch (e) { toast('Geht in diesem Browser nicht.'); } };
 ACTS.saveDevice = () => { const c = ($('#dvC').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); data.meta.device = { name: $('#dvN').value.trim(), code: c }; save(); toast('Gerät gespeichert.'); };
 
@@ -2049,7 +2120,7 @@ async function boot() {
   let saved; try { saved = await store.get('data'); } catch (e) { saved = null; }
   if (!saved && IS_DEMO) { saved = demoData(); saved.meta.setupDone = true; }
   data = normalize(saved || freshData());
-  await loadPhotos(); applyTheme();
+  await loadPhotos(); if (IS_DEMO) demoPhotos(); applyTheme();
   const [h, act] = location.hash.slice(1).split('!'); if (VIEWS[h]) view = h;
   if (!saved || IS_DEMO) await flushSave();
   render();
@@ -2103,6 +2174,7 @@ const KNOW = [
     'Aus Baujahr, Wohnfläche und Haustyp schätzt ZackHaus die Flächen von Wänden, Dach, Boden und Fenstern. Für jedes Bauteil gibt es typische Dämmwerte (U-Werte) nach Baualter.',
     'Daraus ergibt sich die Heizlast (bei −12 °C außen) und der Jahresbedarf. Mit dem echten Verbrauch von der Abrechnung wird die Rechnung angepasst.',
     'Die Wärmepumpe wird mit der Vorlauftemperatur bewertet, die deine Heizkörper brauchen. Dämmung senkt sie – die Wärmepumpe arbeitet dann sparsamer.',
+    'Photovoltaik: Ertrag nach Dachneigung, Ausrichtung und Verschattung; Eigenverbrauch und Autarkie mit einem Stundenmodell (ein typischer Tag je Monat, Speicher, Wärmepumpe, E-Auto).',
     'Kosten sind Richtwerte inkl. MwSt. (Stand 11/2026) mit Spanne. Regionale Preise und der Zustand des Hauses können stark abweichen.',
     'Förderung: nach den Regeln vom ' + STAND.text + ', für jeden Schritt mit dem geplanten Antragsdatum. Das ist eine Schätzung – keine Förderzusage.',
     '<b>ZackHaus ersetzt keine Energieberatung vor Ort und keine Heizlastberechnung durch den Fachbetrieb.</b>'
@@ -2146,7 +2218,7 @@ function proDashboard(items, tip) {
 /* ---------- Kunden ---------- */
 VIEWS.customers = () => {
   const q = viewState.q || '', list = data.customers.filter(c => matchQ(q, custName(c), c.city, c.email, c.phone)).sort((a, b) => custName(a).localeCompare(custName(b), 'de'));
-  return head('Kunden', 'Alle Kunden mit ihren Objekten, Angeboten und Anträgen.', `<button class="btn btn-p" data-act="newCustomer">${svg('plus')} Neuer Kunde</button>`) +
+  return head('Kunden', 'Alle Kunden mit ihren Objekten, Angeboten und Anträgen.', `<button class="btn" data-act="csvZackBuero" title="CSV für ZackBüro › Kunden › Import">${svg('download')} Für ZackBüro</button><button class="btn btn-p" data-act="newCustomer">${svg('plus')} Neuer Kunde</button>`) +
     `<div class="tools">${searchBox(q, 'Name, Ort, E-Mail …')}</div>` +
     (list.length ? `<div class="card"><div class="list">${list.map(c => { const objs = data.objects.filter(o => o.custId === c.id), apps = data.apps.filter(a => objs.some(o => o.id === a.objId)); return `<div class="li" data-open="showCustomer:${c.id}" style="cursor:pointer">${avatar(custName(c))}<div class="grow"><b>${esc(custName(c))}</b><div class="small muted">${esc([c.street, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${c.email ? ' · ' + esc(c.email) : ''}</div></div><div class="small muted" style="text-align:right">${plural(objs.length, 'Objekt', 'Objekte')}<br>${plural(apps.length, 'Antrag', 'Anträge')}</div></div>`; }).join('')}</div></div>` : `<div class="card">${emptyBox(q ? 'Nichts gefunden' : 'Noch keine Kunden', q ? '' : 'Leg deinen ersten Kunden an.', q ? '' : `<button class="btn btn-p" data-act="newCustomer">${svg('plus')} Neuer Kunde</button>`)}</div>`);
 };
@@ -2201,7 +2273,7 @@ function docEditor(kind, x) {
       : [{ k: 'period', label: 'Leistungszeitraum', ph: 'z. B. Oktober 2026' }, { k: 'status', label: 'Status', type: 'select', opts: [['offen', 'Offen'], ['bezahlt', 'Bezahlt']] }, { k: 'paidAt', label: 'Bezahlt am', type: 'date' }, { k: 'payDays', label: 'Zahlungsziel (Tage)', type: 'number', step: '1' }, { k: 'b35c', label: 'Hinweis: Bescheinigung für § 35c auf Wunsch', type: 'check', full: true }]),
     { k: 'intro', label: 'Text vor den Positionen', type: 'textarea', full: true }, { k: 'outro', label: 'Text nach den Positionen', type: 'textarea', full: true }];
   const m = openModal({ title: esc(title), xwide: true, body: `<form id="docF"><div class="fg">${fields.map(f => fieldHTML(f, x)).join('')}</div></form><div class="fsec" style="margin-top:14px">Positionen</div>${posEditor(x.pos || [])}`,
-    foot: `${isNew ? '' : `<button class="btn btn-red l" id="dDel">${svg('trash')} Löschen</button>`}${!isNew && kind === 'q' ? `<button class="btn" id="dInv">${svg('wallet')} Rechnung daraus</button>` : ''}${!isNew ? `<button class="btn" id="dPrint">${svg('print')} Drucken / PDF</button>` : ''}<button class="btn" data-close>Abbrechen</button><button class="btn btn-p" id="dSave">Speichern</button>` });
+    foot: `${isNew ? '' : `<button class="btn btn-red l" id="dDel">${svg('trash')} Löschen</button>`}${!isNew && kind === 'q' ? `<button class="btn" id="dInv">${svg('wallet')} Rechnung daraus</button>` : ''}${!isNew ? `<button class="btn" data-act="csvPositions:${x.id}">${svg('download')} CSV</button><button class="btn" id="dPrint">${svg('print')} Drucken / PDF</button>` : ''}<button class="btn" data-close>Abbrechen</button><button class="btn btn-p" id="dSave">Speichern</button>` });
   posCtx = m; wireForm($('#docF', m)); posSums(m);
   m.addEventListener('input', e => { if (e.target.closest('#posB')) posSums(m); });
   $('#tplPick', m).onchange = e => { const t = byId('templates', e.target.value); if (!t) return; const cur = readPos(m); [...cur, ...t.pos.map(p => ({ ...p }))].forEach(() => {}); $('#posB', m).innerHTML = [...cur, ...t.pos].map((p, i) => posRow(p, i)).join(''); if (!$('#docF', m).elements.title.value) $('#docF', m).elements.title.value = t.name; e.target.value = ''; posSums(m); };
@@ -2282,6 +2354,8 @@ ACTS.printPlan = id => {
   <div class="foot">Förderregeln und Kostenwerte geprüft am ${STAND.text} (${esc(STAND.basis)}). Kosten sind Richtwerte inkl. MwSt. mit Spanne, Förderung und Ersparnis sind Schätzungen auf Basis typischer Werte und der Angaben zum Haus${p.cal.has ? ' sowie des angegebenen Verbrauchs' : ''}. Dieser Fahrplan ersetzt keine Energieberatung vor Ort, keine Heizlastberechnung und keine Förderzusage. Verbindlich sind die aktuellen Merkblätter und Bescheide von KfW und BAFA. Erstellt mit ${esc(APPNAME)} ${VERSION}.</div>`;
   printHTML('Haus-Fahrplan ' + objName(o), body);
 };
+/** Nur Demo: beliebiges Druckstück als Seite anzeigen (für Bildschirmfotos) */
+ACTS.previewDoc = (act, id) => { if (!IS_DEMO) return; const _p = printHTML; printHTML = (t, b) => { document.open(); document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><style>${PRINT_CSS} html{background:#fff}body{width:178mm;margin:12mm auto}</style></head><body>${b}</body></html>`); document.close(); }; try { ACTS[act](id); } finally { printHTML = _p; } };
 /** Nur Demo: Fahrplan-PDF als Seite anzeigen (für Bildschirmfotos) */
 ACTS.previewPlan = id => { if (!IS_DEMO) return; const _p = printHTML; printHTML = (t, b) => { document.open(); document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><style>${PRINT_CSS} html{background:#fff}body{width:178mm;margin:12mm auto}</style></head><body>${b}</body></html>`); document.close(); }; try { ACTS.printPlan(id || curObj().id); } finally { printHTML = _p; } };
 ACTS.printCompare = (id, g) => {
@@ -2324,7 +2398,7 @@ function demoData() {
   d.meta.setupDone = true;
   if (!IS_PRO) {
     d.owner = { ...d.owner, name: 'Familie Beispiel', city: 'Musterdorf', street: 'Lindenweg 7', zip: '12345' };
-    const o = obj({ id: 'demoH', name: 'Unser Haus', street: 'Lindenweg 7', zip: '12345', city: 'Musterdorf', bj: 1968, typ: 'frei', we: 1, self: 1, wf: 145, geschosse: 2, dach: 'boden', keller: 'kalt', wandTyp: 'massiv', uWand: 'orig', uDach: 'orig', uBoden: 'orig', fenster: 'alt2', tuerAlt: true, heiz: 'oel', heizJahr: 1998, emit: 'hk_alt', personen: 3, verbrauch: 2600, verbrauchEinheit: 'l', zve: 52000, kind: true, fassadeSowieso: true, pvMoeglich: true, zielHeiz: 'wp_luft' });
+    const o = obj({ id: 'demoH', name: 'Unser Haus', street: 'Lindenweg 7', zip: '12345', city: 'Musterdorf', bj: 1968, typ: 'frei', we: 1, self: 1, wf: 145, geschosse: 2, dach: 'boden', keller: 'kalt', wandTyp: 'massiv', uWand: 'orig', uDach: 'orig', uBoden: 'orig', fenster: 'alt2', tuerAlt: true, heiz: 'oel', heizJahr: 1998, emit: 'hk_alt', personen: 3, verbrauch: 2600, verbrauchEinheit: 'l', zve: 52000, kind: true, fassadeSowieso: true, pvMoeglich: true, zielHeiz: 'wp_luft', dNeigung: 38, dAzimut: 0, dSchatten: 'leicht', dFlaeche: 48, eAuto: 0 });
     d.objects = [o]; d.meta.cur = o.id;
     d.offers = [
       { id: 'of1', objId: o.id, gew: 'wp', firm: 'Wärme Nord GmbH', no: '2026-311', date: D(-12), total: 31800, qty: 9, valid: D(18), items: items('wp', { tank: 'extra', hk: 'unklar', zaehler: 'nein' }), extra: [{ k: 'tank', v: 1650 }], notes: 'Termin vor Ort war gründlich.' },
@@ -2345,8 +2419,8 @@ function demoData() {
     { id: 'c5', first: 'Anna', last: 'Test', street: 'Kirchgang 2', zip: '12345', city: 'Musterstadt', consent: D(-3), source: 'Website' }
   ];
   d.objects = [
-    obj({ id: 'o1', custId: 'c1', name: 'Wohnhaus', street: 'Birkenallee 3', zip: '12345', city: 'Musterstadt', bj: 1965, wf: 150, geschosse: 2, heiz: 'oel', heizJahr: 1996, verbrauch: 2900, verbrauchEinheit: 'l', personen: 2, zve: 38000, fassadeSowieso: true }),
-    obj({ id: 'o2', custId: 'c2', name: 'Klinkerhaus', street: 'Am Deich 9', zip: '12346', city: 'Nordfeld', bj: 1978, wf: 125, geschosse: 1, dach: 'ausgebaut', wandTyp: 'klinker', uDach: 'teil', fenster: 'wsv2', tuerAlt: false, heiz: 'gas_bw', heizJahr: 2004, emit: 'hk_neu', verbrauch: 21000, personen: 4, kind: true, zve: 61000, dachSowieso: true }),
+    obj({ id: 'o1', custId: 'c1', name: 'Wohnhaus', street: 'Birkenallee 3', zip: '12345', city: 'Musterstadt', bj: 1965, wf: 150, geschosse: 2, heiz: 'oel', heizJahr: 1996, verbrauch: 2900, verbrauchEinheit: 'l', personen: 2, zve: 38000, fassadeSowieso: true, vlMess: 68, zaehler: 'alt', zaehlerNote: 'Schmelzsicherungen, kein Platz für Zweitzähler', dNeigung: 40, dAzimut: -45, dSchatten: 'keine', dFlaeche: 60, dNote: 'Sparren 8/16, Abstand 70 cm, Eindeckung 1978', zDach: 'Betondachstein 1978, Moos', zFassade: 'Putzrisse Westseite', zKeller: 'Deckenhöhe 2,10 m', eAuto: 12000, tarif: 'dyn', p14a: 'm1', stromKwh: 3200, kredZins: 3.6, kredJahre: 20, kredAnteil: 80, photos: [{ id: 'ph1', part: 'dach', ref: 'demo-dach', note: 'Süd-Ost-Seite', date: D(-3) }, { id: 'ph2', part: 'fassade', ref: 'demo-fassade', note: 'Risse am Fenster', date: D(-3) }, { id: 'ph3', part: 'heizung', ref: 'demo-heizung', note: 'Typenschild', date: D(-3) }, { id: 'ph4', part: 'zaehler', ref: 'demo-zaehler', note: '', date: D(-3) }, { id: 'ph5', part: 'solar', ref: 'demo-solar', note: 'frei, keine Gauben', date: D(-3) }] }),
+    obj({ id: 'o2', custId: 'c2', name: 'Klinkerhaus', street: 'Am Deich 9', zip: '12346', city: 'Nordfeld', bj: 1978, wf: 125, geschosse: 1, dach: 'ausgebaut', wandTyp: 'klinker', uDach: 'teil', fenster: 'wsv2', tuerAlt: false, heiz: 'gas_bw', heizJahr: 2004, emit: 'hk_neu', verbrauch: 21000, personen: 4, kind: true, zve: 61000, dachSowieso: true, dNeigung: 45, dAzimut: 90, dFlaeche: 35, eAuto: 15000, wallbox: true }),
     obj({ id: 'o3', custId: 'c3', name: 'Mehrfamilienhaus', street: 'Rosenhof 4–8', zip: '12347', city: 'Musterstadt', bj: 1972, typ: 'mfh', we: 8, self: 0, wf: 620, geschosse: 3, dach: 'flach', keller: 'kalt', heiz: 'gas_nt', heizJahr: 1999, personen: 16, verbrauch: 98000, pvMoeglich: true, budget: 180000 }),
     obj({ id: 'o4', custId: 'c4', name: 'Bauernhaus', street: 'Mühlenweg 21', zip: '12348', city: 'Südheim', bj: 1925, wf: 190, geschosse: 2, dach: 'ausgebaut', keller: 'ohne', wandTyp: 'fachwerk', fenster: 'alt2', heiz: 'speicher', heizJahr: 1985, emit: 'hk_alt', personen: 3, zielHeiz: 'pellet', pvMoeglich: false }),
     obj({ id: 'o5', custId: 'c5', name: 'Reihenhaus', street: 'Kirchgang 2', zip: '12345', city: 'Musterstadt', bj: 1992, typ: 'rmh', wf: 110, geschosse: 2, dach: 'ausgebaut', uWand: 'teil', uDach: 'teil', uBoden: 'orig', fenster: 'wsv2', tuerAlt: false, heiz: 'gas_bw', heizJahr: 2013, emit: 'hk_neu', personen: 3, verbrauch: 14500, isfp: true, isfpDate: D(-200) })
@@ -2380,6 +2454,370 @@ function demoData() {
   d.tasks = [{ id: 't1', title: 'Vor-Ort-Termin Bauernhaus Probe', date: D(3), remind: 2, objId: 'o4' }, { id: 't2', title: 'Rückruf WEG-Verwaltung: Beschluss Fassade', date: D(12), remind: 3, objId: 'o3' }];
   return d;
 }
+
+/* =========================================================
+   Energie-System: PV-Ertrag, Eigenverbrauch/Autarkie (Stundenmodell je Monat),
+   Wärmepumpe, Wallbox, Speicher, § 14a EnWG, dynamischer Tarif
+   ========================================================= */
+const MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const PV_MONTH = [0.025, 0.045, 0.08, 0.11, 0.135, 0.14, 0.14, 0.12, 0.09, 0.06, 0.032, 0.023];
+const HEAT_MONTH = [0.17, 0.15, 0.13, 0.09, 0.05, 0.02, 0.01, 0.01, 0.03, 0.08, 0.12, 0.14];
+const SUN = [[8.3, 16.4], [7.6, 17.4], [6.7, 18.4], [6.4, 20.3], [5.5, 21.2], [5, 21.8], [5.3, 21.6], [6.1, 20.7], [7, 19.5], [7.8, 18.3], [7.8, 16.5], [8.4, 16.1]];
+// Haushalt (Standardlastprofil, grob), Wärmepumpe (morgens/nachts mehr), E-Auto (abends), je Summe 1
+const norm = a => { const s = a.reduce((x, y) => x + y, 0); return a.map(x => x / s); };
+const P_HAUS = norm([2.2, 1.8, 1.6, 1.5, 1.5, 1.8, 3, 4.5, 4.5, 4, 3.8, 4.2, 4.8, 4.3, 3.8, 3.6, 3.9, 4.8, 6, 6.5, 6.2, 5.4, 4.3, 3]);
+const P_WP = norm([5, 5, 5, 5.2, 5.6, 6, 6, 5.4, 4.5, 3.8, 3.4, 3.2, 3.1, 3.1, 3.2, 3.5, 3.9, 4.3, 4.6, 4.7, 4.7, 4.8, 4.9, 5]);
+const P_EV = norm([4, 3, 2, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1, 2, 5, 9, 10, 9, 8, 6, 5]);
+const P_EV_PV = norm([1, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1, 3, 6, 9, 10, 10, 9, 7, 4, 3, 3, 3, 2, 1, 1, 1]);
+const SCHATTEN = [['keine', 'keine Verschattung', 1], ['leicht', 'leicht (einzelne Bäume, Gaube)', 0.95], ['mittel', 'mittel (morgens oder abends)', 0.85], ['stark', 'stark (große Bäume, Nachbarhaus)', 0.7]];
+/** Ertragsfaktor aus Neigung (°), Ausrichtung (° von Süd: Ost −90, West +90) und Verschattung */
+function pvOrient(tilt, az) {
+  const t = clamp(num(tilt), 0, 90), a = Math.min(180, Math.abs(num(az)));
+  const azLoss = Math.pow(1 - Math.cos(a * Math.PI / 180), 1.3) * Math.min(t / 35, 1.3) * 0.15, tiltLoss = 0.12 * Math.pow((t - 35) / 35, 2);
+  return clamp(1 - azLoss - tiltLoss, 0.45, 1);
+}
+/** kWh je kWp und Jahr für dieses Dach (Mittelwert Deutschland ≈ 950) */
+function pvYield(o) { const sh = SCHATTEN.find(x => x[0] === o.dSchatten)?.[2] ?? 1; return Math.round(950 * pvOrient(o.dNeigung ?? 35, o.dAzimut ?? 0) * sh); }
+/** größte mögliche Anlage nach nutzbarer Dachfläche (≈ 5,2 m² je kWp) */
+const pvRoofMax = o => num(o.dFlaeche) > 0 ? Math.floor(num(o.dFlaeche) / 5.2 * 10) / 10 : 0;
+const evLoad = o => Math.round(num(o.eAuto) * 0.18);
+/**
+ * Stundenmodell: ein typischer Tag je Monat, Speicher eingeschwungen (Tag zweimal rechnen).
+ * L: { haus, wpMonth[12], ev, evSmart } in kWh; sys: { kwp, kwh, yieldKwp }
+ */
+function simPV(sys, L) {
+  const res = { prod: 0, own: 0, load: 0, feed: 0, grid: 0, month: [] }, cap = Math.max(0, num(sys.kwh)) * 0.9, pmax = Math.max(1, cap / 2), eta = 0.92;
+  for (let m = 0; m < 12; m++) {
+    const d = DAYS[m], pvDay = num(sys.kwp) * num(sys.yieldKwp) * PV_MONTH[m] / d, [sr, ss] = SUN[m];
+    const sh = []; for (let h = 0; h < 24; h++) { const x = (h + 0.5 - sr) / (ss - sr); sh.push(x > 0 && x < 1 ? Math.sin(Math.PI * x) : 0); }
+    const shS = sh.reduce((a, b) => a + b, 0) || 1;
+    const hausDay = L.haus * (1 + 0.18 * Math.cos((m + 0.5) / 12 * 2 * Math.PI)) / 365, wpDay = (L.wpMonth?.[m] || 0) / d, evDay = (L.ev || 0) / 365;
+    let soc = cap * 0.3, mo = { prod: 0, own: 0, load: 0 };
+    for (let pass = 0; pass < 2; pass++) {
+      const acc = { prod: 0, own: 0, load: 0, feed: 0, grid: 0 };
+      for (let h = 0; h < 24; h++) {
+        const p = pvDay * sh[h] / shS, l = hausDay * P_HAUS[h] + wpDay * P_WP[h] + evDay * (L.evSmart ? P_EV_PV[h] : P_EV[h]);
+        let direct = Math.min(p, l), sur = p - direct, need = l - direct;
+        if (sur > 0 && cap) { const ch = Math.min(sur, pmax, (cap - soc) / eta); soc += ch * eta; sur -= ch; }
+        let fromBat = 0; if (need > 0 && cap) { fromBat = Math.min(need, pmax, soc); soc -= fromBat; need -= fromBat; }
+        acc.prod += p; acc.own += direct + fromBat; acc.load += l; acc.feed += sur; acc.grid += need;
+      }
+      if (pass === 1) { Object.keys(acc).forEach(k => { res[k] += acc[k] * d; }); mo = { prod: acc.prod * d, own: acc.own * d, load: acc.load * d }; }
+    }
+    res.month.push(mo);
+  }
+  res.eigen = res.prod ? res.own / res.prod : 0; res.autark = res.load ? res.own / res.load : 0;
+  return res;
+}
+/** Empfohlene PV- und Speichergröße aus Haushalts-, WP- und E-Auto-Strom */
+function pvSuggest(o, needKwh) {
+  const y = pvYield(o), roof = pvRoofMax(o), we = Math.max(1, num(o.we) || 1);
+  let kwp = clamp(Math.round(needKwh / y * 1.25 * 10) / 10, 3, we > 2 ? 30 : 15);
+  if (roof) kwp = Math.min(kwp, roof);
+  kwp = Math.max(1, Math.round(kwp * 2) / 2);
+  const kwh = clamp(Math.round(needKwh / 1000), 4, we > 2 ? 30 : 15);
+  return { kwp, kwh: Math.min(kwh, Math.round(kwp * 1.2)), yieldKwp: y, roof };
+}
+
+/* =========================================================
+   Pro: Aufmaß vor Ort (Tablet), Foto-Pinwand, Konfigurator,
+   Effizienzhaus-Vergleich (KfW 261), Leistungsverzeichnis,
+   Übergabe-Steckbrief, BzA/BnD-Checkliste, Export für ZackBüro
+   ========================================================= */
+const AZIMUT = [['0', 'Süd'], ['-45', 'Südost'], ['45', 'Südwest'], ['-90', 'Ost'], ['90', 'West'], ['-135', 'Nordost'], ['135', 'Nordwest'], ['180', 'Nord']];
+const ZAEHLER = [['ok', 'in Ordnung, Platz vorhanden'], ['alt', 'alt / kein Platz – muss erneuert werden'], ['unklar', 'noch prüfen']];
+const PHOTO_PARTS = { dach: 'Dach', fassade: 'Fassade', fenster: 'Fenster & Türen', keller: 'Keller / Boden', heizung: 'Heizung', zaehler: 'Zählerschrank', solar: 'Dach-/Solar-Check', sonst: 'Sonstiges' };
+const SURVEY = [
+  ['gebaeude', 'Gebäude', 'house', null, o => [{ k: 'bj', label: 'Baujahr', type: 'number', step: '1' }, { k: 'typ', label: 'Haustyp', type: 'select', opts: HAUSTYP }, { k: 'we', label: 'Wohneinheiten', type: 'number', step: '1' }, { k: 'self', label: 'Davon selbst bewohnt', type: 'number', step: '1' }, { k: 'wf', label: 'Wohnfläche (m²)', type: 'number', step: '1' }, { k: 'nrf', label: 'Nettoraumfläche (m², freiwillig)', type: 'number', step: '1' }, { k: 'geschosse', label: 'Vollgeschosse', type: 'select', opts: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4+']] }, { k: 'personen', label: 'Personen', type: 'number', step: '1' }]],
+  ['dach', 'Dach', 'house', 'dach', o => [{ k: 'dach', label: 'Dach', type: 'select', opts: DACH }, { k: 'uDach', label: 'Dämmung', type: 'select', opts: DAEMM }, { k: 'zDach', label: 'Zustand / Notiz', full: true, ph: 'z. B. Eindeckung 1978, Ziegel porös' }, { k: 'dachSowieso', label: 'Muss sowieso neu gedeckt werden', type: 'check', full: true }]],
+  ['fassade', 'Fassade', 'layers2', 'fassade', o => [{ k: 'wandTyp', label: 'Wandaufbau', type: 'select', opts: WAND }, { k: 'uWand', label: 'Dämmung', type: 'select', opts: DAEMM }, { k: 'zFassade', label: 'Zustand / Notiz', full: true, ph: 'z. B. Putzrisse Westseite' }, { k: 'fassadeSowieso', label: 'Putz muss sowieso erneuert werden', type: 'check', full: true }, { k: 'aWand', label: 'Wandfläche laut Aufmaß (m²)', type: 'number', step: 'any', ph: 'geschätzt: ' + fmtNum(geo({ ...o, aWand: 0 }).wand) }]],
+  ['fenster', 'Fenster & Türen', 'window', 'fenster', o => [{ k: 'fenster', label: 'Fenster', type: 'select', opts: FENSTER }, { k: 'aFenster', label: 'Fensterfläche (m²)', type: 'number', step: 'any', ph: 'geschätzt: ' + fmtNum(geo({ ...o, aFenster: 0 }).fenster) }, { k: 'zFenster', label: 'Zustand / Notiz', full: true }, { k: 'tuerAlt', label: 'Haustür alt', type: 'check' }, { k: 'fensterDefekt', label: 'Fenster müssen sowieso raus', type: 'check' }]],
+  ['keller', 'Keller / Kellerdecke', 'layers2', 'keller', o => [{ k: 'keller', label: 'Keller', type: 'select', opts: KELLER }, { k: 'uBoden', label: 'Dämmung Kellerdecke / Boden', type: 'select', opts: DAEMM }, { k: 'zKeller', label: 'Zustand / Notiz', full: true, ph: 'z. B. Deckenhöhe 2,05 m, Leitungen an der Decke' }, { k: 'rohrOk', label: 'Heizungsrohre gedämmt', type: 'check', full: true }]],
+  ['heizung', 'Heizung & Technik', 'fire', 'heizung', o => [{ k: 'heiz', label: 'Wärmeerzeuger', type: 'select', opts: HEIZ_OPTS }, { k: 'heizJahr', label: 'Baujahr', type: 'number', step: '1' }, { k: 'vlMess', label: 'Vorlauf am kältesten Tag (°C, laut Heizkurve)', type: 'number', step: '1', hint: 'Macht die Wärmepumpen-Rechnung genauer.' }, { k: 'emit', label: 'Heizkörper / Fußbodenheizung', type: 'select', opts: Object.entries(EMIT).map(([k, v]) => [k, v[0]]) }, { k: 'verbrauch', label: 'Verbrauch im Jahr', type: 'number', step: 'any' }, { k: 'verbrauchEinheit', label: 'Einheit', type: 'select', opts: UNIT_OPTS }, { k: 'heizOk', label: 'funktioniert', type: 'check' }, { k: 'hydDone', label: 'hydr. Abgleich vorhanden', type: 'check' }]],
+  ['zaehler', 'Zählerschrank & Strom', 'plug', 'zaehler', o => [{ k: 'zaehler', label: 'Zählerschrank', type: 'select', opts: ZAEHLER }, { k: 'zaehlerNote', label: 'Notiz', ph: 'z. B. Schmelzsicherungen, kein Platz für 2. Zähler' }, { k: 'stromKwh', label: 'Haushaltsstrom (kWh/Jahr, 0 = schätzen)', type: 'number', step: '1' }, { k: 'eAuto', label: 'E-Auto: km im Jahr (0 = keins)', type: 'number', step: '100' }, { k: 'wallbox', label: 'Wallbox vorhanden', type: 'check' }]],
+  ['solar', 'Dach-/Solar-Check', 'sun', 'solar', o => [{ k: 'dNeigung', label: 'Dachneigung (°)', type: 'number', step: '1' }, { k: 'dAzimut', label: 'Ausrichtung', type: 'select', opts: AZIMUT }, { k: 'dSchatten', label: 'Verschattung', type: 'select', opts: SCHATTEN.map(x => [x[0], x[1]]) }, { k: 'dFlaeche', label: 'Nutzbare Dachfläche (m²)', type: 'number', step: 'any' }, { k: 'dNote', label: 'Sparren / Traglast / Notiz', full: true, ph: 'z. B. Sparren 8/16 cm, Abstand 75 cm, Statik ok' }, { k: 'pvMoeglich', label: 'PV möglich', type: 'check' }, { k: 'pv', label: 'Vorhandene PV (kWp)', type: 'number', step: 'any' }]]
+];
+const NUMK = ['bj', 'we', 'self', 'wf', 'nrf', 'geschosse', 'personen', 'heizJahr', 'vlMess', 'verbrauch', 'stromKwh', 'eAuto', 'dNeigung', 'dAzimut', 'dFlaeche', 'pv', 'aWand', 'aFenster'];
+VIEWS.survey = () => {
+  const o = curObj(); if (!o) return VIEWS.house();
+  return head('Aufmaß vor Ort', `${esc(objLabel(o))} · für das Tablet gemacht: antippen, auswählen, Foto dazu. Alles wird sofort gerechnet.`, `${objSwitch()}<button class="btn btn-p" data-go="config">${svg('sliders')} Zum Konfigurator</button>`) +
+    `<div class="livebar" id="svLive">${surveyLive(o)}</div><div class="svgrid">${SURVEY.map(([key, title, icon, part, fields]) => `<div class="card pad svcard"><div class="sec-t"><h3>${svg(icon)} ${esc(title)}</h3>${part ? `<button class="btn btn-sm" data-act="photoAdd:${o.id}:${part}">${svg('camera')} Foto</button>` : ''}</div>
+      <form data-sv="${key}" data-obj="${o.id}"><div class="fg">${fields(o).map(f => fieldHTML(f, o)).join('')}</div></form>${part ? photoStrip(o, part) : ''}${key === 'solar' ? `<div class="small muted" id="svSolar" style="margin-top:8px">${solarLine(o)}</div>` : ''}</div>`).join('')}</div>
+    <div class="card pad" style="margin-top:16px"><div class="sec-t"><h3>${svg('camera')} Foto-Pinwand</h3><button class="btn btn-sm" data-act="photoAdd:${o.id}:sonst">${svg('plus')} Foto</button></div>${photoBoard(o)}</div>`;
+};
+VIEWS.survey.after = () => {
+  $$('[data-sv]').forEach(f => {
+    const key = f.dataset.sv, o = objById(f.dataset.obj), fields = SURVEY.find(s => s[0] === key)[4](o); wireForm(f);
+    const upd = debounce(() => { const v = readForm(f, fields); NUMK.forEach(k => { if (k in v) v[k] = num(v[k]); }); Object.assign(o, v); touch(o); save(); $('#svLive').innerHTML = surveyLive(o); const sl = $('#svSolar'); if (sl) sl.innerHTML = solarLine(o); }, 250);
+    f.addEventListener('input', upd); f.addEventListener('change', upd);
+  });
+};
+function surveyLive(o) { const p = planCache(o), b = p.base, hz = p.steps.find(s => s.k === 'heiz'), pv = p.steps.find(s => s.k === 'pv');
+  return `<div>${klasseBadge(b.klasse)}<span>heute</span></div><div><b>${fmtNum(b.loadCal, 1)} kW</b><span>Heizlast heute</span></div><div><b>${fmtNum(p.target.loadCal, 1)} kW</b><span>nach Dämmung</span></div>${hz ? `<div><b>${hz.kw} kW</b><span>${HEIZ[hz.ziel]?.wp ? 'Wärmepumpe' : 'neue Heizung'}</span></div>` : ''}${pv ? `<div><b>${fmtNum(pv.kwp, 1)} kWp</b><span>PV · ${fmtNum(pv.yieldKwp)} kWh/kWp</span></div>` : ''}<div><b>${eurR(p.grant + p.tax)}</b><span>Förderung</span></div>`; }
+function solarLine(o) { const y = pvYield(o), r = pvRoofMax(o); return `Ertrag: <b>${fmtNum(y)} kWh je kWp</b> (${fmtNum(pvOrient(o.dNeigung, o.dAzimut) * 100)} % von optimal${o.dSchatten !== 'keine' ? ', mit Verschattung' : ''})${r ? ` · Platz für bis zu <b>${fmtNum(r, 1)} kWp</b>` : ' · nutzbare Fläche eintragen, dann rechnet ZackHaus die größte Anlage'}`; }
+const photoStrip = (o, part) => { const ps = (o.photos || []).filter(p => p.part === part); return ps.length ? `<div class="pstrip">${ps.map(p => `<button class="pthumb" data-act="photoShow:${o.id}:${p.id}"><img src="${photoSrc(p.ref)}" alt=""></button>`).join('')}</div>` : ''; };
+function photoBoard(o) { const ps = o.photos || []; if (!ps.length) return '<p class="muted small" style="margin:0">Noch keine Fotos. Tipp: Pro Bauteil ein Übersichtsfoto und ein Detail (Typenschild, Zählerschrank, Dachanschluss).</p>';
+  return `<div class="pboard">${ps.map(p => `<figure data-act="photoShow:${o.id}:${p.id}"><img src="${photoSrc(p.ref)}" alt=""><figcaption><b>${esc(PHOTO_PARTS[p.part] || '')}</b>${p.note ? ' · ' + esc(p.note) : ''}</figcaption></figure>`).join('')}</div>`; }
+ACTS.photoAdd = (id, part) => {
+  const o = objById(id), inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.capture = 'environment'; inp.multiple = true;
+  inp.onchange = async () => { for (const f of inp.files) { try { const url = await shrinkImage(f, 1600, .82); const ref = await savePhoto(url); (o.photos ||= []).push({ id: pid(), part, ref, note: '', date: today() }); } catch (e) { toast('Foto konnte nicht gelesen werden.', { err: true }); } } touch(o); save(); render(); toast('Foto gespeichert.'); };
+  inp.click();
+};
+ACTS.photoShow = (id, pidx) => {
+  const o = objById(id), p = (o.photos || []).find(x => x.id === pidx); if (!p) return;
+  const m = openModal({ title: esc(PHOTO_PARTS[p.part] || 'Foto'), wide: true, body: `<img src="${photoSrc(p.ref)}" alt="" style="width:100%;border-radius:12px"><div class="fg" style="margin-top:12px"><div class="f"><label for="phP">Bauteil</label><select id="phP">${Object.entries(PHOTO_PARTS).map(([k, l]) => `<option value="${k}"${k === p.part ? ' selected' : ''}>${l}</option>`).join('')}</select></div><div class="f"><label for="phN">Notiz</label><input id="phN" value="${esc(p.note || '')}"></div></div>`,
+    foot: `<button class="btn btn-red l" id="phD">${svg('trash')} Löschen</button><button class="btn btn-p" id="phS">Speichern</button>` });
+  $('#phS', m).onclick = () => { p.part = $('#phP', m).value; p.note = $('#phN', m).value.trim(); touch(o); save(); closeModal(); render(); };
+  $('#phD', m).onclick = async () => { if (!await confirmBox('Foto löschen?', 'Löschen', true)) return; await delPhoto(p.ref); o.photos = o.photos.filter(x => x !== p); touch(o); save(); closeModal(); render(); };
+};
+
+/* ---------- Konfigurator ---------- */
+VIEWS.config = () => {
+  const o = curObj(); if (!o) return VIEWS.house();
+  const p = planCache(o), cands = candidates(o), on = k => p.steps.some(s => s.k === k), f = p.final, sim = f.sim, pv = p.steps.find(s => s.k === 'pv'), hz = p.steps.find(s => s.k === 'heiz');
+  const cmp = ehCompare(o, p);
+  return head('Maßnahmen-Konfigurator', `${esc(objLabel(o))} · Paket zusammenstellen – Heizlast, Wärmepumpe, PV und Speicher passen sich automatisch an.`, `${objSwitch()}<button class="btn" data-go="plan">${svg('route')} Fahrplan</button><button class="btn btn-p" data-act="expose:${o.id}">${svg('print')} Kunden-Exposé</button>`) +
+    `<div class="card pad"><div class="sec-t"><h3>${svg('layers')} Paket</h3><span class="muted small">antippen = an / aus</span></div><div class="pkg">${cands.filter(c => c.k !== 'fpbb' || true).map(c => `<button class="pk${on(c.k) ? ' on' : ''}" data-act="pkToggle:${o.id}:${c.k}">${svg(c.icon)}<b>${esc(c.short)}</b>${on(c.k) ? `<small>${range(...p.steps.find(s => s.k === c.k).cost)}</small>` : '<small>aus</small>'}</button>`).join('')}</div></div>
+    <div class="grid g4" style="margin:16px 0">${kpi('Heizlast', `${fmtNum(p.base.loadCal, 1)} → ${fmtNum(p.target.loadCal, 1)} kW`, 'heute → nach Dämmung', 'gauge')}${kpi(hz ? (HEIZ[hz.ziel]?.wp ? 'Wärmepumpe' : 'Neue Heizung') : 'Heizung', hz ? hz.kw + ' kW' : 'bleibt', hz ? (hz.kwTarget ? `Übergangsgröße, Ziel ${hz.kwTarget} kW` : HEIZ[hz.ziel]?.wp ? `Vorlauf ≈ ${fmtNum(hz.vl)} °C · JAZ ${fmtNum(hz.jaz, 1)}` : '') : '', 'fire')}${kpi('Photovoltaik', pv ? fmtNum(pv.kwp, 1) + ' kWp' : '–', pv ? `${pv.kwh ? fmtNum(pv.kwh) + ' kWh Speicher · ' : ''}${fmtNum(pv.yieldKwp)} kWh/kWp` : 'nicht im Paket', 'sun', 'gold')}${kpi('Autarkie', sim ? pct(Math.round(sim.autark * 100)) : '–', sim ? `Eigenverbrauch ${pct(Math.round(sim.eigen * 100))}` : 'ohne PV', 'leaf', 'g')}</div>
+    <div class="grid g2"><div class="card pad"><div class="sec-t"><h3>${svg('sun')} Strom im Jahresverlauf</h3></div>${sim ? svgMonths(sim) + `<p class="small muted">Erzeugung ${kwh(sim.prod)} · Verbrauch ${kwh(sim.load)} (Haushalt, ${f.wpEl ? 'Wärmepumpe, ' : ''}${f.ev ? 'E-Auto, ' : ''}…) · selbst genutzt ${kwh(sim.own)} · eingespeist ${kwh(sim.prod - sim.own)}. Stundenmodell mit typischen Lastprofilen – keine Simulation nach VDI 4655.</p>` : '<p class="muted">Photovoltaik ins Paket nehmen, dann siehst du hier Ertrag, Eigenverbrauch und Autarkie.</p>'}</div>
+      <div class="card pad"><div class="sec-t"><h3>${svg('plug')} PV, Speicher, Tarif</h3></div><form id="cfF" data-obj="${o.id}"><div class="fg">
+        ${fieldHTML({ k: 'pvKwp', label: `PV-Größe (kWp, leer = ${pv ? fmtNum(pvSuggest(o, pv.need).kwp, 1) : 'Vorschlag'})`, type: 'number', step: '0.5' }, { pvKwp: o.plan.pv?.kwp || '' })}
+        ${fieldHTML({ k: 'pvKwh', label: 'Speicher (kWh, leer = Vorschlag, 0 = ohne)', type: 'number', step: '0.5' }, { pvKwh: o.plan.pv?.kwh ?? '' })}
+        ${fieldHTML({ k: 'eAuto', label: 'E-Auto (km im Jahr)', type: 'number', step: '500' }, o)}
+        ${fieldHTML({ k: 'tarif', label: 'Stromtarif', type: 'select', opts: [['fix', 'Festpreis'], ['dyn', 'Dynamischer Tarif (Smart Meter)']] }, o)}
+        ${fieldHTML({ k: 'p14a', label: '§ 14a EnWG (steuerbare Wärmepumpe/Wallbox)', type: 'select', opts: [['', 'nicht genutzt'], ['m1', `Modul 1: pauschal ≈ ${R.p14a.m1} €/Jahr`], ['m2', `Modul 2: −${R.p14a.m2} % Netzentgelt (eigener Zähler)`]] }, o)}
+        ${fieldHTML({ k: 'sersan', label: 'Serielle Sanierung (für KfW 261)', type: 'check' }, o)}${fieldHTML({ k: 'nh', label: 'Nachhaltigkeits-Klasse NH / QNG (KfW 261)', type: 'check' }, o)}
+      </div></form>
+      <dl class="kv" style="margin-top:10px"><dt>Energiekosten</dt><dd>${eur(p.base.cost)} → <b>${eur(f.cost)}</b> im Jahr</dd>${f.bonus ? `<dt>davon Tarif/§ 14a</dt><dd class="pos">−${eur(f.bonus)} im Jahr (Annahme)</dd>` : ''}${f.feed ? `<dt>Einspeisung</dt><dd>${eur(f.feed)} im Jahr</dd>` : ''}</dl>
+      <p class="small muted" style="margin-bottom:0">§ 14a laut Bundesnetzagentur: Modul 1 je nach Netzgebiet ${R.p14a.m1Spanne[0]}–${R.p14a.m1Spanne[1]} €/Jahr, Modul 2 −60 % Netzentgelt-Arbeitspreis (angenommen ${fmtNum(R.p14a.netzAP * 100)} ct/kWh). Dynamischer Tarif: Vorteil angenommen ${pct(R.dyn.vorteil * 100)} auf verschiebbaren Strom. PV bis ${R.pvUst0Kwp} kWp mit 0 % Mehrwertsteuer.</p></div></div>
+    ${cmpCard(o, p, cmp)}${standNote()}`;
+};
+VIEWS.config.after = () => {
+  const f = $('#cfF'); if (!f) return; const o = objById(f.dataset.obj); wireForm(f);
+  f.addEventListener('change', () => { const g = k => f.elements[k]; o.plan.pv = { ...(o.plan.pv || {}), kwp: num(g('pvKwp').value) || '', kwh: g('pvKwh').value.trim() === '' ? '' : num(g('pvKwh').value) }; o.eAuto = num(g('eAuto').value); o.tarif = g('tarif').value; o.p14a = g('p14a').value; o.sersan = g('sersan').checked; o.nh = g('nh').checked; touch(o); save(); render(); });
+};
+ACTS.pkToggle = (id, k) => { const o = objById(id), p = planCache(o), isOn = p.steps.some(s => s.k === k); o.plan[k] = { ...(o.plan[k] || {}), on: !isOn }; touch(o); save(); render(); };
+function cmpCard(o, p, c) {
+  return `<div class="card pad" style="margin-top:16px"><div class="sec-t"><h3>${svg('scale')} Alles auf einmal oder schrittweise?</h3></div>
+  <div class="tbl-wrap"><table class="tbl"><thead><tr><th></th><th class="r">Alles auf einmal<br><small class="muted">Effizienzhaus, KfW 261</small></th><th class="r">Schrittweise<br><small class="muted">KfW 458, BAFA, iSFP-Bonus</small></th></tr></thead><tbody>
+  <tr><td>Erreichtes Ziel (grob geschätzt)</td><td class="r"><b>${c.level ? 'Effizienzhaus ' + c.level.replace('EH', '') : 'kein Effizienzhaus'}</b>${c.level ? `<div class="small muted">Primärenergie ${pct(Math.round(c.qpR * 100))} · H′T ${pct(Math.round(c.htR * 100))} vom Referenzhaus</div>` : ''}</td><td class="r">${klasseBadge(p.final.klasse)}</td></tr>
+  <tr><td>Förderfähige Kosten (ohne PV/Wallbox)</td><td class="r">${eurR(c.cost)}</td><td class="r">${eurR(c.cost)}</td></tr>
+  <tr><td>Kredit</td><td class="r">bis ${eurR(c.credit)} (KfW 261)</td><td class="r">Ergänzungskredit 358/359 bis ${eur(R.kfw358.max)} je WE</td></tr>
+  <tr><td>Zuschuss / Tilgungszuschuss</td><td class="r"><b class="pos">${eurR(c.tz)}</b><div class="small muted">${c.level ? `${c.tzPct} %${c.wpb ? ' inkl. WPB-Bonus' : ''}${c.ser ? ' inkl. serielle Sanierung' : ''}` : 'nicht förderfähig'}</div></td><td class="r"><b class="pos">${eurR(c.step)}</b><div class="small muted">Zuschüsse${c.stepTax ? ' + Steuerbonus' : ''}</div></td></tr>
+  <tr><td>Baubegleitung</td><td class="r">${eurR(c.bb)} Zuschuss</td><td class="r">${eurR(c.stepBb)} Zuschuss</td></tr>
+  <tr class="sumrow"><td><b>Förderung gesamt</b></td><td class="r"><b>${eurR(c.tz + c.bb)}</b></td><td class="r"><b>${eurR(c.step + c.stepBb)}</b></td></tr></tbody></table></div>
+  <p class="small" style="margin-bottom:4px"><b>${c.better === 'eh' ? 'Mehr Förderung bringt hier das Effizienzhaus auf einmal.' : c.level ? 'Mehr Förderung bringt hier der schrittweise Weg.' : 'Ein Effizienzhaus wird mit diesem Paket nicht erreicht – schrittweise fördern.'}</b> ${c.level ? 'Das Effizienzhaus braucht eine Berechnung durch den Energieeffizienz-Experten, alles läuft in einem Vorhaben (Antrag vor Beginn, BzA/BnD). Schrittweise ist flexibler und verteilt die Kosten über Jahre.' : ''}</p>
+  <p class="small muted" style="margin:0">Effizienzhaus-Stufe grob aus Hüllfläche und Primärenergie gegen ein Referenzhaus geschätzt – verbindlich nur die Berechnung nach GEG/GModG durch den Experten. KfW 261 (Stand ${STAND.text}): bis ${eur(R.kfw261.max)} je Wohnung, Tilgungszuschuss EE-Klasse ${Object.entries(R.kfw261.tz).map(([k, v]) => k.replace('EH', 'EH ') + ' ' + v.EE + ' %').join(', ')}; WPB-Bonus +10 Punkte (EH 40/55/70), serielle Sanierung +15/+15/+5. Mindestens ${R.kfw261.ee} % erneuerbare Energien nötig. Zinsen: aktuelle Konditionen bei der KfW. Dieselbe Maßnahme nicht doppelt fördern.</p></div>`;
+}
+/** Effizienzhaus-Stufe grob schätzen und KfW 261 gegen schrittweise Förderung rechnen */
+function ehCompare(o, p) {
+  const st = p.finalState || baseState(o), ref = baseState(o), we = Math.max(1, num(o.we) || 1), U = R.ureferenz;
+  ref.u = { wand: U.wand, dach: ref.u.dach ? U.dach : 0, ogd: ref.u.ogd ? U.ogd : 0, boden: U.boden, fenster: U.fenster }; ref.wb = 0.05; ref.fenster = 'wsv2'; ref.lueft = false;
+  const pt = physics(o, st), pr = physics(o, ref), ww = wwNeed(o);
+  const qp = (s, ph) => { const h = HEIZ[s.heiz] || HEIZ.gas_bw; if (h.wp) { const vl = vorlauf(o, s, ph.load), jh = jazLuft(vl) * (h.wp === 'sole' ? 1.18 : 1); return (ph.Qh / jh + ww / (h.wp === 'sole' ? 3.3 : 2.8)) * R.fp.wp; } return (ph.Qh + ww) / (h.eta || 0.9) * (R.fp[h.fuel] ?? 1.1); };
+  const qpT = qp(st, pt), qpRef = (pr.Qh + ww) / 0.95 * R.fp.gas * 0.88;
+  const htR = (pt.HT / pt.area) / (pr.HT / pr.area), qpR = qpT / qpRef;
+  const lv = [['EH40', 0.40, 0.55], ['EH55', 0.55, 0.70], ['EH70', 0.70, 0.85], ['EH85', 0.85, 1.00]].find(([, q, h]) => qpR <= q && htR <= h);
+  const ee = HEIZ[st.heiz]?.wp || ['pellet', 'fern'].includes(st.heiz);
+  const level = lv && ee ? lv[0] : '';
+  const inc = ['hyd', 'rohr', 'ogd', 'kd', 'dach', 'wand', 'fenster', 'tuer', 'lueft', 'heiz'];
+  const steps = p.steps.filter(s => inc.includes(s.k)), cost = sum(steps, s => s.c);
+  const credit = Math.min(cost, R.kfw261.max * we);
+  const wpb = p.base.klasse === 'H' || (num(o.bj) <= 1957 && o.uWand === 'orig'), ser = !!o.sersan;
+  let tzPct = 0; if (level) { tzPct = R.kfw261.tz[level][o.nh ? 'NH' : 'EE'] + (wpb && R.kfw261.wpb[level] ? R.kfw261.wpb[level] : 0) + (ser && R.kfw261.sersan[level] ? R.kfw261.sersan[level] : 0); }
+  const tz = Math.round(credit * tzPct / 100);
+  const fp = p.steps.find(s => s.k === 'fpbb'), bbCost = fp ? fp.c : mid(COST.fpbb(we)), bbMax = we <= 2 ? R.kfw261.bb.efh : Math.min(R.kfw261.bb.max, R.kfw261.bb.jeWE * we);
+  const bb = level ? Math.round(Math.min(bbCost, bbMax) * R.kfw261.bb.satz / 100) : 0;
+  const step = sum(steps, s => s.grant + s.tax), stepTax = sum(steps, s => s.tax), stepBb = fp ? fp.grant : fpbbGrant(bbCost, we);
+  return { level, qpR, htR, cost, credit, tz, tzPct, wpb: wpb && !!R.kfw261.wpb[level], ser: ser && !!R.kfw261.sersan[level], bb, step, stepTax, stepBb, better: level && tz + bb > step + stepBb ? 'eh' : 'step' };
+}
+
+/* ---------- Leistungsverzeichnis aus dem Paket ---------- */
+const STEP_GEW = { heiz: s => ({ wp_luft: 'wp', wp_sole: 'wp_sole', pellet: 'pellet' }[s.ziel]), wand: s => s.how === 'kern' ? 'kern' : 'wand', dach: () => 'dach', fenster: () => 'fenster', ogd: () => 'ogd', kd: () => 'kd', lueft: () => 'lueft', pv: () => 'pv', hyd: () => 'hyd' };
+function lvPositions(o, p, filter) {
+  const pos = [];
+  p.steps.filter(s => !s.done && (!filter || filter(s))).forEach(s => {
+    const vat = s.k === 'pv' && s.kwp <= R.pvUst0Kwp ? 0 : 19, net = s.c / (1 + vat / 100), gk = STEP_GEW[s.k]?.(s), G = GEW[gk];
+    const qty = s.area ? Math.round(s.area) : s.k === 'heiz' ? 1 : 1, unit = s.area ? 'm²' : 'psch';
+    const extra = []; if (G) G.items.filter(it => it[2] === 'muss' && itemCost(it, qty) > 0).forEach(it => extra.push({ t: it[1], q: 1, u: 'psch', p: Math.round(itemCost(it, qty) / (1 + vat / 100)), v: vat }));
+    let ex = sum(extra, x => x.p); if (ex > net * 0.4) { const f = net * 0.4 / ex; extra.forEach(x => { x.p = Math.round(x.p * f); }); ex = sum(extra, x => x.p); }
+    const main = net - ex;
+    pos.push({ t: s.l + (s.k === 'heiz' && s.kw ? ` (${s.kw} kW${s.kwTarget ? ', Übergangsgröße' : ''})` : '') + (s.how && s.k === 'dach' ? ' – ' + s.how : ''), q: qty, u: unit, p: Math.round(main / qty * 100) / 100, v: vat });
+    extra.forEach(x => pos.push(x));
+  });
+  return pos;
+}
+ACTS.planToQuote = id => {
+  const o = objById(id), p = planCache(o);
+  if (!o.custId) return toast('Bitte zuerst einen Kunden für dieses Objekt wählen (Haus-Daten).', { err: true, ms: 5000 });
+  const pos = lvPositions(o, p);
+  docEditor('q', { custId: o.custId, objId: o.id, title: 'Sanierungspaket ' + objName(o), date: today(), valid: addDays(today(), num(data.owner.quoteDays) || 30), status: 'offen', bed: true, foerd: true, pos, intro: 'Gern bieten wir Ihnen das abgestimmte Sanierungspaket an. Richtpreise aus dem Sanierungsfahrplan – bitte nach Aufmaß und Planung prüfen und anpassen.', outro: 'Mit den Arbeiten wird erst nach Antragstellung begonnen.' });
+  toast('Positionen aus dem Paket übernommen – bitte Preise prüfen.', { ms: 6000 });
+};
+ACTS.csvZackBuero = () => downloadCSV(`Kunden_fuer_ZackBuero_${today()}.csv`, [['Firma', 'Vorname', 'Nachname', 'Straße', 'PLZ', 'Ort', 'Telefon', 'E-Mail', 'Kundennummer'], ...data.customers.map((c, i) => [c.company, c.first, c.last, c.street, c.zip, c.city, c.phone, c.email, c.custNo || ''])]);
+ACTS.csvPositions = id => { const q = byId('quotes', id) || byId('invoices', id); if (!q) return; downloadCSV(`Positionen_${q.no || 'Angebot'}.csv`, [['Pos', 'Leistung', 'Menge', 'Einheit', 'Einzelpreis netto', 'MwSt %', 'Gesamt netto'], ...q.pos.map((x, i) => [i + 1, x.t, deMoney(x.q), x.u, deMoney(x.p), x.v ?? 19, deMoney(num(x.q) * num(x.p))])]); toast('Positionen als CSV gespeichert.'); };
+
+/* ---------- Übergabe-Steckbrief für Partner-Gewerke ---------- */
+const PARTNER = {
+  heizung: ['Heizungsbauer (SHK)', ['heiz', 'hyd', 'rohr'], ['heizung'], 'wp'], dach: ['Dachdecker', ['dach', 'ogd'], ['dach', 'solar'], 'dach'],
+  elektro: ['Elektriker / Solarteur', ['pv', 'wallbox'], ['zaehler', 'solar'], 'pv'], fassade: ['Fenster & Fassade', ['wand', 'fenster', 'tuer'], ['fassade', 'fenster'], 'wand'], keller: ['Dämmung Keller / Decke', ['kd', 'ogd'], ['keller'], 'kd']
+};
+ACTS.handover = id => openModal({ title: 'Übergabe-Steckbrief', body: `<p class="muted small" style="margin-top:0">Für welches Partner-Gewerk? Der Steckbrief enthält Objekt, Aufmaß-Daten, die Maßnahme aus dem Fahrplan, Pflichtpunkte für die Förderung und die passenden Fotos.</p><div class="tplbtns">${Object.entries(PARTNER).map(([k, v]) => `<button class="btn" data-act="handoverPrint:${id}:${k}">${esc(v[0])}<span>${v[1].map(x => MASS[x]?.short).join(', ')}</span></button>`).join('')}</div>` });
+ACTS.handoverPrint = (id, k) => {
+  closeModal(); const o = objById(id), p = planCache(o), c = custById(o.custId) || {}, [title, ks, parts, gk] = PARTNER[k], st = p.steps.filter(s => ks.includes(s.k)), g = geo(o);
+  const rows = { heizung: [['Wärmeerzeuger', `${HEIZ[o.heiz]?.l || ''}, Bj. ${o.heizJahr || '?'}`], ['Heizlast heute / Ziel', `${fmtNum(p.base.loadCal, 1)} kW / ${fmtNum(p.target.loadCal, 1)} kW`], ['Vorlauf (Heizkurve)', o.vlMess ? o.vlMess + ' °C' : 'nicht gemessen'], ['Heizkörper', EMIT[o.emit]?.[0] || ''], ['Verbrauch', o.verbrauch ? `${fmtNum(o.verbrauch)} ${o.verbrauchEinheit}` : '–'], ['Zählerschrank', ZAEHLER.find(x => x[0] === o.zaehler)?.[1] || '']],
+    dach: [['Dach', `${DACH.find(x => x[0] === o.dach)?.[1] || ''}, ${DAEMM.find(x => x[0] === o.uDach)?.[1] || ''}`], ['Fläche (geschätzt)', `${fmtNum(g.dach || g.ogd)} m²`], ['Neigung / Ausrichtung', `${o.dNeigung}° / ${AZIMUT.find(x => x[0] === String(o.dAzimut))?.[1] || o.dAzimut + '°'}`], ['Zustand', o.zDach || '–'], ['Sparren / Traglast', o.dNote || '–']],
+    elektro: [['Zählerschrank', `${ZAEHLER.find(x => x[0] === o.zaehler)?.[1] || ''}${o.zaehlerNote ? ' – ' + o.zaehlerNote : ''}`], ['Dach für PV', `${o.dNeigung}°, ${AZIMUT.find(x => x[0] === String(o.dAzimut))?.[1] || ''}, Verschattung ${o.dSchatten}, nutzbar ${o.dFlaeche || '?'} m²`], ['Ertrag', `${fmtNum(pvYield(o))} kWh/kWp`], ['Haushaltsstrom', kwh(hausStrom(o))], ['E-Auto', o.eAuto ? fmtNum(o.eAuto) + ' km/Jahr' : '–'], ['§ 14a / Tarif', `${o.p14a ? 'Modul ' + o.p14a.slice(1) : 'nein'} / ${o.tarif === 'dyn' ? 'dynamisch' : 'fest'}`]],
+    fassade: [['Wand', `${WAND.find(x => x[0] === o.wandTyp)?.[1] || ''}, ${DAEMM.find(x => x[0] === o.uWand)?.[1] || ''}`], ['Wandfläche', `${fmtNum(g.wand)} m²`], ['Fenster', `${FENSTER.find(x => x[0] === o.fenster)?.[1] || ''}, ${fmtNum(g.fenster)} m²`], ['Zustand', [o.zFassade, o.zFenster].filter(Boolean).join(' · ') || '–']],
+    keller: [['Keller', KELLER.find(x => x[0] === o.keller)?.[1] || ''], ['Fläche', `${fmtNum(g.boden)} m²`], ['Zustand', o.zKeller || '–']] }[k];
+  const G = GEW[gk], photos = (o.photos || []).filter(x => parts.includes(x.part));
+  printHTML('Steckbrief ' + title, `${letterhead()}<h1>Übergabe-Steckbrief: ${esc(title)}</h1><p><b>${esc(objName(o))}</b> · ${esc([o.street, [o.zip, o.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))} · Stand ${fmtDate(today())}</p>
+  <table><tbody><tr><td style="width:40mm">Eigentümer</td><td>${esc(custName(c))}${c.email ? ' · ' + esc(c.email) : ''}</td></tr><tr><td>Baujahr / Fläche</td><td>${esc(o.bj)} · ${fmtNum(o.wf)} m² · ${esc(o.we)} WE</td></tr>${rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>
+  <h2>Maßnahmen laut Fahrplan</h2>${st.length ? `<table><thead><tr><th>Maßnahme</th><th>Jahr</th><th>Antrag ca.</th><th class="r">Richtpreis brutto</th></tr></thead><tbody>${st.map(s => `<tr><td>${esc(s.l)}</td><td>${s.year}</td><td>${fmtDate(s.antrag)}</td><td class="r">${range(s.cost[0], s.cost[1])}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Keine Maßnahme dieses Gewerks im Fahrplan.</p>'}
+  ${G ? `<h2>Pflichtpunkte für die Förderung</h2><ul>${G.items.filter(it => it[2] === 'foerder').map(it => `<li>${esc(it[1])}</li>`).join('')}</ul>` : ''}
+  <div class="box"><b>Wichtig:</b> Mit den Arbeiten erst beginnen, wenn der Förderantrag gestellt ist. Verträge nur mit Förder-Bedingung. Rechnungen mit Leistungsbeschreibung und Adresse des Objekts.</div>
+  ${photos.length ? `<h2>Fotos</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:3mm">${photos.map(x => `<figure style="margin:0"><img src="${photoSrc(x.ref)}" style="width:100%;border-radius:2mm"><figcaption class="small muted">${esc(PHOTO_PARTS[x.part])}${x.note ? ' · ' + esc(x.note) : ''}</figcaption></figure>`).join('')}</div>` : ''}
+  <div class="foot">Erstellt mit ${esc(APPNAME)} · Richtpreise und Daten aus der Bestandsaufnahme – bitte vor Ort prüfen.</div>`);
+};
+
+/* ---------- BzA/BnD-Checkliste je Antrag ---------- */
+const APP_FLOW = {
+  kfw458: [['tpb', 'Bestätigung zum Antrag (BzA) erstellt'], ['vertrag', 'Vertrag MIT Förder-Bedingung unterschrieben'], ['antrag', 'Antrag in „Meine KfW“ gestellt'], ['zusage', 'Zusage erhalten'], ['beginn', 'Arbeiten begonnen'], ['rechnung', 'Letzte Rechnung'], ['bnd', 'Bestätigung nach Durchführung (BnD)'], ['nachweis', 'Nachweis hochgeladen'], ['geld', 'Zuschuss ausgezahlt']],
+  bafa_em: [['tpb', 'Technische Projektbeschreibung (TPB-ID)'], ['vertrag', 'Vertrag MIT Förder-Bedingung unterschrieben'], ['antrag', 'Antrag im BAFA-Portal gestellt'], ['zusage', 'Zuwendungsbescheid erhalten'], ['beginn', 'Arbeiten begonnen'], ['rechnung', 'Letzte Rechnung'], ['bnd', 'Technischer Projektnachweis (TPN-ID)'], ['nachweis', 'Verwendungsnachweis eingereicht'], ['geld', 'Zuschuss ausgezahlt']],
+  kfw261: [['tpb', 'BzA durch Energieeffizienz-Experten'], ['vertrag', 'Verträge mit Förder-Bedingung / Beratung Hausbank'], ['antrag', 'Antrag bei der Hausbank'], ['zusage', 'Kreditzusage'], ['beginn', 'Arbeiten begonnen'], ['rechnung', 'Letzte Rechnung'], ['bnd', 'Bestätigung nach Durchführung (BnD)'], ['nachweis', 'Nachweis eingereicht'], ['geld', 'Tilgungszuschuss gutgeschrieben']]
+};
+function appWarn(a) {
+  const d = a.d || {}, w = [];
+  if (d.beginn && d.beginn <= today() && !d.antrag && ['kfw458', 'bafa_em', 'kfw261', 'ebw', 'fpbb'].includes(a.prog)) w.push(['red', 'Arbeiten haben begonnen, aber der Antrag fehlt – die Förderung ist in Gefahr. Sofort klären!']);
+  if (d.beginn && d.antrag && d.beginn < d.antrag) w.push(['red', 'Beginn liegt vor dem Antragsdatum – das ist förderschädlich.']);
+  if (d.vertrag && !d.antrag) w.push(['gold', 'Vertrag ist unterschrieben: nur gültig mit Förder-Bedingung. Erst nach Antragstellung mit den Arbeiten beginnen.']);
+  if (d.rechnung && !d.bnd && ['kfw458', 'bafa_em', 'kfw261'].includes(a.prog)) w.push(['gold', (a.prog === 'bafa_em' ? 'TPN' : 'BnD') + ' fehlt noch – ohne sie kein Nachweis.']);
+  return w;
+}
+ACTS.appChecklist = id => {
+  const a = byId('apps', id), flow = APP_FLOW[a.prog] || APP_FLOW.kfw458, d = a.d || {}, w = appWarn(a);
+  const m = openModal({ title: 'Ablauf: ' + esc(PROGS[a.prog] || ''), wide: true, body: `${w.map(([c, t]) => `<div class="note ${c}" style="margin-bottom:8px">${esc(t)}</div>`).join('')}<div class="list">${flow.map(([k, l], i) => { const done = !!d[k], next = !done && flow.slice(0, i).every(([kk]) => d[kk] || ['beginn'].includes(kk)); return `<div class="li"><div class="av ${done ? 'g' : next ? 'gold' : ''}">${done ? svg('check') : i + 1}</div><div class="grow"><b>${esc(l)}</b><div class="small muted">${done ? 'erledigt am ' + fmtDate(d[k]) : next ? 'als Nächstes' : 'offen'}</div></div><input type="date" data-k="${k}" value="${esc(d[k] || '')}" aria-label="${esc(l)}"></div>`; }).join('')}</div>
+    <p class="small muted">Reihenfolge ist Pflicht: erst BzA/TPB und Antrag, dann Arbeiten. Verträge vor dem Antrag nur mit aufschiebender oder auflösender Bedingung.</p>`,
+    foot: `<button class="btn" data-act="printChecklistApp:${id}">${svg('print')} Drucken</button><button class="btn btn-p" id="ckS">Speichern</button>` });
+  $('#ckS', m).onclick = () => { $$('[data-k]', m).forEach(i => { a.d[i.dataset.k] = i.value; }); upsert('apps', a); closeModal(); render(); toast('Gespeichert.'); };
+};
+ACTS.printChecklistApp = id => { const a = byId('apps', id), flow = APP_FLOW[a.prog] || APP_FLOW.kfw458, d = a.d || {}, o = objById(a.objId); printHTML('Checkliste Antrag', `${letterhead()}<h1>Checkliste ${esc(PROGS[a.prog] || '')}</h1><p>${esc(objLabel(o))}${a.what ? ' · ' + esc(a.what) : ''}</p><table><thead><tr><th style="width:8mm"></th><th>Schritt</th><th>Datum</th></tr></thead><tbody>${flow.map(([k, l]) => `<tr><td><span class="chk">${d[k] ? '✓' : ''}</span></td><td>${esc(l)}</td><td>${fmtDate(d[k])}</td></tr>`).join('')}</tbody></table><div class="box"><b>Nicht vor Antragstellung mit den Arbeiten beginnen.</b> Verträge nur mit Förder-Bedingung unterschreiben lassen.</div>`); };
+
+/* ---------- Demo-Fotos (Skizzen, erfunden) ---------- */
+function demoPhotos() {
+  const sk = (bg, body, label) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="${bg}"/>${body}<rect x="0" y="262" width="400" height="38" fill="rgba(0,0,0,.45)"/><text x="14" y="287" font-family="Arial" font-size="18" fill="#fff">${label}</text></svg>`);
+  const P = {
+    'demo-dach': sk('#9cc3e6', '<path d="M40 190 200 70 360 190z" fill="#a8432f"/><g stroke="#7a2e20" stroke-width="3">' + Array.from({ length: 8 }, (_, i) => `<path d="M${60 + i * 37} ${175 - i * 0} L200 80"/>`).join('') + '</g><rect x="70" y="190" width="260" height="72" fill="#e8dcc7"/>', 'Dach Süd, Eindeckung 1978'),
+    'demo-fassade': sk('#cfe3f2', '<rect x="40" y="60" width="320" height="202" fill="#e6d3b3"/><g fill="#6d8fb3"><rect x="70" y="90" width="60" height="70"/><rect x="170" y="90" width="60" height="70"/><rect x="270" y="90" width="60" height="70"/><rect x="70" y="180" width="60" height="70"/><rect x="270" y="180" width="60" height="70"/></g><rect x="175" y="180" width="50" height="82" fill="#5a3a22"/><path d="M60 120 90 140 80 170" stroke="#7a6a50" stroke-width="2" fill="none"/>', 'Fassade West, Putzrisse'),
+    'demo-heizung': sk('#d9d9d9', '<rect x="130" y="40" width="140" height="210" rx="8" fill="#f4f4f4" stroke="#999" stroke-width="3"/><rect x="155" y="70" width="90" height="40" fill="#333"/><text x="163" y="97" font-family="Arial" font-size="18" fill="#7f7">1998</text><circle cx="200" cy="160" r="22" fill="#c33"/><path d="M160 250v20M240 250v20" stroke="#999" stroke-width="6"/>', 'Ölkessel, Typenschild Bj. 1998'),
+    'demo-zaehler': sk('#e9e4d6', '<rect x="90" y="30" width="220" height="230" fill="#fafafa" stroke="#888" stroke-width="3"/><rect x="115" y="60" width="70" height="90" fill="#222"/><rect x="215" y="60" width="70" height="90" fill="#ddd" stroke="#999"/><g fill="#c9a227">' + Array.from({ length: 6 }, (_, i) => `<circle cx="${130 + i * 28}" cy="200" r="9"/>`).join('') + '</g>', 'Zählerschrank: Schmelzsicherungen'),
+    'demo-solar': sk('#bfe0f7', '<circle cx="330" cy="60" r="30" fill="#ffd34d"/><path d="M30 220 200 110 370 220z" fill="#9a3b2b"/><path d="M215 125 340 205" stroke="#2b4d7a" stroke-width="40" opacity=".85"/><rect x="60" y="220" width="280" height="42" fill="#e8dcc7"/>', 'Süd-Dachfläche ca. 60 m², frei')
+  };
+  Object.entries(P).forEach(([k, v]) => photoCache.set(k, v));
+}
+
+/* =========================================================
+   Wirtschaftlichkeit: Wasserfall, Finanzierung, 20-Jahres-Vergleich
+   Diagramme als SVG (Bildschirm und Druck), Kunden-Exposé (Pro)
+   ========================================================= */
+const BEHG_T = { gas: 0.201, oel: 0.266, kohle: 0.35 }; // t CO₂ je MWh (Brennstoffemissionshandel)
+/** CO₂-Preis je Tonne im Jahr y (bis 2027 fest, danach Szenario – Annahme, nicht amtlich) */
+function co2Price(y, sz = 'mittel') {
+  const f = { niedrig: 0.6, mittel: 1, hoch: 1.5 }[sz] ?? 1, base = R.co2.jetzt;
+  if (y <= R.co2.ets2 - 1) return base;
+  const pts = [[R.co2.ets2 - 1, base], ...R.co2.szenario]; let v = pts[pts.length - 1][1];
+  for (let i = 1; i < pts.length; i++) if (y <= pts[i][0]) { const [y0, p0] = pts[i - 1], [y1, p1] = pts[i]; v = p0 + (p1 - p0) * (y - y0) / (y1 - y0); break; }
+  return base + (v - base) * f;
+}
+const annuity = (k, zins, jahre) => { const i = num(zins) / 100 / 12, n = Math.max(1, num(jahre)) * 12; return k <= 0 ? 0 : i ? k * i / (1 - Math.pow(1 + i, -n)) : k / n; };
+/** Wirtschaftlichkeit über 20 Jahre */
+function econ(o, p, sz = o.co2Szen || 'mittel') {
+  const esc = num(o.preisSteig) / 100, y0 = yearOf(o.planStart || today()), share = clamp(num(o.kredAnteil), 0, 100) / 100;
+  const co2Extra = (e, y) => { const t = BEHG_T[e.fuel]; return t ? Math.max(0, co2Price(y, sz) - R.co2.jetzt) * t * e.fossil / 1000 * 1.19 : 0; };
+  const rows = []; let cumN = 0, cumS = 0, loans = [];
+  for (let t = 1; t <= 20; t++) {
+    const y = y0 + t - 1, g = Math.pow(1 + esc, t - 1);
+    const done = p.steps.filter(s => s.year <= t), cur = done.length ? done[done.length - 1].after : p.base;
+    const nothing = p.base.cost * g + co2Extra(p.base, y);
+    let inv = 0; p.steps.filter(s => s.year === t).forEach(s => { const x = s.sowieso ? s.extra : s.net; inv += x; if (share) loans.push({ k: x * share, from: t }); });
+    const own = inv * (1 - share), rate = sum(loans.filter(l => t >= l.from && t < l.from + num(o.kredJahre)), l => annuity(l.k, o.kredZins, o.kredJahre) * 12);
+    const after = cur.cost * g + co2Extra(cur, y);
+    cumN += nothing; cumS += after + own + rate;
+    rows.push({ t, y, nothing, after, inv, own, rate, cumN, cumS });
+  }
+  // Restschuld nach 20 Jahren mitzählen
+  const rest = sum(loans, l => { const i = num(o.kredZins) / 100 / 12, n = num(o.kredJahre) * 12, m = Math.min(n, (20 - l.from + 1) * 12), a = annuity(l.k, o.kredZins, o.kredJahre); return m >= n ? 0 : i ? l.k * Math.pow(1 + i, m) - a * (Math.pow(1 + i, m) - 1) / i : l.k - a * m; });
+  rows[19].cumS += rest; rows[19].rest = rest;
+  const be = rows.find((r, i) => rows.slice(i).every(x => x.cumS <= x.cumN));
+  const loanK = p.net * share, mRate = annuity(loanK, o.kredZins, o.kredJahre), mSave = p.save / 12;
+  return { rows, be, rest, loanK, mRate, mSave, diff: rows[19].cumN - rows[19].cumS };
+}
+
+/* ---------- SVG-Diagramme (feste Farben, gehen auch im Druck) ---------- */
+const C_IND = '#4c3fa0', C_SUN = '#f2b01e', C_GRN = '#2e9e6a', C_RED = '#d2533c', C_GRY = '#9a98b0';
+function svgMonths(sim, w = 560, h = 210) {
+  const mx = Math.max(...sim.month.map(m => Math.max(m.prod, m.load)), 1), bw = (w - 40) / 12;
+  const bars = sim.month.map((m, i) => { const x = 34 + i * bw, hp = m.prod / mx * (h - 40), hl = m.load / mx * (h - 40), ho = m.own / mx * (h - 40);
+    return `<rect x="${x + 2}" y="${h - 22 - hl}" width="${bw / 2 - 3}" height="${hl}" fill="${C_GRY}" opacity=".55"/><rect x="${x + bw / 2}" y="${h - 22 - hp}" width="${bw / 2 - 3}" height="${hp}" fill="${C_SUN}"/><rect x="${x + bw / 2}" y="${h - 22 - ho}" width="${bw / 2 - 3}" height="${ho}" fill="${C_GRN}"/><text x="${x + bw / 2}" y="${h - 6}" font-size="10" text-anchor="middle" fill="currentColor">${MON[i]}</text>`; }).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" class="chart" role="img" aria-label="Strom je Monat"><text x="2" y="12" font-size="10" fill="currentColor">${fmtNum(mx)} kWh</text><line x1="32" y1="${h - 22}" x2="${w}" y2="${h - 22}" stroke="${C_GRY}"/>${bars}</svg>
+  <div class="legend small" style="display:flex;gap:14px;flex-wrap:wrap;font-size:11px;margin:4px 0"><span style="display:inline-flex;align-items:center;gap:5px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${C_GRY}"></i>Verbrauch</span><span style="display:inline-flex;align-items:center;gap:5px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${C_SUN}"></i>PV-Erzeugung</span><span style="display:inline-flex;align-items:center;gap:5px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${C_GRN}"></i>davon selbst genutzt</span></div>`;
+}
+function svgWaterfall(items, w = 560, h = 230) {
+  const mx = Math.max(...items.map(x => x.v), 1), bw = (w - 20) / items.length; let run = 0;
+  const g = items.map((x, i) => { let y0, y1; if (x.kind === 'total') { y0 = 0; y1 = x.v; run = x.v; } else { y1 = run; y0 = run - x.v; run = y0; }
+    const sc = v => h - 40 - v / mx * (h - 70), X = 10 + i * bw + 8;
+    return `<rect x="${X}" y="${sc(y1)}" width="${bw - 16}" height="${Math.max(1, sc(y0) - sc(y1))}" fill="${x.kind === 'total' ? (i ? C_IND : C_GRY) : C_GRN}" rx="3"/><text x="${X + (bw - 16) / 2}" y="${sc(y1) - 5}" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor">${x.kind === 'total' ? '' : '−'}${eurR(x.v)}</text><text x="${X + (bw - 16) / 2}" y="${h - 22}" font-size="10.5" text-anchor="middle" fill="currentColor">${esc(x.l)}</text>`; }).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" class="chart" role="img" aria-label="Investition nach Förderung">${g}</svg>`;
+}
+function svgLines(rows, w = 560, h = 230) {
+  const mx = Math.max(...rows.map(r => Math.max(r.cumN, r.cumS)), 1), X = t => 40 + (t - 1) / 19 * (w - 60), Y = v => h - 30 - v / mx * (h - 50);
+  const path = k => rows.map((r, i) => `${i ? 'L' : 'M'}${X(r.t).toFixed(1)} ${Y(r[k]).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" class="chart" role="img" aria-label="Kosten über 20 Jahre"><line x1="40" y1="${h - 30}" x2="${w - 20}" y2="${h - 30}" stroke="${C_GRY}"/><text x="2" y="14" font-size="10" fill="currentColor">${eurR(mx)}</text>
+    <path d="${path('cumN')}" fill="none" stroke="${C_RED}" stroke-width="3"/><path d="${path('cumS')}" fill="none" stroke="${C_IND}" stroke-width="3"/>
+    ${[1, 5, 10, 15, 20].map(t => `<text x="${X(t)}" y="${h - 12}" font-size="10" text-anchor="middle" fill="currentColor">${rows[t - 1].y}</text>`).join('')}</svg>
+    <div class="legend small" style="display:flex;gap:14px;flex-wrap:wrap;font-size:11px;margin:4px 0"><span style="display:inline-flex;align-items:center;gap:5px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${C_RED}"></i>Nichts tun (Energie + CO₂-Preis)</span><span style="display:inline-flex;align-items:center;gap:5px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${C_IND}"></i>Sanierung (Energie + Eigenanteil + Kreditrate)</span></div>`;
+}
+function svgTimeline(p, w = 560) {
+  const ys = [...new Set(p.steps.map(s => s.year))], h = 34 + ys.length * 0 + 24 + Math.max(...ys.map(y => p.steps.filter(s => s.year === y).length)) * 24, cw = (w - 20) / Math.max(1, ys.length);
+  return `<svg viewBox="0 0 ${w} ${h}" class="chart" role="img" aria-label="Fahrplan"><line x1="10" y1="22" x2="${w - 10}" y2="22" stroke="${C_IND}" stroke-width="3"/>${ys.map((y, i) => { const x = 10 + i * cw; return `<circle cx="${x + 12}" cy="22" r="9" fill="${C_IND}"/><text x="${x + 12}" y="26" font-size="10" font-weight="700" text-anchor="middle" fill="#fff">${y}</text><text x="${x + 26}" y="14" font-size="10" fill="currentColor">Jahr ${y}</text>${p.steps.filter(s => s.year === y).map((s, j) => `<rect x="${x + 4}" y="${38 + j * 24}" width="${cw - 10}" height="20" rx="5" fill="${s.k === 'heiz' ? C_RED : s.k === 'pv' || s.k === 'wallbox' ? C_SUN : C_GRN}" opacity=".9"/><text x="${x + 10}" y="${52 + j * 24}" font-size="10.5" fill="#fff">${esc(s.short.slice(0, Math.floor(cw / 6.2)))}</text>`).join('')}`; }).join('')}</svg>`;
+}
+
+/* ---------- Ansicht Wirtschaftlichkeit ---------- */
+VIEWS.econ = () => {
+  const o = curObj(); if (!o) return VIEWS.house();
+  const p = planCache(o), e = econ(o, p), wf = [{ l: 'Kosten brutto', v: p.cost, kind: 'total' }, { l: 'Zuschüsse', v: p.grant }, ...(p.tax ? [{ l: 'Steuerbonus', v: p.tax }] : []), { l: 'Eigenanteil', v: p.net, kind: 'total' }];
+  return head('Wirtschaftlichkeit', `${IS_PRO ? esc(objLabel(o)) + ' · ' : ''}Was bleibt nach der Förderung, was kostet der Kredit, und was ist in 20 Jahren günstiger?`, objSwitch()) +
+    `<div class="grid g2"><div class="card pad"><div class="sec-t"><h3>${svg('euro')} Vom Preis zum Eigenanteil</h3></div>${svgWaterfall(wf)}<p class="small muted" style="margin:0">Kosten in der Mitte der Spanne. Förderung nach Regeln vom ${STAND.text}${p.tax ? ', Steuerbonus verteilt über 3 Jahre' : ''}.</p></div>
+    <div class="card pad"><div class="sec-t"><h3>${svg('bank')} Finanzierung</h3></div><form id="ecF" data-obj="${o.id}"><div class="fg c3">${fieldHTML({ k: 'kredAnteil', label: 'Finanziert (% vom Eigenanteil)', type: 'number', step: '5' }, o)}${fieldHTML({ k: 'kredZins', label: 'Zins (% p. a., Annahme)', type: 'number', step: '0.1' }, o)}${fieldHTML({ k: 'kredJahre', label: 'Laufzeit (Jahre)', type: 'number', step: '1' }, o)}${fieldHTML({ k: 'preisSteig', label: 'Energiepreise steigen (% / Jahr)', type: 'number', step: '0.5' }, o)}${fieldHTML({ k: 'co2Szen', label: 'CO₂-Preis ab ' + R.co2.ets2, type: 'select', opts: [['niedrig', 'eher niedrig'], ['mittel', 'mittel'], ['hoch', 'eher hoch']] }, { co2Szen: o.co2Szen || 'mittel' })}</div></form>
+      <div class="result"><div><span>Kredit</span><b>${eurR(e.loanK)}</b><em>${num(o.kredJahre)} Jahre zu ${fmtNum(o.kredZins, 1)} %</em></div><div><span>Rate</span><b>${eur(e.mRate)}/Monat</b><em>Annuität</em></div><div><span>Ersparnis</span><b class="${e.mSave >= e.mRate ? 'pos' : ''}">${eur(e.mSave)}/Monat</b><em>im ersten Jahr nach allen Schritten</em></div></div>
+      <p class="small muted" style="margin:0">Zinsen sind eine Annahme – die aktuellen Sätze für KfW 358/359, 261 und 270 stehen bei der KfW bzw. der Hausbank. KfW-Ergänzungskredit Plus (358) mit Zinsvorteil bis ${eur(R.kfw358.einkommen)} Haushaltseinkommen.</p></div></div>
+    <div class="card pad" style="margin-top:16px"><div class="sec-t"><h3>${svg('chartbar')} 20 Jahre: Nichts tun oder sanieren?</h3></div>${svgLines(e.rows)}
+      <p>${e.be ? `Ab <b>${e.be.y}</b> ist die Sanierung insgesamt günstiger. Nach 20 Jahren liegt der Vorteil bei etwa <b>${eurR(e.diff)}</b>${e.rest ? ' (Restschuld eingerechnet)' : ''}.` : `In 20 Jahren holt die Sanierung die Kosten noch nicht ganz herein (Unterschied ${eurR(-e.diff)}${e.rest ? ', inkl. Restschuld ' + eurR(e.rest) : ''}). Dafür steigt der Wert des Hauses, und das Risiko steigender Öl-/Gaspreise ist weg.`}</p>
+      <div class="tbl-wrap"><table class="tbl small"><thead><tr><th>Jahr</th><th class="r">Nichts tun</th><th class="r">Energie nach Sanierung</th><th class="r">Eigenanteil</th><th class="r">Kreditrate</th><th class="r">CO₂-Preis</th></tr></thead><tbody>${e.rows.filter(r => [1, 2, 3, 5, 10, 15, 20].includes(r.t)).map(r => `<tr><td>${r.y}</td><td class="r">${eur(r.nothing)}</td><td class="r">${eur(r.after)}</td><td class="r">${r.own ? eur(r.own) : '–'}</td><td class="r">${r.rate ? eur(r.rate) : '–'}</td><td class="r">${fmtNum(co2Price(r.y, o.co2Szen || 'mittel'))} €/t</td></tr>`).join('')}</tbody></table></div>
+      <p class="small muted" style="margin-bottom:0">CO₂-Preis ${R.co2.bis2027[0]}–${R.co2.bis2027[1]} €/t bis 2027 (gerechnet mit ${R.co2.jetzt} €), ab ${R.co2.ets2} EU-Emissionshandel: Szenario, <b>keine amtliche Zahl</b>. Sowieso fällige Arbeiten (Putz, Dacheindeckung, defekte Fenster) sind herausgerechnet – sie fallen in beiden Fällen an. Ohne Ersatz einer alten Heizung beim „Nichts tun“ – in Wirklichkeit ist Nichtstun also eher teurer.</p></div>${standNote()}`;
+};
+VIEWS.econ.after = () => { const f = $('#ecF'); if (!f) return; const o = objById(f.dataset.obj); wireForm(f); f.addEventListener('change', () => { ['kredAnteil', 'kredZins', 'kredJahre', 'preisSteig'].forEach(k => { o[k] = num(f.elements[k].value); }); o.co2Szen = f.elements.co2Szen.value; touch(o); save(); render(); }); };
+
+/* ---------- Kunden-Exposé (White-Label-PDF) ---------- */
+ACTS.expose = id => {
+  const o = objById(id), p = planCache(o), b = p.base, f = p.final, c = custById(o.custId) || {}, ow = data.owner, e = econ(o, p), cmp = ehCompare(o, p), photo = (o.photos || []).find(x => x.part === 'fassade' || x.part === 'dach') || (o.photos || [])[0];
+  const wf = [{ l: 'Kosten', v: p.cost, kind: 'total' }, { l: 'Zuschüsse', v: p.grant }, ...(p.tax ? [{ l: 'Steuerbonus', v: p.tax }] : []), { l: 'Eigenanteil', v: p.net, kind: 'total' }];
+  const kl = k => `<span style="display:inline-block;min-width:10mm;text-align:center;padding:1mm 2.5mm;border-radius:1.5mm;font-weight:800;color:#111;background:${KL_COL[k]}">${k}</span>`;
+  const sec = (t, body, br = false) => `<div style="${br ? 'page-break-before:always;' : ''}margin-top:6mm"><h2>${t}</h2>${body}</div>`;
+  const body = `${letterhead()}
+  <div style="display:grid;grid-template-columns:${photo ? '1.2fr 1fr' : '1fr'};gap:6mm;align-items:center"><div><div class="small muted">Sanierungskonzept für</div><h1 style="font-size:24pt;margin:1mm 0">${esc(custName(c) || objName(o))}</h1><p>${esc(objName(o))}${o.street ? ' · ' + esc(o.street) : ''}${o.city ? ', ' + esc([o.zip, o.city].filter(Boolean).join(' ')) : ''}<br>Baujahr ${esc(o.bj)} · ${fmtNum(o.wf)} m² · ${esc(o.we)} Wohneinheit${num(o.we) > 1 ? 'en' : ''}</p></div>${photo ? `<img src="${photoSrc(photo.ref)}" style="width:100%;border-radius:3mm">` : ''}</div>
+  <table style="margin-top:5mm"><tbody><tr><td><b>Heute</b><br>${kl(b.klasse)} ${fmtNum(b.spec)} kWh/(m²·a)<br>Energiekosten ${eur(b.cost)}/Jahr · CO₂ ${fmtNum(b.co2, 1)} t</td><td><b>Ziel</b><br>${kl(f.klasse)} ${fmtNum(f.spec)} kWh/(m²·a)<br>Energiekosten ${eur(f.cost)}/Jahr · CO₂ ${fmtNum(f.co2, 1)} t</td><td><b>Ihr Vorteil</b><br><span class="big">−${eur(p.save)}</span> im Jahr<br>Förderung ≈ ${eurR(p.grant + p.tax)}</td></tr></tbody></table>
+  ${sec('Ihr Fahrplan', svgTimeline(p) + `<table><thead><tr><th>Jahr</th><th>Maßnahme</th><th class="r">Kosten</th><th class="r">Förderung</th><th class="r">Ersparnis/Jahr</th></tr></thead><tbody>${p.steps.map(s => `<tr><td>${s.year}</td><td>${esc(s.l)}</td><td class="r">${range(s.cost[0], s.cost[1])}</td><td class="r">${s.grant + s.tax ? eurR(s.grant + s.tax) : '–'}</td><td class="r">${s.save > 30 ? eur(s.save) : '–'}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Summe</td><td class="r">${range(p.costLo, p.costHi)}</td><td class="r">${eurR(p.grant + p.tax)}</td><td class="r">${eur(p.save)}</td></tr></tfoot></table>`)}
+  ${f.sim ? sec('Sonnenstrom', svgMonths(f.sim) + `<p>Photovoltaik ${fmtNum(p.steps.find(s => s.k === 'pv')?.kwp || o.pv, 1)} kWp erzeugt etwa <b>${kwh(f.sim.prod)}</b> im Jahr. Davon nutzen Sie rund <b>${pct(Math.round(f.sim.eigen * 100))}</b> selbst – das deckt etwa <b>${pct(Math.round(f.sim.autark * 100))}</b> Ihres Stroms (Haushalt${f.wpEl ? ', Wärmepumpe' : ''}${f.ev ? ', E-Auto' : ''}).</p>`, true) : ''}
+  ${sec('Förderung und Eigenanteil', svgWaterfall(wf) + `<table><tbody>${[['KfW 458 Heizungsförderung', 'kfw458'], ['BAFA Einzelmaßnahmen', 'em'], ['Steuerbonus § 35c', '35c'], ['BAFA Energieberatung', 'ebw'], ['BAFA Baubegleitung', 'fpbb']].map(([l, k]) => { const v = sum(p.steps.filter(s => s.via === k), s => s.grant + s.tax); return v ? `<tr><td>${l}</td><td class="r"><b>${eurR(v)}</b></td></tr>` : ''; }).join('')}</tbody></table>
+   <p class="small"><b>Alles auf einmal als Effizienzhaus (KfW 261)?</b> ${cmp.level ? `Mit diesem Paket ist grob ein Effizienzhaus ${cmp.level.replace('EH', '')} erreichbar: Tilgungszuschuss ≈ ${eurR(cmp.tz + cmp.bb)} gegenüber ≈ ${eurR(cmp.step + cmp.stepBb)} schrittweise. ${cmp.better === 'eh' ? 'Das Effizienzhaus bringt hier mehr.' : 'Schrittweise bringt hier mehr und ist flexibler.'}` : 'Mit diesem Paket wird kein Effizienzhaus erreicht – die schrittweise Förderung ist der richtige Weg.'}</p>`, !f.sim)}
+  ${sec('Finanzierung und 20-Jahres-Vergleich', `<p>Beispiel: ${eurR(e.loanK)} Kredit, ${num(o.kredJahre)} Jahre, ${fmtNum(o.kredZins, 1)} % (Annahme) → Rate <b>${eur(e.mRate)}/Monat</b>. Dem steht eine Ersparnis von etwa <b>${eur(e.mSave)}/Monat</b> gegenüber.</p>${svgLines(e.rows)}<p>${e.be ? `Ab ${e.be.y} ist die Sanierung insgesamt günstiger als Nichtstun – nach 20 Jahren etwa ${eurR(e.diff)} Vorteil.` : 'Der Vorteil liegt vor allem in Komfort, Werterhalt und Sicherheit gegen steigende Öl-/Gaspreise.'}</p>`, true)}
+  ${sec('Die nächsten Schritte', `<ol><li>Konzept besprechen, Paket festlegen.</li><li>Förderanträge vorbereiten (BzA/TPB) – <b>vor</b> Beginn der Arbeiten.</li><li>Aufträge nur mit Förder-Bedingung unterschreiben.</li><li>Umsetzung nach Fahrplan, Nachweise fristgerecht einreichen.</li></ol>${R.meta.angekuendigt.length ? `<p class="small muted">Angekündigt, noch nicht eingerechnet: ${esc(R.meta.angekuendigt.join(' · '))}</p>` : ''}`)}
+  <div class="sig"><div>${esc(placeDate())}</div><div>${esc(ow.name || '')}${ow.title ? ', ' + esc(ow.title) : ''}${ow.dena ? '<br>Energieeffizienz-Expertenliste Nr. ' + esc(ow.dena) : ''}</div></div>
+  <div class="foot">Förderregeln Stand ${STAND.text}. Kosten sind Richtwerte inkl. MwSt. mit Spanne, Förderung, Ersparnis und Effizienzhaus-Stufe sind Schätzungen; Zins, Preissteigerung und CO₂-Preis ab ${R.co2.ets2} sind Annahmen. Dieses Exposé ersetzt keine Berechnung nach GEG/GModG, keine Heizlastberechnung und keine Förderzusage.</div>`;
+  printHTML('Sanierungskonzept ' + objName(o), body);
+};
 
 </script>
 <script>boot();</script>
