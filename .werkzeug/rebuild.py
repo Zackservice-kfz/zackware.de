@@ -14,6 +14,8 @@ WORLDS = [
    ['zackbuero', 'zackamt', 'zackservice', 'zackservice-kfz', 'hausmeister-pro', 'zackhandel', 'zackvertrieb']),
   ('vermieten', 'Vermieten & Gäste', 'Für Vermieter und Gastgeber', 'Mieter, Gäste, Buchungen, Kaution und Nebenkosten – ohne Zettelwirtschaft.', '#0E8C7E', '#38C9B2', 'house',
    ['zackmiete', 'zackmiete-pro', 'fewoverwaltung-pro']),
+  ('energie', 'Haus & Energie', 'Für Hausbesitzer und Energieberater', 'Sanieren mit Plan: die richtige Reihenfolge, ehrliche Kosten, KfW- und BAFA-Förderung mit allen Fristen – und Handwerker-Angebote, die man vergleichen kann.', '#4C3FA0', '#FFC233', 'bolt',
+   ['zackhaus', 'zackhaus-pro']),
   ('pflege', 'Pflege & Familie', 'Für Familien und Betreuungsdienste', 'Pflege zu Hause und Alltagsbegleitung: Leistungen der Pflegekasse im Blick, Pflegetagebuch, Einsätze mit Unterschrift und Abrechnung – ohne Papierchaos.', '#B4436C', '#FF8FB1', 'heart',
    ['zackpflege', 'zackpflege-pro']),
   ('natur', 'Tiere & Natur', 'Für draußen – auch ohne Netz', 'Hof, Pferde, Revier und Bienen: alles dokumentiert, direkt am Stall, auf dem Feld, im Wald oder am Bienenstand.', '#4F7A1F', '#9CCB3B', 'leaf',
@@ -37,6 +39,7 @@ P = {
  'leaf': '<path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19l7-7"/>',
  'people': '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.5-3.6 3-5.6 6-5.6s5.5 2 6 5.6"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.6c2.6-.4 4.9 1.3 5.5 4.4"/>',
  'chip': '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>',
+ 'bolt': '<path d="M13 2.5 4.5 13.5h6.5l-1 8 8.5-11h-6.5z"/>',
  'heart': '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
  'check': '<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'noabo': '<path d="M4 4l16 16M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/>',
  'wifi': '<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/>',
@@ -95,6 +98,7 @@ def index():
     if 'zackamt.html' not in head: head = head.replace('"name": "ZackProjekt Pro"}]}', '"name": "ZackProjekt Pro"}, {"@type": "ListItem", "position": 21, "url": "https://zackware.de/apps/zackamt.html", "name": "ZackAmt"}]}')
     if 'zackhof.html' not in head: head = head.replace('"name": "ZackAmt"}]}', '"name": "ZackAmt"}, {"@type": "ListItem", "position": 22, "url": "https://zackware.de/apps/zackhof.html", "name": "ZackHof"}]}')
     if 'zackpflege.html' not in head: head = head.replace('"name": "ZackHof"}]}', '"name": "ZackHof"}, {"@type": "ListItem", "position": 23, "url": "https://zackware.de/apps/zackpflege.html", "name": "ZackPflege"}, {"@type": "ListItem", "position": 24, "url": "https://zackware.de/apps/zackpflege-pro.html", "name": "ZackPflege Pro"}]}')
+    if 'zackhaus.html' not in head: head = head.replace('"name": "ZackPflege Pro"}]}', '"name": "ZackPflege Pro"}, {"@type": "ListItem", "position": 25, "url": "https://zackware.de/apps/zackhaus.html", "name": "ZackHaus"}, {"@type": "ListItem", "position": 26, "url": "https://zackware.de/apps/zackhaus-pro.html", "name": "ZackHaus Pro"}]}')
     head = head.replace('<link rel="stylesheet" href="style.css">', '<link rel="stylesheet" href="style.css?v=3">')
     icons = ''.join(f'<a href="apps/{s}.html" title="{e(A[s]["name"])}"><img src="img/{s}-icon.png" alt="{e(A[s]["name"])}" width="54" height="54"></a>' for s in ORDER)
     tiles = ''.join(f'<a class="wtile" href="#welt-{w[0]}" style="--wc:{w[4]};--wc2:{w[5]}"><span class="wi">{I(w[6])}</span><b>{e(w[1])}</b><small>{e(w[2])}</small>'
@@ -123,13 +127,13 @@ def index():
              ('devices', 'PC, Tablet und Handy', 'Im Browser starten oder als App aufs Handy holen.'), ('person', 'Persönlich erreichbar', 'Kein Callcenter. Du sprichst direkt mit dem, der die App gebaut hat.')]
     body = f'''<main><section class="hero"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="wrap hg"><div><span class="k lt">Software aus Ostfriesland</span>
 <h1>Weniger Büro.<br><em>Mehr Feierabend.</em></h1>
-<p class="lead">{len(ORDER)} Apps für Betriebe, Vermieter, Familien, Vereine und IT-Profis. Läuft ohne Internet, deine Daten bleiben bei dir – und du zahlst <b>einmal statt jeden Monat</b>.</p>
+<p class="lead">{len(ORDER)} Apps für Betriebe, Vermieter, Hausbesitzer, Familien, Vereine und IT-Profis. Läuft ohne Internet, deine Daten bleiben bei dir – und du zahlst <b>einmal statt jeden Monat</b>.</p>
 <div class="cta"><a class="btn" href="#apps">Passende App finden {I("arrow")}</a><a class="btn ghost dark" href="profi.html">{I("chip")} Für IT-Profis</a></div>
 <div class="ticks">{"".join(f"<span>{I('check', 'ck')}{t}</span>" for t in ["Kein Abo", "Läuft ohne Internet", "Daten bleiben bei dir", "Kostenlose Demo"])}</div></div>
 <div class="hv"><img src="img/zackbuero-start.jpg" alt="ZackBüro – alles in einer App für kleine Firmen" class="h1i" fetchpriority="high"><img src="img/zackjagd-start.jpg" alt="Jagd-App ZackJagd – Revierkarte" class="h2i"><div class="hp">ab <b>149 €</b><small>einmalig · kein Abo</small></div></div></div>
 <div class="marq" aria-label="Alle Apps"><div class="mtrack">{icons}{icons}</div></div></section>
 <section class="stats"><div class="wrap sgrid"><div><b>{len(ORDER)}</b><span>Apps für echte Arbeit</span></div><div><b>0 €</b><span>Abo – nie</span></div><div><b>100 %</b><span>offline nutzbar</span></div><div><b>1</b><span>Ansprechpartner: ich</span></div></div></section>
-<section class="sec alt" id="apps"><div class="wrap"><span class="k">Die Apps</span><h2>Finde deine App –<br><em>in sechs Bereichen.</em></h2><p class="lead">Wähle deinen Bereich. Jede App kannst du sofort kostenlos im Browser ausprobieren.</p>
+<section class="sec alt" id="apps"><div class="wrap"><span class="k">Die Apps</span><h2>Finde deine App –<br><em>in sieben Bereichen.</em></h2><p class="lead">Wähle deinen Bereich. Jede App kannst du sofort kostenlos im Browser ausprobieren.</p>
 <div class="wtiles">{tiles}</div>{worlds}
 <div class="miss"><b>Deine Branche fehlt?</b> Sprich mich an – ich baue dir die passende App. <a href="#kontakt">Kontakt {I("arrow")}</a></div>
 <p class="center"><a class="btn ghost" href="pdf/Alle_Apps_ZackWare.pdf" download>{I("dl")} Alle Apps als PDF</a></p></div></section>

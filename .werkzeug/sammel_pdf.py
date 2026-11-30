@@ -6,6 +6,13 @@ A=json.load(open(R+'.werkzeug/apps.json'));AA={a['slug']:a for a in A}
 src=open(R+'.werkzeug/rebuild.py').read()
 ns={};exec(src[src.index('WORLDS = ['):src.index('WORLD_OF =')],ns);WORLDS=ns['WORLDS']
 ORDER=[s for w in WORLDS for s in w[7]];WOF={s:w for w in WORLDS for s in w[7]}
+# Titelseite: kleine Bereiche (bis 3 Apps) paarweise nebeneinander anordnen
+CW=list(WORLDS);i=0
+while i<len(CW):
+    if len(CW[i][7])<=3 and (i+1>=len(CW) or len(CW[i+1][7])>3):
+        j=next((k for k in range(i+2,len(CW)) if len(CW[k][7])<=3),None)
+        if j is not None: CW.insert(i+1,CW.pop(j))
+    i+=2 if len(CW[i][7])<=3 and i+1<len(CW) and len(CW[i+1][7])<=3 else 1
 e=lambda x:html.escape(str(x))
 def info(s):
     t=open(R+f'apps/{s}.html').read()
@@ -22,8 +29,8 @@ pno={}
 for n,pr in enumerate(pairs):
     for s in pr:pno[s]=n+3
 cover=f'''<section class="pg cover"><div class="kick">SOFTWARE AUS OSTFRIESLAND</div><h1>Weniger Büro.<br><em>Mehr Feierabend.</em></h1>
-<p class="lead">{len(ORDER)} Apps, die deine Arbeit kennen: Handwerk, Werkstatt, Hausmeister, Handel, Vertrieb, Vermietung, Ferienwohnung, Pflege zu Hause, Hof und Stall, Pferd, Jagd, Imkerei, Vereine, Feuerwehr – und IT.</p>
-<div class="wl">{''.join(f'<div class="wg{' half' if len(w[7]) <= 3 else ''}" style="--wc:{w[4]}"><h4>{e(w[1])}</h4><div class="ic">'+''.join(f'<div><img src="{img(s+"-icon.png")}"><b>{e(AA[s]["name"])}</b><small>{e(AA[s]["tagline"])}</small></div>' for s in w[7])+'</div></div>' for w in WORLDS)}</div>
+<p class="lead">{len(ORDER)} Apps, die deine Arbeit kennen: Handwerk, Werkstatt, Hausmeister, Handel, Vertrieb, Vermietung, Ferienwohnung, Pflege zu Hause, Sanierung und Förderung, Hof und Stall, Pferd, Jagd, Imkerei, Vereine, Feuerwehr – und IT.</p>
+<div class="wl">{''.join(f'<div class="wg{' half' if len(w[7]) <= 3 else ''}" style="--wc:{w[4]}"><h4>{e(w[1])}</h4><div class="ic">'+''.join(f'<div><img src="{img(s+"-icon.png")}"><b>{e(AA[s]["name"])}</b><small>{e(AA[s]["tagline"])}</small></div>' for s in w[7])+'</div></div>' for w in CW)}</div>
 <div class="ticks"><span>✓ Kein Abo</span><span>✓ Läuft ohne Internet</span><span>✓ Daten bleiben bei dir</span><span>✓ PC · Tablet · Handy</span></div>
 <div class="cf"><div><h2>Einmal kaufen.<br><em>Für immer nutzen.</em></h2><p>Ab 149 € – einmalig, ohne Abo.</p></div><div class="ct"><b>Michael Gieser · Osteel</b><br>WhatsApp @zacksoftware<br>zackservice@t-online.de<br>zackware.de</div></div></section>'''
 pages.append(cover)

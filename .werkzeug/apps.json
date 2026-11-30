@@ -238,5 +238,25 @@
   "shot": "zackpflege-pro-start.jpg",
   "text": "Einsätze mit Unterschrift, Rechnung und Leistungsnachweis an die Pflegekasse mit einem Klick – mit Budget-Prüfung je Klient. Dazu Mitarbeiter, Nachweise und Datenschutz.",
   "price": "299 €"
+ },
+ {
+  "slug": "zackhaus",
+  "color": "#4C3FA0",
+  "name": "ZackHaus",
+  "new": true,
+  "tagline": "Der ehrliche Sanierungs- und Förder-Lotse",
+  "shot": "zackhaus-start.jpg",
+  "text": "Erst dämmen oder erst die Wärmepumpe? Dein Haus-Fahrplan mit sinnvoller Reihenfolge, Kosten, KfW- und BAFA-Förderung mit Fristen und einem Vergleicher für Handwerker-Angebote. Anonym, ohne Callcenter.",
+  "price": "149 €"
+ },
+ {
+  "slug": "zackhaus-pro",
+  "color": "#2A2260",
+  "name": "ZackHaus Pro",
+  "new": true,
+  "tagline": "Für Energieberater und Handwerksbetriebe",
+  "shot": "zackhaus-pro-start.jpg",
+  "text": "Kunden und Objekte, Sanierungsfahrplan als PDF mit Logo, Förderrechner nach Stand 30.11.2026, Fristen-Überwachung für jeden Förderantrag und Angebote mit Förder-Bedingung.",
+  "price": "299 €"
  }
 ]
