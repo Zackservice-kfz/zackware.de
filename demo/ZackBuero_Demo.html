@@ -315,7 +315,7 @@ svg{width:18px;height:18px;flex:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZB_DEMO__;
 const APPNAME = 'ZackBüro';
-const VERSION = '1.1';
+const VERSION = '1.2';
 const DB_NAME = 'zackbuero' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zb' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -898,7 +898,7 @@ VIEWS.docs = () => {
   const all = data.docs.slice().sort((a, b) => (b.date + (b.no || '')).localeCompare(a.date + (a.no || '')));
   const list = all.filter(d => f === 'alle' || d.type === f || (f === 'rechnung' && d.type === 'storno')).filter(d => !st || docStatus(d) === st || (st === 'offen' && ['offen', 'teilbezahlt', 'überfällig'].includes(docStatus(d)))).filter(d => matchQ(q, d.no, custName(custById(d.customer)), d.items.map(i => i.text).join(' ')));
   const oi = openInvoices();
-  return head('Angebote & Rechnungen', 'Vom Angebot über Auftrag und Lieferschein bis zur Rechnung – mit einem Klick weiter. Festgeschriebene Rechnungen lassen sich nicht mehr ändern, nur stornieren.', `<button class="btn" data-act="newDoc:angebot">${svg('plus')} Angebot</button><button class="btn" data-act="newDoc:auftrag">${svg('plus')} Auftrag</button><button class="btn btn-p" data-act="newDoc:rechnung">${svg('plus')} Rechnung</button>`) +
+  return head('Angebote & Rechnungen', 'Vom Angebot über Auftrag und Lieferschein bis zur Rechnung – mit einem Klick weiter. Festgeschriebene Rechnungen lassen sich nicht mehr ändern, nur stornieren.', `<button class="btn" data-act="importZackHaus" title="Angebot aus ZackHaus Pro übernehmen">${svg('upload')} Aus ZackHaus Pro</button><button class="btn" data-act="newDoc:angebot">${svg('plus')} Angebot</button><button class="btn" data-act="newDoc:auftrag">${svg('plus')} Auftrag</button><button class="btn btn-p" data-act="newDoc:rechnung">${svg('plus')} Rechnung</button>`) +
   (oi.length ? `<div class="note ${oi.some(d => docStatus(d) === 'überfällig') ? 'red' : 'gold'}" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1"><b>${plural(oi.length, 'Rechnung', 'Rechnungen')} offen: ${fmtMoney(sum(oi, d => docTotals(d).open))}</b>${oi.some(d => docStatus(d) === 'überfällig') ? ` – davon ${oi.filter(d => docStatus(d) === 'überfällig').length} überfällig` : ''}</div><button class="btn btn-sm" data-chip="st:offen">Anzeigen</button></div>` : '') +
   `<div class="tools">${searchBox(q, 'Nummer, Kunde, Artikel …')}${chips('f', [['angebot', 'Angebote', all.filter(d => d.type === 'angebot').length], ['auftrag', 'Aufträge', all.filter(d => d.type === 'auftrag').length], ['lieferschein', 'Lieferscheine', all.filter(d => d.type === 'lieferschein').length], ['rechnung', 'Rechnungen', all.filter(d => d.type === 'rechnung' || d.type === 'storno').length], ['alle', 'Alle']], f)}${chips('st', [['', 'Jeder Status'], ['offen', 'Offen'], ['bezahlt', 'Bezahlt'], ['entwurf', 'Entwurf'], ['storniert', 'Storniert']], st)}</div>` +
   (list.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Beleg</th><th>Kunde</th><th class="hm">Datum</th><th class="r">Betrag</th><th>Status</th><th></th></tr></thead><tbody>${list.map(d => { const t = docTotals(d), s = docStatus(d);
@@ -1451,6 +1451,36 @@ ACTS.openCustomer = (id, tab) => {
     foot: `<button class="btn l" data-act="editCustomer:${c.id}">${svg('edit')} Bearbeiten</button><button class="btn" data-act="newActivity:${c.id}">${svg('phone')} Notiz</button><button class="btn" data-act="newDeal:${c.id}">${svg('target')} Chance</button><button class="btn" data-act="newDoc:angebot:${c.id}">Angebot</button><button class="btn btn-p" data-act="newDoc:rechnung:${c.id}">${svg('file')} Rechnung</button>` });
   md.dataset.cust = id;
 };
+/* ---------- Übernahme aus ZackHaus Pro (Bundle) ----------
+   ZackHaus Pro speichert eine Übergabe-Datei (Kunde, Objekt, Angebot mit Positionen).
+   ZackBüro legt daraus Kunde, Projekt und einen Angebots-Entwurf an. */
+ACTS.importZackHaus = async () => {
+  const f = await pickFile('.json,application/json'); if (!f) return;
+  let u; try { u = JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine Übergabe-Datei.', { err: true }); return; }
+  if (!u || u.kind !== 'zackbuero-uebergabe' || !u.doc || !Array.isArray(u.doc.items)) { toast('Das ist keine Übergabe-Datei aus ZackHaus Pro. Dort im Angebot oder Fahrplan auf „An ZackBüro“ klicken.', { err: true, ms: 7000 }); return; }
+  const c0 = u.customer || {}, items = u.doc.items.filter(i => i && (i.text || num(i.price)));
+  if (!items.length) { toast('Die Übergabe enthält keine Positionen.', { err: true }); return; }
+  const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  let c = (c0.last || c0.company) ? data.customers.find(x => (c0.email && same(x.email, c0.email)) || (same(x.last, c0.last) && same(x.first, c0.first) && same(x.company, c0.company) && same(x.zip, c0.zip))) : null;
+  const ex = data.docs.find(d => d.extRef && d.extRef === u.doc.ref && !d.final);
+  const net = items.reduce((t, i) => t + num(i.qty) * num(i.price), 0);
+  const cn = c0.company || [c0.first, c0.last].filter(Boolean).join(' ') || 'ohne Kunde';
+  if (!await confirmBox(`Aus <b>ZackHaus Pro</b> übernehmen?<br>• Kunde: ${esc(cn)} ${c ? '(schon vorhanden)' : (c0.last || c0.company) ? '(wird neu angelegt)' : ''}<br>• Angebot „${esc(u.doc.subject || '')}“: ${items.length} Positionen, netto ${fmtMoney(net)}${u.object ? `<br>• Projekt für das Objekt ${esc(u.object.name || '')}` : ''}${ex ? '<br>• Der Entwurf aus der letzten Übergabe wird ersetzt.' : ''}`, 'Übernehmen')) return;
+  if (!c && (c0.last || c0.company)) { c = touch({ id: pid(), kind: c0.company ? 'firma' : 'privat', company: c0.company || '', first: c0.first || '', last: c0.last || '', street: c0.street || '', zip: c0.zip || '', city: c0.city || '', phone: c0.phone || '', email: c0.email || '', custNo: 'K' + String(data.customers.length + 1001), created: today(), note: 'Aus ZackHaus Pro übernommen' }); data.customers.push(c); }
+  let pr = null;
+  if (u.object) {
+    const ref = 'ZackHaus ' + (u.doc.objRef || u.object.ref || u.object.name);
+    pr = data.projects.find(p => p.extRef === ref);
+    if (!pr) { pr = touch({ id: pid(), no: nextNo('PR', today()), name: 'Sanierung ' + [u.object.name, u.object.street].filter(Boolean).join(', '), customer: c ? c.id : '', status: 'Läuft', start: today(), desc: `Objekt aus ZackHaus Pro${u.object.bj ? ' · Baujahr ' + u.object.bj : ''}${u.object.wf ? ' · ' + u.object.wf + ' m²' : ''}${u.object.city ? ' · ' + [u.object.zip, u.object.city].filter(Boolean).join(' ') : ''}`, extRef: ref }); data.projects.push(pr); }
+  }
+  const small = !!data.settings.smallBiz;
+  const d = { id: ex ? ex.id : pid(), type: 'angebot', date: today(), customer: c ? c.id : '', project: pr ? pr.id : '', gross: false,
+    items: items.map(i => ({ text: String(i.text || ''), qty: num(i.qty) || 1, unit: i.unit || 'Stk.', price: r2(num(i.price)), vat: small ? 0 : Number(i.vat ?? 19), disc: 0 })),
+    payments: [], valid: u.doc.valid || addDays(today(), Number(data.settings.quoteDays) || 30), subject: u.doc.subject || '', text: [u.doc.outro, u.doc.foerd, u.doc.bed].filter(Boolean).join('\n\n'), extRef: u.doc.ref || '' };
+  upsert('docs', d); save(); render();
+  toast('Übernommen – das Angebot liegt als Entwurf unter „Angebote & Rechnungen“. Prüfen, festschreiben, weiter wie gewohnt.', { ms: 7000 });
+  setTimeout(() => ACTS.openDoc(d.id), 150);
+};
 ACTS.importCustomers = async () => {
   const f = await pickFile('.csv,text/csv'); if (!f) return; const rows = parseCSV(await f.text()); if (rows.length < 2) return toast('Keine Zeilen gefunden.', { err: true });
   const hdr = rows[0].map(h => h.trim().toLowerCase()), col = re => hdr.findIndex(h => re.test(h));
@@ -1959,7 +1989,7 @@ function dataTab() {
   <div class="card pad"><div class="sec-t"><h3>${svg('sync')} Abgleich: PC, Handy und Team</h3></div><p class="muted" style="margin-top:0">Ohne Cloud: Auf einem Gerät eine Abgleich-Datei erstellen, auf dem anderen einlesen. Geänderte Einträge werden zusammengeführt – der neuere gewinnt.</p>
     <div class="fg" style="margin-bottom:10px"><div class="f"><label for="dvN">Name dieses Geräts</label><input id="dvN" value="${esc(d.name)}" placeholder="z. B. Laptop Jan"></div><div class="f"><label for="dvC">Kürzel (1 Buchstabe)</label><input id="dvC" maxlength="2" value="${esc(d.code)}" placeholder="z. B. J"></div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="saveDevice">Gerät speichern</button><button class="btn btn-p" data-act="syncOut">${svg('download')} Abgleich-Datei erstellen</button><button class="btn" data-act="syncIn">${svg('upload')} Abgleich-Datei einlesen</button></div></div>
-  <div class="card pad"><div class="sec-t"><h3>${svg('file')} Daten ein- und ausgeben</h3></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="importCustomers">${svg('upload')} Kunden einlesen (Excel / CSV)</button><button class="btn" data-act="exportCustomers">Kunden (Excel)</button><button class="btn" data-act="exportArticles">Artikel (Excel)</button><button class="btn" data-act="exportSales:jahr">Rechnungen ${new Date().getFullYear()} (Excel)</button><button class="btn" data-act="exportCash:">Kassenbuch (Excel)</button><button class="btn btn-p" data-act="exportTaxMenu">${svg('download')} Daten fürs Steuerbüro (DATEV & Excel)</button></div></div>
+  <div class="card pad"><div class="sec-t"><h3>${svg('file')} Daten ein- und ausgeben</h3></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="importCustomers">${svg('upload')} Kunden einlesen (Excel / CSV)</button><button class="btn" data-act="importZackHaus">${svg('upload')} Angebot aus ZackHaus Pro</button><button class="btn" data-act="exportCustomers">Kunden (Excel)</button><button class="btn" data-act="exportArticles">Artikel (Excel)</button><button class="btn" data-act="exportSales:jahr">Rechnungen ${new Date().getFullYear()} (Excel)</button><button class="btn" data-act="exportCash:">Kassenbuch (Excel)</button><button class="btn btn-p" data-act="exportTaxMenu">${svg('download')} Daten fürs Steuerbüro (DATEV & Excel)</button></div></div>
   <div class="card pad" style="border-color:var(--red)"><div class="sec-t"><h3 class="neg">${svg('alert')} Neu anfangen</h3></div><p class="muted" style="margin-top:0">Löscht alle Daten auf diesem Gerät. Vorher unbedingt sichern!</p><button class="btn btn-red" data-act="wipe">Alle Daten löschen</button></div></div>`;
 }
 function aboutTab() { return `<div class="card pad" style="max-width:700px"><div style="display:flex;gap:14px;align-items:center"><div class="crest" style="width:58px;height:58px">${APP_LOGO}</div><div><h3 style="margin:0">${APPNAME} ${VERSION}</h3><p class="muted" style="margin:2px 0 0">Alles in einer App für kleine Firmen – eine Datei, offline, ohne Abo.</p></div></div><dl class="kv" style="margin-top:16px"><dt>Daten</dt><dd>${plural(data.customers.length, 'Kunde', 'Kunden')}, ${plural(data.articles.length, 'Artikel', 'Artikel')}, ${plural(data.docs.length, 'Beleg', 'Belege')}, ${plural(data.cash.length, 'Kassenbuchung', 'Kassenbuchungen')}</dd><dt>Gespeichert</dt><dd>nur auf diesem Gerät</dd><dt>Hersteller</dt><dd>© 2026 Michael Gieser – Osteel</dd><dt>Kontakt</dt><dd>WhatsApp @zacksoftware · zackservice@t-online.de</dd></dl><p class="small muted">ZackBüro schreibt Rechnungen (auch als ZUGFeRD-E-Rechnung), gibt die Buchungen im DATEV-Format ans Steuerbüro und führt das Kassenbuch für die offene Ladenkasse. Es ist keine Registrierkasse mit TSE. Steuerliche Hinweise sind sorgfältig erstellt, ersetzen aber keine Steuerberatung.</p></div>`; }

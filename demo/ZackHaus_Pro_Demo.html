@@ -417,7 +417,7 @@ html.fam body{font-size:16px}html.big body{font-size:18px}html.fam .head h2{font
 const IS_DEMO = !!window.__ZH_DEMO__;
 const IS_PRO = !!window.__ZH_PRO__;
 const APPNAME = IS_PRO ? 'ZackHaus Pro' : 'ZackHaus';
-const VERSION = '1.1';
+const VERSION = IS_PRO ? '1.2' : '1.1';
 const DB_NAME = (IS_PRO ? 'zackhauspro' : 'zackhaus') + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = (IS_PRO ? 'zhp' : 'zh') + (IS_DEMO ? 'd' : '') + '_';
 
@@ -1627,7 +1627,7 @@ VIEWS.plan = () => {
   if (!o) return VIEWS.house();
   const p = planCache(o), years = [...new Set(p.steps.map(s => s.year))], start = o.planStart || today();
   const off = candidates(o).filter(c => !p.steps.some(s => s.k === c.k));
-  return head('Haus-Fahrplan', `${IS_PRO ? esc(objLabel(o)) + ' · ' : ''}In dieser Reihenfolge lohnt es sich – mit Kosten, Förderung und Ersparnis.`, `${objSwitch()}<button class="btn" data-go="house">${svg('house')} Haus-Daten</button>${IS_PRO ? `<button class="btn" data-act="planToQuote:${o.id}">${svg('file')} Als Angebot (LV)</button><button class="btn" data-act="handover:${o.id}">${svg('users')} Steckbrief Partner</button><button class="btn" data-act="expose:${o.id}">${svg('star')} Kunden-Exposé</button>` : ''}<button class="btn btn-p" data-act="printPlan:${o.id}">${svg('print')} Fahrplan als PDF</button>`) +
+  return head('Haus-Fahrplan', `${IS_PRO ? esc(objLabel(o)) + ' · ' : ''}In dieser Reihenfolge lohnt es sich – mit Kosten, Förderung und Ersparnis.`, `${objSwitch()}<button class="btn" data-go="house">${svg('house')} Haus-Daten</button>${IS_PRO ? `<button class="btn" data-act="planToQuote:${o.id}">${svg('file')} Als Angebot (LV)</button><button class="btn" data-act="planToZackBuero:${o.id}">${svg('upload')} An ZackBüro</button><button class="btn" data-act="handover:${o.id}">${svg('users')} Steckbrief Partner</button><button class="btn" data-act="expose:${o.id}">${svg('star')} Kunden-Exposé</button>` : ''}<button class="btn btn-p" data-act="printPlan:${o.id}">${svg('print')} Fahrplan als PDF</button>`) +
     `<div class="grid g4" style="margin-bottom:16px">${kpi('Kosten gesamt', range(p.costLo, p.costHi), 'grobe Spanne, inkl. MwSt.', 'euro')}${kpi('Förderung', '≈ ' + eurR(p.grant + p.tax), p.tax ? `davon Steuerbonus ${eurR(p.tax)}` : 'Zuschüsse KfW & BAFA', 'gift', 'g')}${kpi('Eigenanteil', '≈ ' + eurR(p.net), 'nach Förderung', 'wallet', 'blue')}${kpi('Ersparnis', eur(p.save) + '/Jahr', `${fmtNum(p.co2, 1)} t CO₂ weniger`, 'leaf', 'g')}</div>
     <div class="card pad" style="margin-bottom:16px"><div class="klrow">${klasseBadge(p.base.klasse)}<div class="grow"><div class="klscale">${['A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map(k => `<i style="background:${KL_COL[k]}" class="${k === p.base.klasse ? 'from' : ''}${k === p.final.klasse ? ' to' : ''}">${k}</i>`).join('')}</div><div class="small muted" style="margin-top:6px">Heute ${fmtNum(p.base.spec)} kWh/m² · ${eur(p.base.cost)} im Jahr → nachher ${fmtNum(p.final.spec)} kWh/m² · ${eur(p.final.cost)} im Jahr</div></div>${klasseBadge(p.final.klasse)}</div></div>
     ${p.notes.map(n => `<div class="note ${n.cls}" style="margin-bottom:10px">${n.t}</div>`).join('')}
@@ -2274,7 +2274,7 @@ function docEditor(kind, x) {
       : [{ k: 'period', label: 'Leistungszeitraum', ph: 'z. B. Oktober 2026' }, { k: 'status', label: 'Status', type: 'select', opts: [['offen', 'Offen'], ['bezahlt', 'Bezahlt']] }, { k: 'paidAt', label: 'Bezahlt am', type: 'date' }, { k: 'payDays', label: 'Zahlungsziel (Tage)', type: 'number', step: '1' }, { k: 'b35c', label: 'Hinweis: Bescheinigung für § 35c auf Wunsch', type: 'check', full: true }]),
     { k: 'intro', label: 'Text vor den Positionen', type: 'textarea', full: true }, { k: 'outro', label: 'Text nach den Positionen', type: 'textarea', full: true }];
   const m = openModal({ title: esc(title), xwide: true, body: `<form id="docF"><div class="fg">${fields.map(f => fieldHTML(f, x)).join('')}</div></form><div class="fsec" style="margin-top:14px">Positionen</div>${posEditor(x.pos || [])}`,
-    foot: `${isNew ? '' : `<button class="btn btn-red l" id="dDel">${svg('trash')} Löschen</button>`}${!isNew && kind === 'q' ? `<button class="btn" id="dInv">${svg('wallet')} Rechnung daraus</button>` : ''}${!isNew ? `<button class="btn" data-act="csvPositions:${x.id}">${svg('download')} CSV</button><button class="btn" id="dPrint">${svg('print')} Drucken / PDF</button>` : ''}<button class="btn" data-close>Abbrechen</button><button class="btn btn-p" id="dSave">Speichern</button>` });
+    foot: `${isNew ? '' : `<button class="btn btn-red l" id="dDel">${svg('trash')} Löschen</button>`}${!isNew && kind === 'q' ? `<button class="btn" id="dInv">${svg('wallet')} Rechnung daraus</button>` : ''}${!isNew && kind === 'q' ? `<button class="btn" data-act="toZackBuero:${x.id}" title="Übergabe-Datei für ZackBüro">${svg('upload')} An ZackBüro</button>` : ''}${!isNew ? `<button class="btn" data-act="csvPositions:${x.id}">${svg('download')} CSV</button><button class="btn" id="dPrint">${svg('print')} Drucken / PDF</button>` : ''}<button class="btn" data-close>Abbrechen</button><button class="btn btn-p" id="dSave">Speichern</button>` });
   posCtx = m; wireForm($('#docF', m)); posSums(m);
   m.addEventListener('input', e => { if (e.target.closest('#posB')) posSums(m); });
   $('#tplPick', m).onchange = e => { const t = byId('templates', e.target.value); if (!t) return; const cur = readPos(m); [...cur, ...t.pos.map(p => ({ ...p }))].forEach(() => {}); $('#posB', m).innerHTML = [...cur, ...t.pos].map((p, i) => posRow(p, i)).join(''); if (!$('#docF', m).elements.title.value) $('#docF', m).elements.title.value = t.name; e.target.value = ''; posSums(m); };
@@ -2717,6 +2717,28 @@ function demoPhotos() {
   };
   Object.entries(P).forEach(([k, v]) => photoCache.set(k, v));
 }
+
+/* ---------- Übergabe an ZackBüro (Bundle) ----------
+   Datei „…zackbuero.json“: Kunde, Objekt und Angebot mit allen Positionen (netto).
+   ZackBüro liest sie unter „Angebote & Rechnungen › Aus ZackHaus Pro“ ein. */
+function zbFile(o, c, doc) {
+  const ow = data.owner;
+  return { app: 'ZackHaus Pro', kind: 'zackbuero-uebergabe', schema: 1, created: new Date().toISOString(), from: { company: ow.company || '', name: ow.name || '' },
+    customer: c ? { company: c.company || '', first: c.first || '', last: c.last || '', street: c.street || '', zip: c.zip || '', city: c.city || '', phone: c.phone || '', email: c.email || '' } : null,
+    object: o ? { ref: o.id, name: objName(o), street: o.street || '', zip: o.zip || '', city: o.city || '', bj: o.bj, wf: o.wf } : null, doc };
+}
+function zbSave(f, name) { downloadFile(name, JSON.stringify(f, null, 1), 'application/json'); toast('Übergabe-Datei gespeichert. In ZackBüro: Angebote & Rechnungen › „Aus ZackHaus Pro“ – Datei wählen.', { ms: 8000 }); }
+const zbItems = pos => pos.filter(x => x.t || num(x.p)).map(x => ({ text: x.t, qty: num(x.q) || 1, unit: x.u || 'Stk.', price: Math.round(num(x.p) * 100) / 100, vat: data.owner.small ? 0 : num(x.v ?? 19) }));
+ACTS.toZackBuero = id => {
+  const q = byId('quotes', id); if (!q) return toast('Bitte das Angebot zuerst speichern.', { err: true });
+  const o = objById(q.objId), c = custById(q.custId), p = o ? planCache(o) : null;
+  zbSave(zbFile(o, c, { ref: 'ZackHaus Pro ' + q.no, objRef: o?.id || '', subject: q.title || 'Angebot', date: q.date, valid: q.valid, intro: q.intro || '', outro: q.outro || '', bed: q.bed ? BED_TEXT : '', foerd: q.foerd && p ? `Förderhinweis: Für dieses Vorhaben kommen nach heutigem Stand (${STAND.text}) Zuschüsse von KfW und/oder BAFA in Frage, geschätzt ${eurR(p.grant + p.tax)} für das Gesamtvorhaben. Die tatsächliche Höhe ergibt sich aus der Förderzusage. Der Antrag muss vor Beginn der Arbeiten gestellt werden.` : '', items: zbItems(q.pos) }), `ZackHaus_${q.no}_fuer_ZackBuero.json`);
+};
+ACTS.planToZackBuero = id => {
+  const o = objById(id), p = planCache(o), c = custById(o.custId);
+  if (!c) return toast('Bitte zuerst einen Kunden für dieses Objekt wählen (Haus-Daten).', { err: true, ms: 5000 });
+  zbSave(zbFile(o, c, { ref: 'ZackHaus Pro Fahrplan ' + o.id, objRef: o.id, subject: 'Sanierungspaket ' + objName(o), date: today(), valid: addDays(today(), num(data.owner.quoteDays) || 30), intro: '', outro: 'Richtpreise aus dem Sanierungsfahrplan – nach Aufmaß und Planung angepasst. Mit den Arbeiten wird erst nach Antragstellung begonnen.', bed: BED_TEXT, foerd: `Förderhinweis: geschätzte Förderung für das Gesamtvorhaben ${eurR(p.grant + p.tax)} (Stand ${STAND.text}). Die tatsächliche Höhe ergibt sich aus der Förderzusage.`, items: zbItems(lvPositions(o, p)) }), `ZackHaus_Paket_${objName(o).replace(/[^\wÄÖÜäöüß-]+/g, '_')}_fuer_ZackBuero.json`);
+};
 
 /* =========================================================
    Wirtschaftlichkeit: Wasserfall, Finanzierung, 20-Jahres-Vergleich
