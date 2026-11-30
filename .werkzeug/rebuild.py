@@ -207,8 +207,23 @@ def sitemap():
     t = datetime.date.today().isoformat(); urls = ['', 'profi.html', 'impressum.html', 'datenschutz.html'] + [f'apps/{s}.html' for s in ORDER]
     wr('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>https://zackware.de/{u}</loc><lastmod>{t}</lastmod></url>' for u in urls) + '</urlset>\n')
 
+# ---------- Wartung: Seite fuer Besucher zu, Zugang nur mit Code ----------
+GATE = re.compile(r'<script id="zwgate">.*?</script>', re.S)
+def wartung():
+    cfg = json.load(open(os.path.join(W, 'wartung.json'), encoding='utf-8'))
+    c = cfg['code']
+    js = ('<script id="zwgate">(function(){var k="zw_zugang",c="' + c + '",ok=location.search.indexOf("zugang="+c)>-1;'
+          'try{if(ok)localStorage.setItem(k,c);else ok=localStorage.getItem(k)===c}catch(e){}'
+          'if(!ok){document.documentElement.style.display="none";location.replace("/wartung.html")}})();</script>')
+    files = ['index.html', 'profi.html'] + [f'apps/{s}.html' for s in ORDER]
+    for f in files:
+        t = GATE.sub('', rd(f))
+        if cfg.get('an'): t = t.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + js, 1)
+        wr(f, t)
+    return cfg.get('an')
+
 if __name__ == '__main__':
     index(); profi()
     for f in ['impressum.html', 'datenschutz.html', '404.html']: frame(f, '/' if f == '404.html' else '')
     for s in ORDER: frame(f'apps/{s}.html', '../')
-    sitemap(); print('fertig:', len(ORDER), 'App-Seiten')
+    sitemap(); print('fertig:', len(ORDER), 'App-Seiten'); print('WARTUNG AN – Webseite fuer Besucher zu' if wartung() else 'Webseite offen')

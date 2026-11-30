@@ -1,0 +1,5 @@
+{
+  "an": true,
+  "code": "3wlesqaq28",
+  "hinweis": "an=true: Webseite ist fuer Besucher zu (Wartungsseite). Zugang: https://zackware.de/?zugang=<code>. an=false: Webseite wieder offen. Danach rebuild.py laufen lassen."
+}
