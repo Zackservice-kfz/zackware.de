@@ -20,6 +20,16 @@
   "price": "199 €"
  },
  {
+  "slug": "zackeu",
+  "color": "#12379A",
+  "name": "ZackEU",
+  "new": true,
+  "tagline": "EU-Regeln im Griff",
+  "shot": "zackeu-start.jpg",
+  "text": "Produktpass und Pflichtangaben (GPSR), Verpackungsmengen (PPWR, LUCID), KI-Schulung mit Unterschrift, Barrierefreiheit und Abmahnschutz – mit EU-Fit-Ampel und Prüfer-Paket.",
+  "price": "199 €"
+ },
+ {
   "slug": "zackservice",
   "color": "#B23C0A",
   "name": "ZackService",
