@@ -1201,6 +1201,7 @@ function startCard() {
 function dueRow(i) {
   return `<div class="li due ${i.st}" data-open="${esc(i.act)}" style="cursor:pointer"><div class="av ${ST_CLS[i.st] || ''}">${svg(i.icon)}</div><div class="grow"><b>${esc(i.title)}</b><div class="small muted">${esc(i.sub || '')}</div></div><div style="text-align:right">${i.cat === 'case' ? pill(i.st === 'over' ? 'überfällig' : 'läuft', i.st === 'over' ? 'red' : 'gold') : stPill(i.st, i.date)}${i.date && i.st !== 'missing' ? `<div class="small muted" style="margin-top:3px">${fmtDate(i.date)}</div>` : ''}</div></div>`;
 }
+ACTS.show = (v, id, tab) => { while (modalStack.length) closeModal(); go(v, { id, tab }); };
 ACTS.go = (v, tab) => { while (modalStack.length) closeModal(); go(v, tab ? { tab } : {}); };
 
 /* ---------- Fristen & Aufgaben ---------- */
