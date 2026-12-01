@@ -220,6 +220,16 @@
   "price": "499 €"
  },
  {
+  "slug": "zackcra",
+  "color": "#047857",
+  "name": "ZackCRA",
+  "new": true,
+  "tagline": "Cyber Resilience Act im Griff",
+  "shot": "zackcra-start.jpg",
+  "text": "CRA-Check, SBOM (CycloneDX/SPDX), Risikoanalyse, Konformitätserklärung, Schwachstellen und das 24h-Notfall-Cockpit für Meldungen – plus Maschinenverordnung.",
+  "price": "499 €"
+ },
+ {
   "slug": "zackhof",
   "color": "#2F6B2A",
   "name": "ZackHof",
