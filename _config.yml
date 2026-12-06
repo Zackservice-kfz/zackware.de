@@ -1,0 +1,4 @@
+# GitHub Pages: Ordner mit Punkt am Anfang werden sonst nicht veröffentlicht.
+# Nur .well-known freigeben – .werkzeug (mit wartung.json) bleibt privat.
+include:
+  - .well-known

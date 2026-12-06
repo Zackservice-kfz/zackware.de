@@ -212,3 +212,4 @@ h1 em,h2 em,h3 em{font-style:normal;background:var(--grad);-webkit-background-cl
  .fgrid{grid-template-columns:1fr 1fr}.ftop{flex-direction:column}.fbot{flex-direction:column;gap:8px}.cbox a{font-size:16px}
  .appage .card .ah,.prope .card .ah{padding-right:0;padding-top:16px}.h1i,.h2i{transform:none}
 }
+.hero h1.hs{font-size:clamp(36px,4.6vw,60px)}
