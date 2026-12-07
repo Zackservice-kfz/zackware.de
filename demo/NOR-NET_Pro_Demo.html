@@ -2,12 +2,12 @@
 <html lang="de" class="dark">
 <head>
     <!--
-    © 2026 NOR::NET Pro. Alle Rechte vorbehalten. Autor: Michael Gieser - Osteel. Kontakt: WhatsApp @zacksoftware, E-Mail profides@t-online.de.
+    © 2026 NOR::NET Pro. Alle Rechte vorbehalten. Autor: Michael Gieser - Osteel. Kontakt: WhatsApp @zacksoftware, E-Mail zackservice@t-online.de.
 
-    NOR::NET Pro v22.1 DEMO – Import und Restore mit bestätigter Vorsicherung, Revisionsprüfung bei parallelen Tabs,
+    NOR::NET Pro v22.2 DEMO – Import und Restore mit bestätigter Vorsicherung, Revisionsprüfung bei parallelen Tabs,
     mehrzeiliger CSV-Import und erweiterter Versionsvergleich.
 
-    NOR::NET Pro v22.1 DEMO – Nachkorrektur (Fehler- und Konsistenzprüfung mit Claude, 15.11.2026)
+    NOR::NET Pro v22.2 DEMO – Nachkorrektur (Fehler- und Konsistenzprüfung mit Claude, 15.11.2026)
     - Kopfzeile, Firmen-Vorgabe, Berichtstitel, Demo-Name und Sicherungsdatei: „Pro“ statt „Enterprise“
     - RZ-Demo: Port-Security-VLANs passten nicht zum Netz (OOB-Ports und SAN-Ports standen in „Server Produktion“);
       jetzt Management (10) für OOB, Storage (30) für SAN, sonst das VLAN des angeschlossenen Geräts
@@ -121,7 +121,7 @@
     -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NOR::NET Pro v22.1 DEMO – Netzwerkdokumentation</title>
+    <title>NOR::NET Pro v22.2 DEMO – Netzwerkdokumentation</title>
     <!-- FontAwesome wird online geladen (Icons fehlen ohne Internet). Für Offline-Betrieb ein lokales Stylesheet einbinden. -->
     <!-- Tailwind CSS 4.3 – lokal vorkompiliert und eingebettet (kein CDN, funktioniert offline).
          Neue Tailwind-Klassen im Code erfordern einen erneuten Build. -->
@@ -557,7 +557,7 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
             </div>
             <div>
                 <h1 class="font-bold text-base text-slate-900 dark:text-white leading-tight tracking-tight flex items-center gap-2">
-                    NOR::NET <span class="text-xs px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-400 font-semibold border border-indigo-200 dark:border-indigo-800/50">Pro Edition (v22.1)</span><span class="text-xs px-2 py-0.5 rounded nn-demo-pill">DEMO</span>
+                    NOR::NET <span class="text-xs px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-400 font-semibold border border-indigo-200 dark:border-indigo-800/50">Pro Edition (v22.2)</span><span class="text-xs px-2 py-0.5 rounded nn-demo-pill">DEMO</span>
                 </h1>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Rack, Port Mapping, dokumentierte Topologie, IPAM, Digital Twin & draw.io Export</p>
             </div>
@@ -816,7 +816,7 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
             </div>
 
             <div class="p-3.5 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-400 text-center flex justify-between items-center bg-slate-50/50 dark:bg-slate-900">
-                <span class="text-left leading-snug">© 2026 NOR::NET Pro. Alle Rechte vorbehalten. (Demoversion)<br>Autor: Michael Gieser - Osteel<br>Kontakt: WhatsApp @zacksoftware<br>E-Mail: profides@t-online.de</span>
+                <span class="text-left leading-snug">© 2026 NOR::NET Pro. Alle Rechte vorbehalten. (Demoversion)<br>Autor: Michael Gieser - Osteel<br>Kontakt: WhatsApp @zacksoftware<br>E-Mail: zackservice@t-online.de</span>
                 <span class="text-emerald-600 dark:text-emerald-500 font-medium flex items-center gap-1"><i class="fa-solid fa-circle text-[8px]"></i> Verified</span>
             </div>
         </aside>
@@ -4948,6 +4948,9 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
                             <b class="text-slate-800 dark:text-slate-200">Hostname; IP-Adresse; MAC-Adresse; Typ; Notiz/Hersteller</b><br>
                             <span class="opacity-75 mt-1 block">Beispiel: PC-Empfang; 192.168.1.50; 00:1A:2B:3C:4D:5E; Client; HP ProDesk</span>
                         </div>
+                        <div class="p-3 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 rounded-xl text-teal-900 dark:text-teal-200">
+                            <b>Neu: ZackScan-Datei (.json)</b> – mit Switch-Ports, Kabeln und VLANs. In ZackScan unter „Übergabe“ → „ZackScan-Datei“ speichern und hier auswählen. Der Projektname wird aus dem Kunden übernommen, wenn das Feld leer bleibt.
+                        </div>
 
                         <div>
                             <label class="block font-bold text-slate-600 dark:text-slate-400 mb-1">Mandant / Projektname</label>
@@ -4956,7 +4959,7 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
 
                         <div>
                             <label class="block font-bold text-slate-600 dark:text-slate-400 mb-1">CSV-Datei auswählen</label>
-                            <input type="file" id="csvFileInput" accept=".csv,.txt" class="text-xs file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 dark:file:bg-emerald-950 dark:file:text-emerald-300 hover:file:bg-emerald-100 cursor-pointer">
+                            <input type="file" id="csvFileInput" accept=".csv,.txt,.json" class="text-xs file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 dark:file:bg-emerald-950 dark:file:text-emerald-300 hover:file:bg-emerald-100 cursor-pointer">
                         </div>
 
                         <button onclick="app.executeCsvImport()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition shadow-md flex items-center justify-center gap-2">
@@ -4971,14 +4974,22 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
                 const fileInput = document.getElementById('csvFileInput');
                 if (this.state.currentUserRole === 'Auditor') return alert('Keine Berechtigung.');
                 
-                if (!nameInput) return alert('Bitte einen Projektnamen für den Kunden angeben.');
-                if (!fileInput.files || fileInput.files.length === 0) return alert('Bitte eine CSV-Datei auswählen.');
+                if (!fileInput.files || fileInput.files.length === 0) return alert('Bitte eine CSV- oder ZackScan-Datei auswählen.');
 
                 const file = fileInput.files[0];
                 const reader = new FileReader();
                 
                 reader.onload = (e) => {
                     const content = e.target.result;
+                    const head = String(content || '').replace(/^\uFEFF/, '').trimStart();
+                    if (/\.json$/i.test(file.name) || head.startsWith('{')) {
+                        let data;
+                        try { data = JSON.parse(head); } catch (err) { return alert('Die Datei ist keine gültige ZackScan-Datei (JSON nicht lesbar).'); }
+                        const name = nameInput || String((data && data.customer && data.customer.name) || '').trim();
+                        if (!name) return alert('Bitte einen Projektnamen für den Kunden angeben.');
+                        return this.processZackScanToNewProject(data, name.slice(0, 120));
+                    }
+                    if (!nameInput) return alert('Bitte einen Projektnamen für den Kunden angeben.');
                     // Excel-CSV ist oft Windows-1252: Ersatzzeichen (U+FFFD) deuten auf falsche Kodierung hin.
                     // Kein Merker am File-Objekt: beim erneuten Klick mit derselben Datei wird wieder korrekt umkodiert.
                     if (String(content).includes('\uFFFD')) {
@@ -5128,6 +5139,134 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
                 }
                 msg += '\n\nHinweis: Die Verbindungen auf dem Bauplan sind eine Annahme und nicht geprüft.';
                 alert(msg);
+            }
+
+            // --- ZACKSCAN-IMPORT (v22.2): Datei "zackscan-nornet" aus ZackScan ---
+            // Legt ein neues Projekt an: Router/Switches/Server im Schrank (Switches mit echter Portzahl),
+            // Kabel aus LLDP/CDP und Switch-Tabellen, Endgeräte auf dem Bauplan mit Dose am richtigen Switch-Port,
+            // VLANs als Liste und als Port-VLAN (ohne Port-Security).
+            processZackScanToNewProject(d, projectName) {
+                if (this.state.currentUserRole === 'Auditor') return alert('Keine Berechtigung.');
+                if (!d || d.format !== 'zackscan-nornet' || !Array.isArray(d.devices)) return alert('Das ist keine ZackScan-Datei für NOR::NET.');
+                const S = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n || 120);
+                const ts = Date.now(), fpId = 'fp-' + ts, pad = (n, l) => String(n).padStart(l, '0');
+                const scanDate = S(d.scan && d.scan.at, 10);
+                const makeRack = n => ({ id: `rack-${ts}-${n}`, code: 'R' + pad(n, 2), name: n === 1 ? 'Netzwerkschrank (aus ZackScan)' : `Netzwerkschrank ${n} (aus ZackScan)`, units: 42, devices: [] });
+                const proj = {
+                    id: 'proj-' + ts, name: projectName, activeTab: 'floorplans', activeView: 'floorplan', activeRackSide: 'front',
+                    activeRackId: `rack-${ts}-1`, activeFloorplanId: fpId, activeDeviceId: null, racks: [makeRack(1)],
+                    floorplans: [{ id: fpId, name: 'Aus ZackScan' + (scanDate ? ' – Scan vom ' + scanDate.split('-').reverse().join('.') : ''), undoStack: [], trassen: [], nodes: [] }],
+                    templates: [...this.defaultTemplates], connections: [], staticRoutes: [], portSecurity: {}, simulatedOutages: [],
+                    permLinks: [], hubLinks: {}, customVlans: []
+                };
+                const specs = { Router: { ports: 8, color: 'bg-amber-600', height: 1 }, Switch: { ports: 24, color: 'bg-emerald-600', height: 1 }, Server: { ports: 4, color: 'bg-slate-700', height: 2 } };
+                const notesOf = x => [x.vendor, x.model && x.model !== x.name ? x.model : '', x.serial ? 'Seriennr. ' + x.serial : '', x.fw ? 'Firmware ' + x.fw : '', x.room ? 'Ort: ' + x.room : '', x.notes].map(v => S(v, 200)).filter(Boolean).join(' · ');
+                const byKey = {};
+                let rack = proj.racks[0], cur = rack.units, devNo = 0;
+                d.devices.forEach(x => {
+                    if (!x || typeof x !== 'object') return;
+                    const model = ['Router', 'Switch', 'Server'].includes(x.nornet) ? x.nornet : null;
+                    if (!model) return;
+                    const spec = specs[model];
+                    const ports = model === 'Switch' && Number.isInteger(x.ports) && x.ports > 0 ? Math.min(512, x.ports) : spec.ports;
+                    if (cur < spec.height) { rack = makeRack(proj.racks.length + 1); proj.racks.push(rack); cur = rack.units; }
+                    const id = `dev-${ts}-${++devNo}`;
+                    rack.devices.push({ id, name: S(x.name || x.ip) || 'Gerät', model, startU: cur, height: spec.height, color: spec.color, ports, ip: S(x.ip, 45), mac: this.normalizeMac(x.mac || ''), notes: notesOf(x) });
+                    cur -= spec.height;
+                    byKey[x.key] = { id, ports, used: new Set(), name: S(x.name || x.ip), model };
+                });
+                // Portnummern der Switches (1, 2, 3 … in der Reihenfolge aus ZackScan)
+                const portNo = {}, portInfo = {};
+                (Array.isArray(d.switchPorts) ? d.switchPorts : []).forEach(sp => {
+                    const m = {}, inf = {};
+                    (Array.isArray(sp.ports) ? sp.ports : []).forEach(p => { if (p && Number.isInteger(p.n) && p.n >= 1) { m[p.name] = p.n; inf[p.n] = p; } });
+                    portNo[sp.sw] = m; portInfo[sp.sw] = { ports: inf, names: sp.vlanNames || {} };
+                });
+                const take = (k, name) => {
+                    const e = byKey[k]; if (!e) return null;
+                    let n = name && portNo[k] ? portNo[k][name] : null;
+                    if (n && (n > e.ports || e.used.has(n))) return null;
+                    if (!n) { for (let p = 1; p <= e.ports; p++) if (!e.used.has(p)) { n = p; break; } }
+                    if (!n) return null;
+                    e.used.add(n); return n;
+                };
+                let cno = 0;
+                const conn = (a, pa, b, pb, label) => { cno++; proj.connections.push({ id: `conn-${ts}-${cno}`, fromDev: a, fromPort: pa, toDev: b, toPort: pb, label: S(label), type: '', status: 'active', cableId: 'CBL-' + pad(cno, 3) }); };
+                const links = Array.isArray(d.links) ? d.links : [], attach = Array.isArray(d.attach) ? d.attach : [];
+                const linked = new Set();
+                // 1. Kabel zwischen Schrank-Geräten (LLDP/CDP bzw. Switch-Tabellen)
+                links.forEach(l => {
+                    if (!l || !byKey[l.a] || !byKey[l.b] || l.a === l.b || linked.has(l.a + '|' + l.b)) return;
+                    const pa = take(l.a, l.aPort), pb = take(l.b, l.bPort);
+                    if (!pa || !pb) return;
+                    conn(byKey[l.a].id, pa, byKey[l.b].id, pb, [S(l.aPort, 30), S(l.bPort, 30)].filter(Boolean).join(' ↔ ') + (l.via ? ` (${S(l.via, 10)})` : ''));
+                    linked.add(l.a + '|' + l.b); linked.add(l.b + '|' + l.a);
+                });
+                // Sicher zugeordnet: aus der Switch-Tabelle (sure) oder per LLDP/CDP gemeldet
+                const lldp = new Set(links.filter(l => l && l.via && l.via !== 'MAC').flatMap(l => [l.a + '|' + l.b, l.b + '|' + l.a]));
+                const attOf = {};
+                attach.forEach(a => { if (a && byKey[a.sw] && byKey[a.sw].model === 'Switch') attOf[a.dev] = { ...a, sure: !!a.sure || lldp.has(a.sw + '|' + a.dev) }; });
+                // 2. Server am Switch-Port
+                attach.forEach(a => {
+                    const at = a && attOf[a.dev]; if (!at || !at.sure || !byKey[a.dev] || linked.has(a.sw + '|' + a.dev)) return;
+                    const ps = take(a.sw, a.port), pd = take(a.dev, '');
+                    if (!ps || !pd) return;
+                    conn(byKey[a.sw].id, ps, byKey[a.dev].id, pd, S(a.port, 30));
+                    linked.add(a.sw + '|' + a.dev); linked.add(a.dev + '|' + a.sw);
+                });
+                // 3. Bauplan: je Switch ein Verteiler, darunter die Endgeräte
+                const fp = proj.floorplans[0], typeOf = { AP: 'AP', Printer: 'Printer', Camera: 'Camera' };
+                const groups = [], hubOf = {};
+                let nno = 0, lno = 0;
+                Object.keys(byKey).filter(k => byKey[k].model === 'Switch').forEach(k => {
+                    const hubId = `node-${ts}-hub-${++nno}`;
+                    groups.push({ hubId, name: byKey[k].name, devs: [] }); hubOf[k] = groups[groups.length - 1];
+                    proj.hubLinks[hubId] = byKey[k].id;
+                });
+                const rest = { hubId: `node-${ts}-hub-${++nno}`, name: 'Netz – ohne Switch-Zuordnung', devs: [] };
+                d.devices.forEach(x => {
+                    if (!x || typeof x !== 'object' || byKey[x.key]) return;
+                    const at = attOf[x.key];
+                    (at && hubOf[at.sw] ? hubOf[at.sw] : rest).devs.push({ x, at });
+                });
+                if (rest.devs.length) groups.push(rest);
+                const vlanTxt = (sw, n) => { const p = portInfo[sw] && portInfo[sw].ports[n]; return p && p.pvid && String(p.pvid) !== '1' ? ` · VLAN ${S(p.pvid, 6)}` : ''; };
+                let Y = 40;
+                groups.forEach(g => {
+                    fp.nodes.push({ id: g.hubId, type: 'Hub', name: S(g.name), x: 80, y: Y, ip: '' });
+                    g.devs.forEach((e, i) => {
+                        const id = `node-${ts}-${++nno}`, x = e.x;
+                        fp.nodes.push({ id, type: typeOf[x.nornet] || 'Client', name: S(x.name || x.ip) || 'Gerät', x: 80 + (i % 6) * 170, y: Y + 120 + Math.floor(i / 6) * 100, ip: S(x.ip, 45), ...(x.mac ? { mac: this.normalizeMac(x.mac) } : {}) });
+                        fp.trassen.push({ source: g.hubId, target: id });
+                        if (e.at && e.at.sure && byKey[e.at.sw]) {
+                            const n = take(e.at.sw, e.at.port);
+                            if (n) proj.permLinks.push({ id: `pl-${ts}-${++lno}`, linkId: 'VK-' + pad(lno, 3), devId: byKey[e.at.sw].id, port: n, nodeId: id, label: `Port ${S(e.at.port, 30)}${vlanTxt(e.at.sw, n)}`, type: '', length: '', color: '', status: 'active' });
+                        }
+                    });
+                    Y += 120 + Math.ceil(Math.max(g.devs.length, 1) / 6) * 100 + 60;
+                });
+                // 4. VLANs: Liste aus den Switches, Port-VLAN (nur wenn nicht 1) ohne Port-Security
+                const colors = ['bg-blue-600', 'bg-emerald-600', 'bg-amber-600', 'bg-purple-600', 'bg-cyan-600', 'bg-rose-600', 'bg-indigo-600'];
+                const vl = {};
+                Object.keys(portInfo).forEach(sw => {
+                    const pi = portInfo[sw];
+                    Object.keys(pi.names).forEach(t => { const n = parseInt(t, 10); if (n >= 1 && n <= 4094 && !vl[n]) vl[n] = S(pi.names[t], 60); });
+                    Object.values(pi.ports).forEach(p => [p.pvid, ...(p.untagged || []), ...(p.tagged || [])].forEach(t => { const n = parseInt(t, 10); if (n >= 1 && n <= 4094 && vl[n] === undefined) vl[n] = ''; }));
+                    if (!byKey[sw]) return;
+                    Object.values(pi.ports).forEach(p => { const v = parseInt(p.pvid, 10); if (v > 1 && v <= 4094 && p.n <= byKey[sw].ports) proj.portSecurity[`${byKey[sw].id}-${p.n}`] = { mode: 'disabled', allowedMac: '', vlan: v }; });
+                });
+                proj.customVlans = Object.keys(vl).map(Number).sort((a, b) => a - b).map((t, i) => ({ id: 'vlan-' + t, tag: t, name: vl[t] || (t === 1 ? 'Standard' : 'VLAN ' + t), subnet: '', color: colors[i % colors.length] }));
+                if (!fp.nodes.length && !proj.racks[0].devices.length) return alert('In der ZackScan-Datei wurden keine Geräte gefunden.');
+
+                this.closeInspector();
+                this.state.projects.push(proj);
+                this.state.activeProjectId = proj.id;
+                const nDev = proj.racks.reduce((n, r) => n + r.devices.length, 0), nNode = fp.nodes.length - groups.length;
+                this.logAudit(`ZackScan-Datei importiert: ${nDev} Schrank-Geräte, ${nNode} Endgeräte, ${proj.connections.length} Kabel`, 'ZackScan Import');
+                this.saveLocalStorage();
+                this.closeModal();
+                this.init();
+                alert(`✅ ZackScan-Import erfolgreich!\n\nProjekt "${projectName}":\n• ${nDev} Geräte im Schrank (Router, Switches, Server)\n• ${nNode} Endgeräte auf dem Bauplan\n• ${proj.connections.length} Kabel und ${proj.permLinks.length} Dosen-Verbindungen an Switch-Ports\n• ${proj.customVlans.length} VLAN(s)\n\nHinweis: Schrank-Höhen, Kabeltypen und Längen sind Annahmen – bitte vor Ort prüfen.`);
             }
 
             // draw.io Export Methode

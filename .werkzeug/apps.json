@@ -210,6 +210,16 @@
   "price": "499 €"
  },
  {
+  "slug": "zackscan",
+  "color": "#0F766E",
+  "name": "ZackScan",
+  "new": true,
+  "tagline": "Netzwerk-Scanner für IT-Profis",
+  "shot": "zackscan-start.jpg",
+  "text": "Jedes Netz durchschaut – in wenigen Minuten. Geräte mit Hersteller und Firmware, Switch-Ports, Sicherheits-Ampel und Kunden-Bericht. Übergabe an NOR::NET Pro und ZackBüro.",
+  "price": "299 €"
+ },
+ {
   "slug": "zackprojekt-pro",
   "color": "#0F2A4A",
   "name": "ZackProjekt Pro",
