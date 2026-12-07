@@ -278,5 +278,15 @@
   "shot": "zackhaus-pro-start.jpg",
   "text": "Am Küchentisch in 15 Minuten zum Gesamtkonzept: Aufmaß mit Fotos, Konfigurator mit Wärmepumpe, PV, Speicher und Wallbox, Förderstrategie (KfW 458, 261, BAFA), Wirtschaftlichkeit und Kunden-Exposé mit deinem Logo.",
   "price": "499 €"
+ },
+ {
+  "slug": "zackwerkstatt-it",
+  "color": "#C2410C",
+  "name": "ZackWerkstatt IT",
+  "new": true,
+  "tagline": "Die App für PC-, Handy- und IT-Werkstätten",
+  "shot": "zackwerkstatt-it-start.jpg",
+  "text": "Annahme mit Fotos und Unterschrift, Werkstatt-Tafel, Kostenvoranschlag mit EU-Reparaturformular, Rechnung bei Abholung, Teile-Lager – plus Gebraucht-Ankauf und -Verkauf mit § 25a.",
+  "price": "199 €"
  }
 ]
