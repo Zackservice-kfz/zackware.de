@@ -748,7 +748,7 @@ function vSetup(){
  <div class="card"><h2>Datensicherung</h2><div class="mut" style="margin-bottom:10px">Alle Daten liegen nur auf diesem Gerät. Mach regelmäßig eine Sicherung – zum Beispiel auf einen USB-Stick. Fotos sind in der Sicherung enthalten.</div>
  <div class="row"><button class="b-acc" onclick="dl(new Blob([JSON.stringify(S)],{type:'application/json'}),'ZackProjekt-Sicherung-'+heute()+'.json');S.set.lastBackup=heute();save()">Sicherung speichern</button><button onclick="document.getElementById('imp').click()">Sicherung laden</button><input type="file" id="imp" accept=".json" style="display:none" onchange="laden(this)"><button onclick="demo()">Beispielprojekt laden</button></div>
  <div class="mut" style="margin-top:8px">Letzte Sicherung: ${s.lastBackup?fmt(s.lastBackup):'noch nie'}</div></div>
- <div class="mut">ZackProjekt Pro · Version 1.0 · © 2026 Michael Gieser – Osteel · zackware.de · WhatsApp @zacksoftware</div>`;
+ <div class="mut">ZackProjekt Pro · Version 1.1 · © 2026 Michael Gieser – Osteel · zackware.de · WhatsApp @zacksoftware</div>`;
 }
 function laden(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.pro)throw 0;if(confirm('Sicherung laden? Die aktuellen Daten werden ersetzt.')){S=norm(d);doSave();go('start');toast('Sicherung geladen')}}catch(e){alert('Diese Datei ist keine ZackProjekt-Sicherung.')}};r.readAsText(f)}
 

@@ -417,7 +417,7 @@ html.fam body{font-size:16px}html.big body{font-size:18px}html.fam .head h2{font
 const IS_DEMO = !!window.__ZH_DEMO__;
 const IS_PRO = !!window.__ZH_PRO__;
 const APPNAME = IS_PRO ? 'ZackHaus Pro' : 'ZackHaus';
-const VERSION = IS_PRO ? '1.2' : '1.1';
+const VERSION = IS_PRO ? '1.3' : '1.1';
 const DB_NAME = (IS_PRO ? 'zackhauspro' : 'zackhaus') + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = (IS_PRO ? 'zhp' : 'zh') + (IS_DEMO ? 'd' : '') + '_';
 
@@ -2720,14 +2720,14 @@ function demoPhotos() {
 
 /* ---------- Übergabe an ZackBüro (Bundle) ----------
    Datei „…zackbuero.json“: Kunde, Objekt und Angebot mit allen Positionen (netto).
-   ZackBüro liest sie unter „Angebote & Rechnungen › Aus ZackHaus Pro“ ein. */
+   ZackBüro liest sie unter „Angebote & Rechnungen › Übergabe einlesen“ ein. */
 function zbFile(o, c, doc) {
   const ow = data.owner;
   return { app: 'ZackHaus Pro', kind: 'zackbuero-uebergabe', schema: 1, created: new Date().toISOString(), from: { company: ow.company || '', name: ow.name || '' },
     customer: c ? { company: c.company || '', first: c.first || '', last: c.last || '', street: c.street || '', zip: c.zip || '', city: c.city || '', phone: c.phone || '', email: c.email || '' } : null,
     object: o ? { ref: o.id, name: objName(o), street: o.street || '', zip: o.zip || '', city: o.city || '', bj: o.bj, wf: o.wf } : null, doc };
 }
-function zbSave(f, name) { downloadFile(name, JSON.stringify(f, null, 1), 'application/json'); toast('Übergabe-Datei gespeichert. In ZackBüro: Angebote & Rechnungen › „Aus ZackHaus Pro“ – Datei wählen.', { ms: 8000 }); }
+function zbSave(f, name) { downloadFile(name, JSON.stringify(f, null, 1), 'application/json'); toast('Übergabe-Datei gespeichert. In ZackBüro: Angebote & Rechnungen › „Übergabe einlesen“ – Datei wählen.', { ms: 8000 }); }
 const zbItems = pos => pos.filter(x => x.t || num(x.p)).map(x => ({ text: x.t, qty: num(x.q) || 1, unit: x.u || 'Stk.', price: Math.round(num(x.p) * 100) / 100, vat: data.owner.small ? 0 : num(x.v ?? 19) }));
 ACTS.toZackBuero = id => {
   const q = byId('quotes', id); if (!q) return toast('Bitte das Angebot zuerst speichern.', { err: true });
