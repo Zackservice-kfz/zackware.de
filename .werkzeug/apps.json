@@ -190,6 +190,16 @@
   "price": "149 €"
  },
  {
+  "slug": "zackhafen",
+  "color": "#0B5C86",
+  "name": "ZackHafen",
+  "new": true,
+  "tagline": "Die App für Boots- und Yachtclubs",
+  "shot": "zackhafen-start.jpg",
+  "text": "Euer Hafen im Griff – vom Steg bis zur Vereinskasse. Hafenplan, Gastlieger mit Quittung und Meldeschein, Krantage mit Gezeiten, Winterlager, Beiträge per Lastschrift, Arbeitsstunden und Prüf-Fristen.",
+  "price": "249 €"
+ },
+ {
   "slug": "zackimker",
   "color": "#B57B06",
   "name": "ZackImker",

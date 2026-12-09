@@ -21,7 +21,7 @@ WORLDS = [
   ('natur', 'Tiere & Natur', 'Für draußen – auch ohne Netz', 'Hof, Pferde, Revier und Bienen: alles dokumentiert, direkt am Stall, auf dem Feld, im Wald oder am Bienenstand.', '#4F7A1F', '#9CCB3B', 'leaf',
    ['zackhof', 'hufschmied-pro', 'reitstall-pro', 'zackjagd', 'zackimker']),
   ('vereine', 'Vereine & Ehrenamt', 'Für Vorstand, Kasse und Mannschaft', 'Mitglieder, Beiträge, Kasse und Versammlung – plus alles, was euren Sport oder eure Wehr ausmacht.', '#C2185B', '#FF5C8A', 'people',
-   ['zackverein', 'zackdart', 'zackbossel', 'zackangel', 'zackwehr']),
+   ['zackverein', 'zackdart', 'zackbossel', 'zackangel', 'zackhafen', 'zackwehr']),
   ('profi', 'Für IT-Profis', 'Für IT-Abteilungen und Systemhäuser', 'Netzwerk-Scan und -Dokumentation, IT-Projekte und Cyber Resilience Act ohne Cloud – nachweisbar, offline und auf dem Stick dabei.', '#4338CA', '#22D3EE', 'chip',
    ['nornet-pro', 'zackscan', 'zackprojekt-pro', 'zackcra']),
 ]
