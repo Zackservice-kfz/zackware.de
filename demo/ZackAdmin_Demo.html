@@ -602,7 +602,7 @@ const IS_DEMO = !!window.__ZAD_DEMO__;
 const APPNAME = 'ZackAdmin';
 const VERSION = '1.0';
 const DB_NAME = 'zackadmin' + (IS_DEMO ? '-demo' : '');
-const LS_PREFIX = 'zad' + (IS_DEMO ? 'd' : '') + '_';
+const LS_PREFIX = 'zadm' + (IS_DEMO ? 'd' : '') + '_';
 
 /* ---------- Kleine Helfer ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3082,7 +3082,7 @@ const STEP_DEFS = {
   replace: { l: 'Suchen & Ersetzen', d: 'auch mit Regex', p: [['col', 'Spalte', 'colAll'], ['find', 'Suchen', 'text', ''], ['repl', 'Ersetzen durch', 'text', ''], ['rx', 'Regex', 'check']] },
   filter: { l: 'Zeilen filtern', d: 'Nur Zeilen behalten, die passen', p: [['col', 'Spalte', 'col'], ['op', 'Bedingung', 'sel', 'has', [['has', 'enthält'], ['not', 'enthält nicht'], ['eq', 'ist gleich'], ['empty', 'ist leer'], ['filled', 'ist nicht leer']]], ['val', 'Wert', 'text', '']] },
   sort: { l: 'Sortieren', d: '', p: [['col', 'Spalte', 'col'], ['dir', 'Richtung', 'sel', 'asc', [['asc', 'A → Z / 1 → 9'], ['desc', 'Z → A / 9 → 1']]]] },
-  phone: { l: 'Telefon vereinheitlichen', d: '0491 / 12 34-5 → +494911234 5', p: [['col', 'Spalte', 'col'], ['cc', 'Ländervorwahl', 'text', '49']] },
+  phone: { l: 'Telefon vereinheitlichen', d: '030 / 23 12 5-100 → +493023125100', p: [['col', 'Spalte', 'col'], ['cc', 'Ländervorwahl', 'text', '49']] },
   email: { l: 'E-Mail säubern', d: 'klein schreiben, prüfen', p: [['col', 'Spalte', 'col'], ['dropBad', 'Ungültige Zeilen entfernen', 'check']] },
   iban: { l: 'IBAN formatieren', d: 'DE12 3456 … und prüfen', p: [['col', 'Spalte', 'col'], ['spaced', 'Mit Leerzeichen (4er-Gruppen)', 'check', true]] },
   fill: { l: 'Leere Zellen von oben füllen', d: 'z. B. Kundennummer in Folgezeilen', p: [['col', 'Spalte', 'col']] },
@@ -3224,15 +3224,15 @@ ACTS.cleanSave = () => {
   downloadFile(base + '.csv', blob); toast(`${fmtNum(res.rows.length)} Zeilen gespeichert.`);
 };
 const SAMPLE_CSV = `Kundennr;Firma;Ansprechpartner;Straße;Hausnr;PLZ;Ort;Telefon;E-Mail;Kunde seit;Umsatz 2025
-10001;Bäckerei Janßen;Gerd Janßen;Hauptstraße;12;26529;Upgant-Schott;04934 / 12 34-5;Info@Baeckerei-Janssen.example ;01.03.2012;12.480,50
-10002;MÃ¼ller Haustechnik GmbH;Anke MÃ¼ller;Am Deich;3a;26506;Norden;+49 4931 998877;a.mueller@mueller-haustechnik.example;2015-06-01;8.230,00
-10003;Fahrschule Groß;Uwe  Groß;Kirchweg;7;1067;Dresden;0351-4455667;UWE@FAHRSCHULE-GROSS.EXAMPLE;05/14/2019;3120.75
-10004;Café Möwe;Silke Ahrens;Strandpromenade;1;26548;Norderney;04932 8899;cafe-moewe@example;12.11.2020;5.900,00
-10002;MÃ¼ller Haustechnik GmbH;Anke MÃ¼ller;Am Deich;3a;26506;Norden;+49 4931 998877;a.mueller@mueller-haustechnik.example;2015-06-01;8.230,00
+10001;Bäckerei Janßen;Gerd Janßen;Hauptstraße;12;26529;Upgant-Schott;030 / 23 12 5-101;Info@Baeckerei-Janssen.example ;01.03.2012;12.480,50
+10002;MÃ¼ller Haustechnik GmbH;Anke MÃ¼ller;Am Deich;3a;26506;Norden;+49 (0)30 23125102;a.mueller@mueller-haustechnik.example;2015-06-01;8.230,00
+10003;Fahrschule Groß;Uwe  Groß;Kirchweg;7;1067;Dresden;030-23125103;UWE@FAHRSCHULE-GROSS.EXAMPLE;05/14/2019;3120.75
+10004;Café Möwe;Silke Ahrens;Strandpromenade;1;26548;Norderney;030 23125104;cafe-moewe@example;12.11.2020;5.900,00
+10002;MÃ¼ller Haustechnik GmbH;Anke MÃ¼ller;Am Deich;3a;26506;Norden;+49 (0)30 23125102;a.mueller@mueller-haustechnik.example;2015-06-01;8.230,00
 ;;;;;;;;;;
-10005;Tischlerei Eilers;Jan Eilers;Gewerbering;22;26529;Marienhafe;(0 49 34) 77 66 55;eilers@tischlerei-eilers.example;03.09.2018;21.004,10
-10006;ZAHNARZTPRAXIS DR. BEHRENDS;Dr. Insa Behrends;Lange Straße;40;26603;Aurich;04941-123123;praxis@behrends.example;2021-01-15;1.250,00
-10007;Gärtnerei GrÃ¼nland – Inh. Ommen;Hilke Ommen;Feldweg;2;26524;Hage;04931/5544;gruen@gaertnerei-ommen.example;7.4.2016;9.876,54`;
+10005;Tischlerei Eilers;Jan Eilers;Gewerbering;22;26529;Marienhafe;(0 30) 23 12 51 05;eilers@tischlerei-eilers.example;03.09.2018;21.004,10
+10006;ZAHNARZTPRAXIS DR. BEHRENDS;Dr. Insa Behrends;Lange Straße;40;26603;Aurich;030-23125106;praxis@behrends.example;2021-01-15;1.250,00
+10007;Gärtnerei GrÃ¼nland – Inh. Ommen;Hilke Ommen;Feldweg;2;26524;Hage;030/23125107;gruen@gaertnerei-ommen.example;7.4.2016;9.876,54`;
 
 /* =========================================================
    Umwandler & Prüfer: Text-Kodierungen, Zeitstempel, JSON/XML, Regex, JWT, Kleinkram

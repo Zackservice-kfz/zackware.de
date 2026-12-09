@@ -308,5 +308,15 @@
   "shot": "zackwerkstatt-it-start.jpg",
   "text": "Annahme mit Fotos und Unterschrift, Werkstatt-Tafel, Kostenvoranschlag mit EU-Reparaturformular, Rechnung bei Abholung, Teile-Lager – plus Gebraucht-Ankauf und -Verkauf mit § 25a.",
   "price": "199 €"
+ },
+ {
+  "slug": "zackadmin",
+  "color": "#0E6B5C",
+  "name": "ZackAdmin",
+  "new": true,
+  "tagline": "Der Werkzeugkoffer für IT-Profis",
+  "shot": "zackadmin-start.jpg",
+  "text": "Logs lesen, Fehlercodes nachschlagen, Subnetze rechnen, Daten putzen, Befehle zusammenklicken – und am Ende der Einsatz-Bericht mit Unterschrift. Offline, auch auf dem Notfall-Stick.",
+  "price": "299 €"
  }
 ]
