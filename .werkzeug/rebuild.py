@@ -52,8 +52,10 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
+CSSV = 5  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
+LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 
 # ---------- Bausteine ----------
 def header(pre, active=''):
@@ -70,12 +72,45 @@ def footer(pre):
             f'<p class="fc">Michael Gieser · Kleiner Weg 5 · 26529 Osteel<br><a href="mailto:zackservice@t-online.de">zackservice@t-online.de</a> · WhatsApp @zacksoftware</p></div></div>'
             f'<div class="fgrid">{cols}</div></div><div class="wrap fbot"><span>© 2026 Michael Gieser – Osteel</span><span><a href="{pre}impressum.html">Impressum</a> · <a href="{pre}datenschutz.html">Datenschutz</a> · <a href="{pre}sicherheit.html">Sicherheit</a></span></div></footer>')
 
-SCRIPT = '''<script>document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',()=>document.body.classList.remove('open')));
-document.querySelectorAll('[data-zoom]').forEach(i=>i.addEventListener('click',()=>{const d=document.createElement('div');d.className='lb';d.innerHTML='<img src="'+i.src+'" alt="">';d.onclick=()=>d.remove();document.body.appendChild(d);}));
-(function(){const t=document.querySelector('.top');const f=()=>t&&t.classList.toggle('sc',scrollY>10);addEventListener('scroll',f,{passive:true});f();
-if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;document.documentElement.classList.add('rv');
-const o=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');o.unobserve(x.target)}}),{rootMargin:'0px 0px -8% 0px'});
-document.querySelectorAll('.card,.feat,.wtile,.plgrp,.steps>div,.cmp,.getbox,.gal figure,.prof').forEach((el,i)=>{el.style.setProperty('--d',(i%3)*70+'ms');o.observe(el)});})();</script>'''
+_JS = r'''
+(function(){
+var d=document,h=d.documentElement,rm=matchMedia('(prefers-reduced-motion: reduce)').matches,hov=matchMedia('(hover:hover)').matches;
+var t=d.querySelector('.top');function sc(){t.classList.toggle('sc',scrollY>10)}addEventListener('scroll',sc,{passive:true});sc();
+// Regale: Pfeile nur, wenn es mehr Schachteln gibt als Platz
+d.querySelectorAll('.shelf-body').forEach(function(b){var r=b.querySelector('.row'),l=b.querySelector('.sarr.l'),g=b.querySelector('.sarr.r');
+ function up(){var m=r.scrollWidth-r.clientWidth;l.hidden=r.scrollLeft<8;g.hidden=r.scrollLeft>m-8||m<8}
+ l.onclick=function(){r.scrollBy({left:-r.clientWidth*.7,behavior:'smooth'})};g.onclick=function(){r.scrollBy({left:r.clientWidth*.7,behavior:'smooth'})};
+ r.addEventListener('scroll',up,{passive:true});addEventListener('resize',up);up();
+ r.querySelectorAll('.box').forEach(function(x,i){x.style.setProperty('--dl',(i*0.07)+'s')})});
+if(rm)return;
+// Hereinscrollen
+if('IntersectionObserver' in window){h.classList.add('js');
+ d.querySelectorAll('.card,.feat,.getbox,.gal figure,.steps>div').forEach(function(x){x.classList.add('rv')});
+ var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');o.unobserve(x.target)}})},{rootMargin:'0px 0px -10% 0px'});
+ d.querySelectorAll('.rv,.row').forEach(function(x){o.observe(x)});}
+// Große Schachtel folgt der Maus
+var m=d.querySelector('.b-main'),bx=m&&m.querySelector('.bx'),st=d.querySelector('.stage');
+if(m){m.classList.add('idle');
+ if(hov){var tx=-24,ty=4,cx=-24,cy=4,run=false,tm;
+  addEventListener('pointermove',function(ev){var r=st.getBoundingClientRect();if(r.bottom<0)return;
+   tx=-24+((ev.clientX-(r.left+r.width/2))/innerWidth)*46;ty=4-((ev.clientY-(r.top+r.height/2))/innerHeight)*14;
+   m.classList.remove('idle');clearTimeout(tm);tm=setTimeout(function(){m.classList.add('idle');bx.style.transform=''},4000);if(!run){run=true;requestAnimationFrame(step)}},{passive:true});
+  function step(){cx+=(tx-cx)*.08;cy+=(ty-cy)*.08;bx.style.transform='rotateX('+cy.toFixed(2)+'deg) rotateY('+cx.toFixed(2)+'deg)';
+   bx.querySelector('.fr').style.setProperty('--gx',((cx+24)*3)+'%');if(Math.abs(tx-cx)>.05||Math.abs(ty-cy)>.05)requestAnimationFrame(step);else run=false}}
+ // leichte Tiefe beim Scrollen
+ var ls=d.querySelectorAll('.stage .b-l,.stage .b-r');addEventListener('scroll',function(){var y=Math.min(scrollY,600);m.style.translate='0 '+(y*-.06)+'px';ls.forEach(function(x,i){x.style.marginTop=(y*(i?.1:.14))+'px'})},{passive:true});}
+// Kippen mit der Maus: Bons, Rückseite, Visitenkarte
+if(hov)d.querySelectorAll('[data-tilt]').forEach(function(el){var mx=el.dataset.tilt==='big'?10:6;
+ el.addEventListener('pointermove',function(ev){var r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;
+  el.style.setProperty('--ty',(x*mx*2)+'deg');el.style.setProperty('--tx',(-y*mx*1.4)+'deg');el.style.setProperty('--gl',(x*120)+'%')});
+ el.addEventListener('pointerleave',function(){el.style.removeProperty('--ty');el.style.removeProperty('--tx');el.style.removeProperty('--gl')})});
+})();
+'''
+
+SCRIPT = ("<script>document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',()=>document.body.classList.remove('open')));\n"
+          r'''document.querySelectorAll('[data-zoom]').forEach(i=>i.addEventListener('click',()=>{const d=document.createElement('div');d.className='lb';d.innerHTML='<img src="'+i.src+'" alt="">';d.onclick=()=>d.remove();document.body.appendChild(d);}));'''
+          + _JS + "</script>")
+
 
 def card(s, pre):
     a, w = A[s], WORLD_OF[s]
@@ -92,74 +127,128 @@ def related(s, pre):
     return f'<h2 style="margin-top:48px">Das könnte dich auch interessieren</h2><div class="grid">' + ''.join(card(x, pre) for x in pick) + '</div>'
 
 # ---------- Startseite ----------
+# ---------- Startseite "Software zum Anfassen" ----------
+def euro(n): return f'{n:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
+def pnum(s): return int(''.join(c for c in s if c.isdigit()))
+
+def box(s, cls='', lazy=True, pre='', link=True):
+    """3D-Software-Schachtel einer App (Startseite, Regal, App-Seite)."""
+    a = A[s]
+    ld = ' loading="lazy"' if lazy else ''
+    neu = '<span class="neu">Neu</span>' if a.get('new') else ''
+    if len(a['name']) > 13: cls += ' long'
+    tag = 'a' if link else 'div'
+    lnk = f' href="{pre}apps/{s}.html" aria-label="{e(a["name"])} – {e(a["tagline"])}, {e(a["price"])}"' if link else ' aria-hidden="true"'
+    return (f'<{tag} class="box {cls}"{lnk} style="--c:{a["color"]}">'
+            f'<span class="bx"><span class="f fr"><span class="cv-top">{LOGO_BOX}<i>ZackWare</i><em>Kauflizenz</em></span>'
+            f'<img class="cv-ic" src="{pre}img/{s}-icon.png" alt="" width="44" height="44"{ld}>'
+            f'<b class="cv-n">{e(a["name"])}</b><span class="cv-t">{e(a["tagline"])}</span>'
+            f'<span class="cv-shot"><img src="{pre}img/{a["shot"]}" alt=""{ld}></span>'
+            f'<span class="cv-seal">Kein<br>Abo</span>{neu}</span>'
+            f'<span class="f sd"><b>{e(a["name"])}</b><i>ZackWare</i></span><span class="f tp"></span><span class="f sl"></span><span class="f bk"></span></span>'
+            f'<span class="ptag"><b>{e(a["price"])}</b><small>einmalig</small></span></{tag}>')
+
+def shelf(w):
+    key, name, short, desc, c1, c2, ico, apps = w
+    pro = key == 'profi'
+    extra = (f'<a class="shelf-more" href="profi.html">Zum Profi-Bereich {I("arrow", "i s")}</a>' if pro else '')
+    return (f'<div class="shelf{" dark" if pro else ""}" id="welt-{key}" style="--wc:{c1};--wc2:{c2}">'
+            f'<div class="shelf-head"><span class="shelf-ic">{I(ico)}</span><div><h3>{e(name)}</h3><p>{e(desc)}</p></div>{extra}</div>'
+            f'<div class="shelf-body"><button class="sarr l" aria-label="Zurück" hidden>{I("arrow")}</button>'
+            f'<div class="row">{"".join(box(s) for s in apps)}</div>'
+            f'<button class="sarr r" aria-label="Weiter" hidden>{I("arrow")}</button>'
+            f'<div class="plank"><span class="plabel">{e(name)} · {len(apps)} {"App" if len(apps) == 1 else "Apps"}</span></div></div></div>')
+
+def plist():
+    out = ''
+    for w in WORLDS:
+        rows = ''.join(f'<a href="apps/{s}.html"><img src="img/{s}-icon.png" alt="" width="30" height="30" loading="lazy"><b>{e(A[s]["name"])}</b>'
+                       f'<i></i><em>{e(A[s]["price"])}</em></a>' for s in w[7])
+        out += f'<div class="pgrp" style="--wc:{w[4]}"><h4>{e(w[1])}</h4>{rows}</div>'
+    return out
+
+# ---------- Kassenbons (Rechenbeispiel: 3 Nutzer, 39 € pro Nutzer und Monat) ----------
+NUTZER, MONAT = 3, 39
+JAHR = NUTZER * MONAT * 12
+BUERO = pnum(A['zackbuero']['price'])
+abo_lines = ''.join(f'<p><span>Jahr {j}<em> · {NUTZER} Nutzer × 12 × {MONAT},00</em></span><span>{euro(JAHR)}</span></p>' for j in range(1, 6))
+abo_lines = f'<p class="dim mob"><span>je Jahr: {NUTZER} Nutzer × 12 × {MONAT},00</span></p>' + abo_lines
+BON_ABO = (f'<div class="bon abo" data-tilt><div class="bon-h"><b>ABO-SOFTWARE</b><small>Branchenlösung · Cloud</small></div>{abo_lines}'
+           f'<p class="dim"><span>Weiterer Nutzer</span><span>+ {euro(MONAT * 12)} / Jahr</span></p>'
+           f'<p class="dim"><span>Läuft ohne Abo</span><span>nein</span></p><p class="dim"><span>Preis nächstes Jahr</span><span>offen</span></p>'
+           f'<p class="sum"><span>SUMME 5 JAHRE</span><span>{euro(JAHR * 5)} €</span></p><p class="ft">… und es läuft weiter.</p></div>')
+BON_ZW = (f'<div class="bon zw" data-tilt><div class="bon-h">{LOGO}<b>ZACKWARE</b><small>Michael Gieser · Osteel</small></div>'
+          f'<p><span>ZackBüro · Kauflizenz</span><span>{euro(BUERO)}</span></p><p><span>Nutzer 2 und 3</span><span>0,00</span></p>'
+          f'<p><span>Abo-Gebühr</span><span>0,00</span></p><p><span>Cloud-Gebühr</span><span>0,00</span></p>'
+          f'<p class="sum"><span>SUMME</span><span>{euro(BUERO)} €</span></p><p class="ft">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.<br>Gehört dir. Für immer.</p>'
+          f'<span class="stamp sm">BEZAHLT</span></div>')
+
+FAQ = [('Brauche ich Internet?', 'Nein. Die Apps laufen komplett auf deinem Gerät. Internet brauchst du nur, wenn du E-Mails verschicken willst.'),
+       ('Wo liegen meine Daten?', 'Nur auf deinem PC, Tablet oder Handy. Es gibt keine Cloud und keinen fremden Server. Mit einem Klick machst du eine Sicherung auf den USB-Stick.'),
+       ('Läuft das auf meinem Computer?', 'Ja – unter Windows als richtiges Programm, sonst in jedem aktuellen Browser (Chrome, Edge, Firefox, Safari). Auch auf dem Mac, dem Tablet und dem Handy.'),
+       ('Was passiert bei neuen Vorschriften?', 'Neue Funktionen und Anpassungen gibt es mit dem freiwilligen Update-Paket. Deine App läuft aber auch ohne Update weiter – sie gehört dir.'),
+       ('Kann ich vorher testen?', 'Ja. Bei jeder App findest du eine kostenlose Demo mit Beispieldaten. Einfach anklicken und ausprobieren – im Browser, ohne Anmeldung.'),
+       ('Meine Branche fehlt – was nun?', 'Sprich mich an. Ich baue dir die passende App – oder passe eine bestehende für dich an.'),
+       ('Mehrere Apps?', 'Für zwei oder mehr Apps mache ich dir gern einen fairen Paketpreis.')]
+
+MARK = '<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13C40 6 90 4 130 8s50 4 67 1"/></svg>'
+INKF = ('<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="n"/>'
+        '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="2" seed="8" result="m"/>'
+        '<feColorMatrix in="m" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.9" result="mk"/><feComposite in="d" in2="mk" operator="in"/></filter></svg>')
+
 def index():
     head = re.sub(r'\d+ Apps ohne Abo', f'{len(ORDER)} Apps ohne Abo', rd('.werkzeug/index_head.html'))
-    if 'zackprojekt-pro.html' not in head: head = head.replace('"name": "NOR::NET Pro"}]}', '"name": "NOR::NET Pro"}, {"@type": "ListItem", "position": 20, "url": "https://zackware.de/apps/zackprojekt-pro.html", "name": "ZackProjekt Pro"}]}')
-    if 'zackamt.html' not in head: head = head.replace('"name": "ZackProjekt Pro"}]}', '"name": "ZackProjekt Pro"}, {"@type": "ListItem", "position": 21, "url": "https://zackware.de/apps/zackamt.html", "name": "ZackAmt"}]}')
-    if 'zackhof.html' not in head: head = head.replace('"name": "ZackAmt"}]}', '"name": "ZackAmt"}, {"@type": "ListItem", "position": 22, "url": "https://zackware.de/apps/zackhof.html", "name": "ZackHof"}]}')
-    if 'zackpflege.html' not in head: head = head.replace('"name": "ZackHof"}]}', '"name": "ZackHof"}, {"@type": "ListItem", "position": 23, "url": "https://zackware.de/apps/zackpflege.html", "name": "ZackPflege"}, {"@type": "ListItem", "position": 24, "url": "https://zackware.de/apps/zackpflege-pro.html", "name": "ZackPflege Pro"}]}')
-    if 'zackhaus.html' not in head: head = head.replace('"name": "ZackPflege Pro"}]}', '"name": "ZackPflege Pro"}, {"@type": "ListItem", "position": 25, "url": "https://zackware.de/apps/zackhaus.html", "name": "ZackHaus"}, {"@type": "ListItem", "position": 26, "url": "https://zackware.de/apps/zackhaus-pro.html", "name": "ZackHaus Pro"}]}')
-    head = head.replace('<link rel="stylesheet" href="style.css">', '<link rel="stylesheet" href="style.css?v=4">')
-    icons = ''.join(f'<a href="apps/{s}.html" title="{e(A[s]["name"])}"><img src="img/{s}-icon.png" alt="{e(A[s]["name"])}" width="54" height="54"></a>' for s in ORDER)
-    tiles = ''.join(f'<a class="wtile" href="#welt-{w[0]}" style="--wc:{w[4]};--wc2:{w[5]}"><span class="wi">{I(w[6])}</span><b>{e(w[1])}</b><small>{e(w[2])}</small>'
-                    f'<span class="wic">{"".join(f"<img src=img/{s}-icon.png alt=\"\" width=30 height=30 loading=lazy>" for s in w[7])}</span><span class="wn">{len(w[7])} {"App" if len(w[7]) == 1 else "Apps"} {I("arrow", "i s")}</span></a>' for w in WORLDS)
-    worlds = ''
-    for w in WORLDS:
-        if w[0] == 'profi':
-            a = A['nornet-pro']
-            worlds += (f'<div class="world pro" id="welt-profi"><div class="prof"><div><span class="k">Profi-Bereich</span><h3>Für IT-Abteilungen und <em>Systemhäuser</em></h3>'
-                       f'<p>{e(w[3])} Dazu: eigene Seite mit allem, was Admins wissen wollen – Datenschutz, Stick-Betrieb, Nachweise, englische Version.</p>'
-                       f'<div class="term"><span>Signal-Tracer</span> · Beispiel<br><i>→</i> Switch SW-02 · Port 17<br><i>→</i> Patchfeld PF-A1 · Dose 2.14<br><i>→</i> PC im Büro Einkauf · VLAN 20<span class="cur">_</span></div>'
-                       f'<div class="cta"><a class="btn" href="profi.html">Zum Profi-Bereich {I("arrow")}</a><a class="btn ghost dark" href="apps/nornet-pro.html">NOR::NET Pro ansehen</a></div></div>'
-                       f'<a class="proshot" href="apps/nornet-pro.html"><img src="img/{a["shot"]}" alt="NOR::NET Pro – Netzwerk-Dokumentation" loading="lazy"><span class="price">{e(a["price"])}</span></a></div>'
-                       f'<div class="prof" style="margin-top:56px"><div><span class="k">Neu im Profi-Bereich</span><h3>Jedes Netz durchschaut. <em>In wenigen Minuten.</em></h3>'
-                       f'<p>ZackScan findet alle Geräte im Kundennetz mit Hersteller, Modell und Firmware, zeigt die Switch-Ports, bewertet die Sicherheit mit Ampel und macht daraus Kunden-Bericht, Angebot für ZackBüro und die Doku für NOR::NET Pro. Zusammen mit NOR::NET Pro 699 € statt 798 €.</p>'
-                       f'<div class="term"><span>Switch-Port-Karte</span> · Beispiel<br><i>→</i> SW-02 · Port 7 · 1 Gbit/s · VLAN 20<br><i>→</i> HP-Buero · Drucker · Toner 18 %<br><i>→</i> Telnet offen · Befund rot<span class="cur">_</span></div>'
-                       f'<div class="cta"><a class="btn" href="apps/zackscan.html">ZackScan ansehen {I("arrow")}</a><a class="btn ghost dark" href="demo/ZackScan_Demo.html" target="_blank" rel="noopener">Demo starten</a></div></div>'
-                       f'<a class="proshot" href="apps/zackscan.html"><img src="img/{A["zackscan"]["shot"]}" alt="ZackScan – Netzwerk-Scanner" loading="lazy"><span class="price">{e(A["zackscan"]["price"])}</span></a></div>'
-                       f'<div class="prof" style="margin-top:56px"><div><span class="k">Neu im Profi-Bereich</span><h3>Der Werkzeugkoffer. <em>Für jeden Einsatz.</em></h3>'
-                       f'<p>ZackAdmin liest Logdateien und Mail-Header, erklärt 329 Fehlercodes, rechnet Subnetze, putzt kaputte Kundenlisten und baut Robocopy-, PowerShell- und Firewall-Befehle per Klick. Dazu 220 Befehle mit deinen Platzhaltern, Hilfen Schritt für Schritt – und der Einsatz-Bericht mit Stoppuhr und Unterschrift. Offline, auch vom Notfall-Stick.</p>'
-                       f'<div class="term"><span>Ein Feld für alles</span> · Beispiel<br><i>→</i> 0x80070643 · Windows Update · Lösung<br><i>→</i> 192.168.20.77/27 · Netz .64 · 30 Hosts<br><i>→</i> Port 3389 · RDP · nie offen ins Internet<span class="cur">_</span></div>'
-                       f'<div class="cta"><a class="btn" href="apps/zackadmin.html">ZackAdmin ansehen {I("arrow")}</a><a class="btn ghost dark" href="demo/ZackAdmin_Demo.html" target="_blank" rel="noopener">Demo starten</a></div></div>'
-                       f'<a class="proshot" href="apps/zackadmin.html"><img src="img/{A["zackadmin"]["shot"]}" alt="ZackAdmin – Werkzeugkoffer für IT-Profis" loading="lazy"><span class="price">{e(A["zackadmin"]["price"])}</span></a></div>'
-                       f'<div class="prof" style="margin-top:56px"><div><span class="k">Neu im Profi-Bereich</span><h3>IT-Projekte. Doku. Wartung. <em>Zack erledigt.</em></h3>'
-                       f'<p>ZackProjekt Pro schreibt Handbücher nach ITIL, ISO 20000 und ISO 27001 per Assistent, macht Abnahme und Übergabe mit Unterschrift – und hilft dir danach, mit Wartungsverträgen, Quartalsberichten und Zertifikaten weiter zu verdienen. Mit Datenschutz-Assistent und NIS-2-Melde-Uhr.</p>'
-                       f'<div class="term"><span>Prüfer-Check</span> · Beispiel<br><i>→</i> Servicetechniker-Handbuch · 18 von 18 Kapiteln ✓<br><i>→</i> Abnahme · von beiden unterschrieben ✓<br><i>→</i> Wartungsvertrag · 3.540 € pro Jahr<span class="cur">_</span></div>'
-                       f'<div class="cta"><a class="btn" href="apps/zackprojekt-pro.html">ZackProjekt Pro ansehen {I("arrow")}</a><a class="btn ghost dark" href="demo/ZackProjekt_Pro_Demo.html" target="_blank" rel="noopener">Demo starten</a></div></div>'
-                       f'<a class="proshot" href="apps/zackprojekt-pro.html"><img src="img/{A["zackprojekt-pro"]["shot"]}" alt="ZackProjekt Pro – IT-Projekte und Wartung" loading="lazy"><span class="price">{e(A["zackprojekt-pro"]["price"])}</span></a></div>'
-                       f'<div class="prof" style="margin-top:56px"><div><span class="k">Neu im Profi-Bereich</span><h3>Cyber Resilience Act. <em>Bevor die Frist dich erwischt.</em></h3>'
-                       f'<p>ZackCRA führt Software-, Elektronik- und Maschinenbauer vom CRA-Check bis zur Konformitätserklärung: SBOM einlesen und als CycloneDX/SPDX ausgeben, Risikoanalyse, Schwachstellen und Updates – und im Notfall das 24h-Cockpit mit fertigen Meldetexten.</p>'
-                       f'<div class="term"><span>Notfall-Cockpit</span> · Beispiel<br><i>→</i> Frühwarnung · gesendet nach 5 Std. ✓<br><i>→</i> Schwachstellen-Meldung · noch 41 Std.<br><i>→</i> SBOM 3.2.1 · 9 Bestandteile · CycloneDX<span class="cur">_</span></div>'
-                       f'<div class="cta"><a class="btn" href="apps/zackcra.html">ZackCRA ansehen {I("arrow")}</a><a class="btn ghost dark" href="demo/ZackCRA_Demo.html" target="_blank" rel="noopener">Demo starten</a></div></div>'
-                       f'<a class="proshot" href="apps/zackcra.html"><img src="img/{A["zackcra"]["shot"]}" alt="ZackCRA – Cyber Resilience Act im Griff" loading="lazy"><span class="price">{e(A["zackcra"]["price"])}</span></a></div></div>')
-            continue
-        worlds += (f'<div class="world" id="welt-{w[0]}" style="--wc:{w[4]};--wc2:{w[5]}"><div class="wh"><span class="wi">{I(w[6])}</span><div><h3>{e(w[1])}</h3><p>{e(w[3])}</p></div><span class="wcount">{len(w[7])} Apps</span></div>'
-                   f'<div class="grid">{"".join(card(s, "") for s in w[7])}</div></div>')
-    plist = ''.join(f'<div class="plgrp" style="--wc:{w[4]}"><h4>{I(w[6], "i s")} {e(w[1])}</h4>' + ''.join(
-        f'<a href="apps/{s}.html"><img src="img/{s}-icon.png" alt="" width="34" height="34" loading="lazy"><span><b>{e(A[s]["name"])}</b><small>{e(A[s]["tagline"])}</small></span><em>{e(A[s]["price"])}</em></a>' for s in w[7]) + '</div>' for w in WORLDS)
-    feats = [('noabo', 'Kein Abo', 'Einmal zahlen, dauerhaft nutzen. Keine monatlichen Kosten, keine Gebühr pro Nutzer.'), ('wifi', 'Läuft offline', 'Auch im Funkloch, im Keller oder im Stall – ganz ohne Internet.'),
-             ('lock', 'Daten bleiben bei dir', 'Keine Cloud, kein fremder Server. Alles liegt auf deinem Gerät.'), ('win', 'Windows-Programm', 'Als echtes Programm installieren – speichert alles von selbst.'),
-             ('devices', 'PC, Tablet und Handy', 'Im Browser starten oder als App aufs Handy holen.'), ('person', 'Persönlich erreichbar', 'Kein Callcenter. Du sprichst direkt mit dem, der die App gebaut hat.')]
-    body = f'''<main><section class="hero"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="wrap hg"><div><span class="k lt">Profi-Werkzeuge für Praxis, Betrieb und IT.</span>
-<h1 class="hs">ZackWare – Spezialisierte Fachsoftware.<br><em>Lokal. Dauerhaft. Ohne&nbsp;Abo.</em></h1>
-<p class="lead">{len(ORDER)} spezialisierte Softwarelösungen aus Ostfriesland – lokal betrieben, offlinefähig und als echte Kauflizenz ohne Abo und Cloud-Zwang.</p>
-<div class="cta"><a class="btn" href="#apps">Passende App finden {I("arrow")}</a><a class="btn ghost dark" href="profi.html">{I("chip")} Für IT-Profis</a></div>
-<div class="ticks">{"".join(f"<span>{I('check', 'ck')}{t}</span>" for t in ["Kein Abo", "Läuft ohne Internet", "Daten bleiben bei dir", "Kostenlose Demo"])}</div></div>
-<div class="hv"><img src="img/zackbuero-start.jpg" alt="ZackBüro – alles in einer App für kleine Firmen" class="h1i" fetchpriority="high"><img src="img/zackjagd-start.jpg" alt="Jagd-App ZackJagd – Revierkarte" class="h2i"><div class="hp">ab <b>149 €</b><small>einmalig · kein Abo</small></div></div></div>
-<div class="marq" aria-label="Alle Apps"><div class="mtrack">{icons}{icons}</div></div></section>
-<section class="stats"><div class="wrap sgrid"><div><b>{len(ORDER)}</b><span>Apps für echte Arbeit</span></div><div><b>0 €</b><span>Abo – nie</span></div><div><b>100 %</b><span>offline nutzbar</span></div><div><b>1</b><span>Ansprechpartner: ich</span></div></div></section>
-<section class="sec alt" id="apps"><div class="wrap"><span class="k">Die Apps</span><h2>Finde deine App –<br><em>in sieben Bereichen.</em></h2><p class="lead">Wähle deinen Bereich. Jede App kannst du sofort kostenlos im Browser ausprobieren.</p>
-<div class="wtiles">{tiles}</div>{worlds}
-<div class="miss"><b>Deine Branche fehlt?</b> Sprich mich an – ich baue dir die passende App. <a href="#kontakt">Kontakt {I("arrow")}</a></div>
-<p class="center"><a class="btn ghost" href="pdf/Alle_Apps_ZackWare.pdf" download>{I("dl")} Alle Apps als PDF</a></p></div></section>
-<section class="sec" id="warum"><div class="wrap"><span class="k">Das haben alle Apps gemeinsam</span><h2>Gebaut für Leute, die arbeiten –<br><em>nicht für Leute, die Software verwalten.</em></h2>
-<div class="feats">{"".join(f'<div class="feat">{I(i)}<h3>{t}</h3><p>{d}</p></div>' for i, t, d in feats)}</div></div></section>
-{rd(".werkzeug/kein_abo.html").replace('class="sec" id="kein-abo"', 'class="sec alt" id="kein-abo"')}
-<section class="sec" id="preise"><div class="wrap"><span class="k">Preise</span><h2>Alle Preise auf einen Blick</h2><p class="lead">Einmalpreis inklusive Anleitung und Windows-Programm – kein Abo, keine monatlichen Kosten. Mehrere Apps? Dann gibt es einen fairen Paketpreis.</p>
-<div class="plist">{plist}</div></div></section>
-{rd(".werkzeug/ende.html")}</main>'''
-    body = re.sub(r'<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/>.*?</svg>', LOGO, body, flags=re.S)
-    wr('index.html', head + '</head><body class="home">\n' + header('') + body + footer('') + SCRIPT + '\n</body></html>\n')
+    head = re.sub(r'<link rel="stylesheet" href="style\.css(\?v=\d+)?">', f'<link rel="stylesheet" href="style.css?v={CSSV}">', head)
+    n = len(ORDER)
+    feats = [('noabo', 'Kein Abo', 'Einmal zahlen, dauerhaft nutzen. Keine Gebühr pro Monat, keine pro Nutzer.'),
+             ('wifi', 'Läuft offline', 'Im Funkloch, im Keller, im Stall – ganz ohne Internet.'),
+             ('lock', 'Daten bleiben bei dir', 'Keine Cloud, kein fremder Server. Alles liegt auf deinem Gerät.'),
+             ('win', 'Windows-Programm dabei', 'Als echtes Programm installieren – speichert alles von selbst.'),
+             ('devices', 'PC, Tablet und Handy', 'Im Browser starten oder als App aufs Handy holen.'),
+             ('person', 'Persönlich erreichbar', 'Kein Callcenter. Du schreibst direkt dem, der die App gebaut hat.')]
+    spec = ''.join(f'<div><b>{I(i)}{t}</b><p>{x}</p></div>' for i, t, x in feats)
+    min_p = min(pnum(A[s]['price']) for s in ORDER)
+    hero = (f'<section class="hero"><div class="wrap"><div class="htxt"><span class="over">ZackWare · Software aus Ostfriesland</span>'
+            f'<h1>Software, die dir <span class="mk">gehört.{MARK}</span><span class="l2">Einmal kaufen. Für immer nutzen.</span></h1>'
+            f'<span class="stamp">Kein Abo</span>'
+            f'<p class="lead">{n} Fachanwendungen für Betrieb, Hof, Verein und IT. Sie laufen ohne Internet, deine Daten bleiben bei dir – und du zahlst nur ein einziges Mal.</p>'
+            f'<div class="cta"><a class="btn" href="#apps">Ins Regal schauen {I("arrow")}</a><a class="btn lt" href="profi.html">{I("chip")} Für IT-Profis</a></div>'
+            f'<div class="ticks">{"".join(f"<span>{I("check")}{x}</span>" for x in ["Ab " + str(min_p) + " € einmalig", "Läuft ohne Internet", "Kostenlose Demo"])}</div></div>'
+            f'<div class="stage" aria-label="Software-Schachteln"><div class="desk"></div>'
+            f'<p class="note hand">Echte Kauflizenz –<br>wie früher im Laden.<svg viewBox="0 0 120 70"><path d="M6 8c30 2 60 14 80 40"/><path d="M74 44l13 6 1-14"/></svg></p>'
+            f'{box("zackjagd", "b-l", False)}{box("zackmiete", "b-r", False)}{box("zackbuero", "b-main", False)}</div></div></section>')
+    regal = (f'<section class="sec" id="apps"><div class="wrap kicker-c rv"><span class="over">Das Regal</span><h2>{n} Apps. Such dir deine aus.</h2>'
+             f'<p class="lead">Fahr mit der Maus über eine Schachtel – oder tipp sie an. Jede App kannst du sofort kostenlos im Browser testen.</p></div>'
+             f'<div class="shelves">{"".join(shelf(w) for w in WORLDS)}</div>'
+             f'<div class="postit">Deine Branche fehlt?<br>Schreib mir – ich bau dir die passende App. <a href="#kontakt">→ Kontakt</a></div></section>')
+    rueck = (f'<section class="sec alt" id="warum"><div class="wrap"><div class="back rv" data-tilt><div class="back-l"><span class="over">Steht auf jeder Schachtel</span>'
+             f'<h3>Gebaut für Leute, die arbeiten.</h3><p>Nicht für Leute, die Software verwalten. Jede App ist so gemacht, wie man wirklich arbeitet: klar, schnell und ohne Schnickschnack.</p>'
+             f'<p class="hand" style="color:#FFD9BF;margin-top:22px">„Wenn abends noch der Papierkram wartet,<br>muss Software einfach funktionieren.“</p>'
+             f'<div class="barcode"><i></i><small>4 260 ZACK 0{n}<br>Made in Osteel</small></div></div>'
+             f'<div class="back-r"><div class="spec">{spec}</div><div class="sysreq"><b>Systemvoraussetzungen</b><p>Windows · Mac · Linux · Tablet · Handy – jeder aktuelle Browser. Internet: nicht nötig. Abo: gibt es nicht.</p></div></div></div></div></section>')
+    abo = (f'<section class="sec" id="kein-abo"><div class="wrap"><div class="kicker-c rv"><span class="over">Warum kein Abo</span><h2>Zwei Kassenbons. Fünf Jahre.</h2>'
+           f'<p class="lead">Beispiel: ein kleiner Betrieb mit 3 Leuten. Links typische Branchensoftware im Abo, rechts ZackBüro.</p></div>'
+           f'<div class="bons rv">{BON_ABO}{BON_ZW}</div>'
+           f'<p class="hint">Rechenbeispiel: {MONAT} € pro Nutzer und Monat bei jährlicher Zahlung – ein üblicher Preis für Branchensoftware im Abo. Neue Funktionen gibt es mit dem freiwilligen Update-Paket – die App läuft aber auch ohne weiter.</p></div></section>')
+    preise = (f'<section class="sec alt" id="preise"><div class="wrap"><div class="rv"><span class="over">Preisliste</span><h2>Alle Preise. Ohne Sternchen.</h2>'
+              f'<p class="lead">Einmalpreis mit Anleitung und Windows-Programm. Mehrere Apps? Dann gibt es einen fairen Paketpreis.</p></div><div class="plist">{plist()}</div></div></section>')
+    me = (f'<section class="sec" id="ueber-mich"><div class="wrap me"><figure class="polaroid rv"><span class="tape a"></span><span class="tape b"></span>'
+          f'<img src="img/michael.jpg" alt="Michael Gieser in Osteel" width="640" height="800" loading="lazy"><figcaption>Moin aus Osteel!</figcaption></figure>'
+          f'<div class="rv"><span class="over">Über mich</span><h2>Gebaut von einem, der selbst geschraubt hat.</h2>'
+          f'<p class="lead">Moin, ich bin Michael Gieser aus Osteel. Gelernter Kfz-Mechaniker, 10 Jahre selbstständig mit eigener Computer-Reparatur – heute baue ich Software.</p>'
+          f'<p>Ich weiß, wie es ist, wenn abends noch der Papierkram wartet. Darum sind meine Apps so gemacht, wie man wirklich arbeitet. Und wenn du eine Frage hast, schreibst du mir direkt – per WhatsApp oder E-Mail. Kein Callcenter, keine Warteschleife.</p>'
+          f'<div class="facts"><span>Kfz-Mechaniker</span><span>10 Jahre PC-Reparatur</span><span>{n} eigene Apps</span><span>Ostfriesland</span></div>'
+          f'<span class="sig">Michael</span></div></div></section>')
+    faq = (f'<section class="sec alt" id="fragen"><div class="wrap"><div class="kicker-c rv"><span class="over">Häufige Fragen</span><h2>Gut zu wissen</h2></div><div class="faq">'
+           + ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in FAQ) + '</div></div></section>')
+    kontakt = (f'<section class="sec contact" id="kontakt"><div class="wrap"><div class="rv"><span class="over">Kontakt</span><h2>Erst testen,<br>dann entscheiden.</h2>'
+               f'<p class="lead">Schreib mir per WhatsApp oder E-Mail. Ich zeige dir die App gern persönlich – auch bei dir vor Ort in Ostfriesland.</p>'
+               f'<div class="cta"><a class="btn" href="mailto:zackservice@t-online.de">{I("mail")} E-Mail schreiben</a><a class="btn dk" href="#apps">Demo ausprobieren</a></div></div>'
+               f'<div class="vk-stage"><div class="vk" data-tilt="big"><div class="vk-top">{LOGO}<b>Zack<i>Ware</i></b></div>'
+               f'<div class="vk-n">Michael Gieser</div><div class="vk-r">Software ohne Abo · Kleiner Weg 5 · 26529 Osteel</div>'
+               f'<div class="vk-c"><span>{I("wa")} WhatsApp @zacksoftware</span><a href="mailto:zackservice@t-online.de">{I("mail")} zackservice@t-online.de</a></div></div></div></div></section>')
+    body = '<main>' + hero + regal + rueck + abo + preise + me + faq + kontakt + '</main>'
+    wr('index.html', head + '</head><body class="home">\n' + INKF + header('') + body + footer('') + SCRIPT + '\n</body></html>\n')
 
 # ---------- Profi-Seite ----------
 def profi():
@@ -167,7 +256,7 @@ def profi():
     head = (f'<!doctype html>\n<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Für IT-Profis – Netzwerk-Dokumentation ohne Cloud | ZackWare Pro</title>'
             f'<meta name="description" content="{e(d)}"><link rel="canonical" href="https://zackware.de/profi.html"><meta property="og:title" content="Für IT-Profis | ZackWare Pro"><meta property="og:description" content="{e(d)}">'
             f'<meta property="og:type" content="website"><meta property="og:url" content="https://zackware.de/profi.html"><meta property="og:image" content="https://zackware.de/img/og.jpg"><meta property="og:locale" content="de_DE"><meta property="og:site_name" content="ZackWare">'
-            f'<meta name="theme-color" content="#0B1020"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=4"></head><body class="prope">')
+            f'<meta name="theme-color" content="#0B1020"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v={CSSV}"></head><body class="prope">')
     why = [('lock', 'Keine Cloud, kein Drittland', 'Alles läuft lokal – auf dem Rechner, im eigenen Netz oder vom Stick. Es gehen keine Daten an mich oder an fremde Server.'),
            ('usb', 'Portabel auf dem Stick', 'Programm und Daten auf einem USB-Stick: im Serverraum, beim Kunden vor Ort, auf dem Admin-Notebook.'),
            ('shield', 'Nachweise auf Knopfdruck', 'Nachweisbericht für NIS2 und ISO 27001 und ein Änderungs-Planer – für Audit, Versicherung und Geschäftsführung.'),
@@ -181,7 +270,7 @@ def profi():
 <h1>Dein Netzwerk.<br><em>Komplett dokumentiert.</em></h1><p class="lead">Racks, Kabel, Etagen, IP-Adressen und Ausfallrisiken in einer Datei – offline, ohne Cloud und ohne Abo. Gebaut für Admins, die Nachweise brauchen und keine weitere SaaS-Plattform.</p>
 <div class="cta"><a class="btn" href="demo/NOR-NET_Pro_Demo.html" target="_blank" rel="noopener">Demo starten {I("arrow")}</a><a class="btn ghost dark" href="apps/nornet-pro.html">Alle Funktionen</a></div>
 <div class="term big"><span>Signal-Tracer</span> · Beispiel: Switch SW-02, Port 17<br><i>→</i> Patchfeld PF-A1 · Port 17<br><i>→</i> Dose 2.14 · Büro Einkauf<br><i>→</i> PC-EK-03 · 10.20.4.37 · VLAN 20<span class="cur">_</span></div></div>
-<div class="phv"><img src="img/{a["shot"]}" alt="NOR::NET Pro – Rack-Ansicht" data-zoom><img src="img/nornet-pro-img_ch_plan.jpg" alt="NOR::NET Pro – Bauplan" class="p2" data-zoom></div></div></section>
+<div class="stage pstage" aria-label="Software-Schachteln für IT-Profis"><div class="desk"></div>{box("zackscan", "b-l", False)}{box("zackadmin", "b-r", False)}{box("nornet-pro", "b-main", False)}</div></div></section>
 <section class="sec pdark"><div class="wrap"><span class="k lt">Warum Profis ZackWare einsetzen</span><h2>Software, die in <em>euer Netz</em> passt –<br>nicht umgekehrt.</h2>
 <div class="feats">{"".join(f'<div class="feat">{I(i)}<h3>{t}</h3><p>{x}</p></div>' for i, t, x in why)}</div></div></section>
 <section class="sec pdark2"><div class="wrap two"><div><span class="k lt">Das Netzwerk-Werkzeug</span><h2>NOR::NET Pro</h2><p class="lead">{e(a["text"])}</p><ul class="bl">{"".join(f"<li>{I('check', 'ck')}<span>{e(f)}</span></li>" for f in feats)}</ul>
@@ -229,12 +318,19 @@ def sup(s, pre):
 
 def frame(path, pre):
     s = rd(path); s = HDR.sub(lambda m: header(pre), s, 1); s = FTR.sub(lambda m: footer(pre), s, 1); s = SCR.sub(lambda m: SCRIPT, s, count=1)
-    s = re.sub(r'href="(\.\./)?style\.css(\?v=\d+)?"', f'href="{pre}style.css?v=4"', s)
+    s = re.sub(r'href="(\.\./)?style\.css(\?v=\d+)?"', f'href="{pre}style.css?v={CSSV}"', s)
     if path.startswith('apps/'):
         slug = path[5:-5]; w = WORLD_OF[slug]
         s = re.sub(r'<nav class="crumb">.*?</nav>', f'<nav class="crumb"><a href="../index.html">Start</a> › <a href="{"../profi.html" if w[0] == "profi" else "../index.html#welt-" + w[0]}">{e(w[1])}</a> › {e(A[slug]["name"])}</nav>', s, count=1, flags=re.S)
         s = re.sub(r'<h2 style="margin-top:48px">Das könnte dich auch interessieren</h2><div class="grid">.*?</div></div></section>', lambda m: related(slug, '../') + '</div></section>', s, count=1, flags=re.S)
         s = sup(s, pre)
+        a = A[slug]
+        def stage(alt): return (f'<div class="stage astage"><div class="desk"></div><img class="shot ashot" src="../img/{a["shot"]}" alt="{alt}" data-zoom>'
+                                f'{box(slug, "b-main", False, "../", False)}</div><!--/astage-->')
+        m = re.search(r'<div class="stage astage">.*?<img class="shot ashot" src="[^"]+" alt="([^"]*)".*?<!--/astage-->', s, re.S)
+        if m: s = s[:m.start()] + stage(m.group(1)) + s[m.end():]
+        else: s = re.sub(r'<img class="shot" src="\.\./img/[^"]+" alt="([^"]*)" data-zoom>(?=</div></div></section>)', lambda m: stage(m.group(1)), s, count=1)
+        assert 'class="stage astage"' in s, path
         s = s.replace('<body>', f'<body class="appage w-{w[0]}">', 1)
         s = re.sub(r'<body class="appage[^"]*">', f'<body class="appage w-{w[0]}">', s, count=1)
     wr(path, s)

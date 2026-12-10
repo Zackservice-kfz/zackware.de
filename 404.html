@@ -9,8 +9,37 @@
 <footer class="foot"><div class="wrap"><div class="ftop"><div><a class="brand light" href="/index.html"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg><span>Zack<b>Ware</b></span></a><p>Software aus Ostfriesland. Einmal kaufen, für immer nutzen – ohne Abo, ohne Cloud.</p><p class="fc">Michael Gieser · Kleiner Weg 5 · 26529 Osteel<br><a href="mailto:zackservice@t-online.de">zackservice@t-online.de</a> · WhatsApp @zacksoftware</p></div></div><div class="fgrid"><div><h4><a href="/index.html#welt-firma">Firma &amp; Handwerk</a></h4><a href="/apps/zackbuero.html">ZackBüro</a><a href="/apps/zackamt.html">ZackAmt</a><a href="/apps/zackeu.html">ZackEU</a><a href="/apps/zackservice.html">ZackService</a><a href="/apps/zackservice-kfz.html">ZackService Kfz</a><a href="/apps/zackwerkstatt-it.html">ZackWerkstatt IT</a><a href="/apps/hausmeister-pro.html">Hausmeister Pro</a><a href="/apps/zackhandel.html">ZackHandel</a><a href="/apps/zackvertrieb.html">ZackVertrieb</a></div><div><h4><a href="/index.html#welt-vermieten">Vermieten &amp; Gäste</a></h4><a href="/apps/zackmiete.html">ZackMiete</a><a href="/apps/zackmiete-pro.html">ZackMiete Pro</a><a href="/apps/fewoverwaltung-pro.html">FewoVerwaltung Pro</a></div><div><h4><a href="/index.html#welt-energie">Haus &amp; Energie</a></h4><a href="/apps/zackhaus.html">ZackHaus</a><a href="/apps/zackhaus-pro.html">ZackHaus Pro</a></div><div><h4><a href="/index.html#welt-pflege">Pflege &amp; Familie</a></h4><a href="/apps/zackpflege.html">ZackPflege</a><a href="/apps/zackpflege-pro.html">ZackPflege Pro</a></div><div><h4><a href="/index.html#welt-natur">Tiere &amp; Natur</a></h4><a href="/apps/zackhof.html">ZackHof</a><a href="/apps/hufschmied-pro.html">Hufschmied Pro</a><a href="/apps/reitstall-pro.html">Reitstall Pro</a><a href="/apps/zackjagd.html">ZackJagd</a><a href="/apps/zackimker.html">ZackImker</a></div><div><h4><a href="/index.html#welt-vereine">Vereine &amp; Ehrenamt</a></h4><a href="/apps/zackverein.html">ZackVerein</a><a href="/apps/zackdart.html">ZackDart</a><a href="/apps/zackbossel.html">ZackBossel</a><a href="/apps/zackangel.html">ZackAngel</a><a href="/apps/zackhafen.html">ZackHafen</a><a href="/apps/zackwehr.html">ZackWehr</a></div><div><h4><a href="/index.html#welt-profi">Für IT-Profis</a></h4><a href="/apps/nornet-pro.html">NOR::NET Pro</a><a href="/apps/zackscan.html">ZackScan</a><a href="/apps/zackadmin.html">ZackAdmin</a><a href="/apps/zackprojekt-pro.html">ZackProjekt Pro</a><a href="/apps/zackcra.html">ZackCRA</a><a href="/profi.html">Profi-Bereich</a></div></div></div><div class="wrap fbot"><span>© 2026 Michael Gieser – Osteel</span><span><a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Datenschutz</a> · <a href="/sicherheit.html">Sicherheit</a></span></div></footer>
 <script>document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',()=>document.body.classList.remove('open')));
 document.querySelectorAll('[data-zoom]').forEach(i=>i.addEventListener('click',()=>{const d=document.createElement('div');d.className='lb';d.innerHTML='<img src="'+i.src+'" alt="">';d.onclick=()=>d.remove();document.body.appendChild(d);}));
-(function(){const t=document.querySelector('.top');const f=()=>t&&t.classList.toggle('sc',scrollY>10);addEventListener('scroll',f,{passive:true});f();
-if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;document.documentElement.classList.add('rv');
-const o=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');o.unobserve(x.target)}}),{rootMargin:'0px 0px -8% 0px'});
-document.querySelectorAll('.card,.feat,.wtile,.plgrp,.steps>div,.cmp,.getbox,.gal figure,.prof').forEach((el,i)=>{el.style.setProperty('--d',(i%3)*70+'ms');o.observe(el)});})();</script>
+(function(){
+var d=document,h=d.documentElement,rm=matchMedia('(prefers-reduced-motion: reduce)').matches,hov=matchMedia('(hover:hover)').matches;
+var t=d.querySelector('.top');function sc(){t.classList.toggle('sc',scrollY>10)}addEventListener('scroll',sc,{passive:true});sc();
+// Regale: Pfeile nur, wenn es mehr Schachteln gibt als Platz
+d.querySelectorAll('.shelf-body').forEach(function(b){var r=b.querySelector('.row'),l=b.querySelector('.sarr.l'),g=b.querySelector('.sarr.r');
+ function up(){var m=r.scrollWidth-r.clientWidth;l.hidden=r.scrollLeft<8;g.hidden=r.scrollLeft>m-8||m<8}
+ l.onclick=function(){r.scrollBy({left:-r.clientWidth*.7,behavior:'smooth'})};g.onclick=function(){r.scrollBy({left:r.clientWidth*.7,behavior:'smooth'})};
+ r.addEventListener('scroll',up,{passive:true});addEventListener('resize',up);up();
+ r.querySelectorAll('.box').forEach(function(x,i){x.style.setProperty('--dl',(i*0.07)+'s')})});
+if(rm)return;
+// Hereinscrollen
+if('IntersectionObserver' in window){h.classList.add('js');
+ d.querySelectorAll('.card,.feat,.getbox,.gal figure,.steps>div').forEach(function(x){x.classList.add('rv')});
+ var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');o.unobserve(x.target)}})},{rootMargin:'0px 0px -10% 0px'});
+ d.querySelectorAll('.rv,.row').forEach(function(x){o.observe(x)});}
+// Große Schachtel folgt der Maus
+var m=d.querySelector('.b-main'),bx=m&&m.querySelector('.bx'),st=d.querySelector('.stage');
+if(m){m.classList.add('idle');
+ if(hov){var tx=-24,ty=4,cx=-24,cy=4,run=false,tm;
+  addEventListener('pointermove',function(ev){var r=st.getBoundingClientRect();if(r.bottom<0)return;
+   tx=-24+((ev.clientX-(r.left+r.width/2))/innerWidth)*46;ty=4-((ev.clientY-(r.top+r.height/2))/innerHeight)*14;
+   m.classList.remove('idle');clearTimeout(tm);tm=setTimeout(function(){m.classList.add('idle');bx.style.transform=''},4000);if(!run){run=true;requestAnimationFrame(step)}},{passive:true});
+  function step(){cx+=(tx-cx)*.08;cy+=(ty-cy)*.08;bx.style.transform='rotateX('+cy.toFixed(2)+'deg) rotateY('+cx.toFixed(2)+'deg)';
+   bx.querySelector('.fr').style.setProperty('--gx',((cx+24)*3)+'%');if(Math.abs(tx-cx)>.05||Math.abs(ty-cy)>.05)requestAnimationFrame(step);else run=false}}
+ // leichte Tiefe beim Scrollen
+ var ls=d.querySelectorAll('.stage .b-l,.stage .b-r');addEventListener('scroll',function(){var y=Math.min(scrollY,600);m.style.translate='0 '+(y*-.06)+'px';ls.forEach(function(x,i){x.style.marginTop=(y*(i?.1:.14))+'px'})},{passive:true});}
+// Kippen mit der Maus: Bons, Rückseite, Visitenkarte
+if(hov)d.querySelectorAll('[data-tilt]').forEach(function(el){var mx=el.dataset.tilt==='big'?10:6;
+ el.addEventListener('pointermove',function(ev){var r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;
+  el.style.setProperty('--ty',(x*mx*2)+'deg');el.style.setProperty('--tx',(-y*mx*1.4)+'deg');el.style.setProperty('--gl',(x*120)+'%')});
+ el.addEventListener('pointerleave',function(){el.style.removeProperty('--ty');el.style.removeProperty('--tx');el.style.removeProperty('--gl')})});
+})();
+</script>
 </body></html>
