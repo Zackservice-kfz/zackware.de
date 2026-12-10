@@ -300,6 +300,16 @@
   "price": "499 €"
  },
  {
+  "slug": "zackelektro",
+  "color": "#B45309",
+  "name": "ZackElektro",
+  "new": true,
+  "tagline": "Die App für Elektro-Fachbetriebe",
+  "shot": "zackelektro-start.jpg",
+  "text": "Prüfen, planen, abrechnen – alles für den Elektrobetrieb. Geräteprüfung nach DGUV V3 mit Plaketten, Anlagenprüfung mit Grenzwerten, Kalender fürs Team, Aufträge bis zur Abnahme, Angebot und Rechnung mit E-Rechnung.",
+  "price": "399 €"
+ },
+ {
   "slug": "zackwerkstatt-it",
   "color": "#C2410C",
   "name": "ZackWerkstatt IT",
