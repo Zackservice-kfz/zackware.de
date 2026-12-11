@@ -310,6 +310,16 @@
   "price": "399 €"
  },
  {
+  "slug": "zackplan",
+  "color": "#0F766E",
+  "name": "ZackPlan",
+  "new": true,
+  "tagline": "Die App für Architektur- und Ingenieurbüros",
+  "shot": "zackplan-start.jpg",
+  "text": "Honorar, Vergabe, Baustelle – alles fürs Planungsbüro. HOAI-Honorar mit Abschlagsrechnung per Klick, Kosten nach DIN 276, Preisspiegel und GAEB, Nachtrags-Prüfer, Mängel direkt auf dem Grundriss und VOB-Schreiben.",
+  "price": "499 €"
+ },
+ {
   "slug": "zackwerkstatt-it",
   "color": "#C2410C",
   "name": "ZackWerkstatt IT",
