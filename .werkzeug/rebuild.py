@@ -50,9 +50,9 @@ P = {
  'menu': '<path d="M4 7h16M4 12h16M4 17h16"/>', 'shield': '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
  'usb': '<path d="M9 2h6v6H9zM7 8h10v9a5 5 0 0 1-10 0z"/><path d="M10.5 4.5v1M13.5 4.5v1"/>', 'rack': '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M7.5 6h.01M7.5 12h.01M7.5 18h.01"/>',
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
- 'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
+ 'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 6  # nach Stil-Änderungen hochzählen
+CSSV = 7  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
@@ -63,7 +63,7 @@ def header(pre, active=''):
     return (f'<header class="top"><div class="wrap"><a class="brand" href="{pre}index.html">{LOGO}<span>Zack<b>Ware</b></span></a>'
             f'<nav id="nav"><div class="dd"><a href="{pre}index.html#apps" class="ddt">Apps {I("down", "i s")}</a><div class="ddm">{dd}<a class="ddall" href="{pre}index.html#apps">Alle {len(ORDER)} Apps ansehen {I("arrow", "i s")}</a></div></div>'
             f'<a href="{pre}profi.html" class="pro{" on" if active == "profi" else ""}">{I("chip", "i s")} Für IT-Profis</a><a href="{pre}index.html#preise">Preise</a><a href="{pre}index.html#kein-abo">Kein Abo</a><a href="{pre}index.html#ueber-mich">Über mich</a>'
-            f'<a class="btn sm" href="{pre}index.html#kontakt">{I("wa")} Kontakt</a></nav>'
+            f'<a href="{pre}index.html#kontakt">Kontakt</a><a class="btn sm" href="{pre}bestellen.html">{I("cart")} Testen &amp; bestellen</a></nav>'
             f'<button class="burger" aria-label="Menü" onclick="document.body.classList.toggle(\'open\')">{I("menu")}</button></div></header>')
 
 def footer(pre):
@@ -243,7 +243,7 @@ def index():
            + ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in FAQ) + '</div></div></section>')
     kontakt = (f'<section class="sec contact" id="kontakt"><div class="wrap"><div class="rv"><span class="over">Kontakt</span><h2>Erst testen,<br>dann entscheiden.</h2>'
                f'<p class="lead">Schreib mir per WhatsApp oder E-Mail. Ich zeige dir die App gern persönlich – auch bei dir vor Ort in Ostfriesland.</p>'
-               f'<div class="cta"><a class="btn" href="mailto:service@zackware.de">{I("mail")} E-Mail schreiben</a><a class="btn dk" href="#apps">Demo ausprobieren</a></div></div>'
+               f'<div class="cta"><a class="btn" href="bestellen.html">{I("cart")} Testen &amp; bestellen</a><a class="btn dk" href="mailto:service@zackware.de">{I("mail")} E-Mail schreiben</a></div></div>'
                f'<div class="vk-stage"><div class="vk" data-tilt="big"><div class="vk-top">{LOGO}<b>Zack<i>Ware</i></b></div>'
                f'<div class="vk-n">Michael Gieser</div><div class="vk-r">Software ohne Abo · Kleiner Weg 5 · 26529 Osteel</div>'
                f'<div class="vk-c"><span>{I("wa")} WhatsApp @zacksoftware</span><a href="mailto:service@zackware.de">{I("mail")} service@zackware.de</a></div></div></div></div></section>')
@@ -324,6 +324,8 @@ def frame(path, pre):
         s = re.sub(r'<nav class="crumb">.*?</nav>', f'<nav class="crumb"><a href="../index.html">Start</a> › <a href="{"../profi.html" if w[0] == "profi" else "../index.html#welt-" + w[0]}">{e(w[1])}</a> › {e(A[slug]["name"])}</nav>', s, count=1, flags=re.S)
         s = re.sub(r'<h2 style="margin-top:48px">Das könnte dich auch interessieren</h2><div class="grid">.*?</div></div></section>', lambda m: related(slug, '../') + '</div></section>', s, count=1, flags=re.S)
         s = sup(s, pre)
+        s = re.sub(r'(<!--obtn-->.*?<!--/obtn-->|<a class="btn full" href="#kontakt">.*?</a>)', lambda m: (f'<!--obtn--><a class="btn full" href="../bestellen.html?app={slug}&amp;art=kaufen">{I("cart")} Jetzt bestellen</a>'
+                   f'<a class="btn full lt obt2" href="../bestellen.html?app={slug}">14 Tage kostenlos testen</a><!--/obtn-->'), s, count=1, flags=re.S)
         a = A[slug]
         def stage(alt): return (f'<div class="stage astage"><div class="desk"></div><img class="shot ashot" src="../img/{a["shot"]}" alt="{alt}" data-zoom>'
                                 f'{box(slug, "b-main", False, "../", False)}</div><!--/astage-->')
@@ -336,8 +338,118 @@ def frame(path, pre):
     wr(path, s)
 
 def sitemap():
-    t = datetime.date.today().isoformat(); urls = ['', 'profi.html', 'impressum.html', 'datenschutz.html', 'sicherheit.html'] + [f'apps/{s}.html' for s in ORDER]
+    t = datetime.date.today().isoformat(); urls = ['', 'profi.html', 'bestellen.html', 'impressum.html', 'datenschutz.html', 'sicherheit.html'] + [f'apps/{s}.html' for s in ORDER]
     wr('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>https://zackware.de/{u}</loc><lastmod>{t}</lastmod></url>' for u in urls) + '</urlset>\n')
+
+
+# ---------- Bestellseite: Demo anfordern oder kaufen ----------
+ORDER_URL = 'https://bestellung.zackware.de/senden.php'
+_OJS = r'''
+(function(){
+var d=document,f=d.getElementById('of'),A=window.ZW_APPS,sel=[],mode='testen',t0=Date.now(),rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var $=function(s,r){return (r||d).querySelector(s)},$$=function(s,r){return [].slice.call((r||d).querySelectorAll(s))};
+var eur=function(n){return n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+function byS(s){for(var i=0;i<A.length;i++)if(A[i].s===s)return A[i]}
+// Vorauswahl aus dem Link: bestellen.html?app=zackimker&art=kaufen
+var q=new URLSearchParams(location.search);(q.get('app')||'').split(',').forEach(function(s){if(byS(s))sel.push(s)});if(q.get('art')==='kaufen')mode='kaufen';
+function setMode(m){mode=m;d.body.dataset.mode=m;$$('[name=mode]').forEach(function(r){r.checked=r.value===m});
+ $('#osub').innerHTML=m==='kaufen'?'Bestellung anfragen <i class="ar">→</i>':'Testversion anfordern <i class="ar">→</i>';bon()}
+function bon(){var b=$('#bonl'),sum=0,h='';
+ sel.forEach(function(s){var a=byS(s);sum+=a.p;h+='<p class="obl" data-s="'+s+'"><span><img src="img/'+s+'-icon.png" alt="" width="18" height="18">'+esc(a.n)+'</span><span>'+(mode==='kaufen'?eur(a.p):'0,00')+'</span><button type="button" class="bx-x" data-rm="'+s+'" aria-label="'+esc(a.n)+' entfernen">×</button></p>'});
+ if(!sel.length)h='<p class="dim empty">Noch leer – such dir links eine App aus.</p>';
+ if(mode==='kaufen'&&sel.length){h+='<p class="dim"><span>Abo-Gebühr</span><span>0,00</span></p><p class="dim"><span>Nutzer-Gebühr</span><span>0,00</span></p>';
+  if($('#ostick').checked)h+='<p class="dim"><span>USB-Stick per Post</span><span>Angebot</span></p>';
+  if($('#oupd').checked)h+='<p class="dim"><span>Update-Paket</span><span>Angebot</span></p>'}
+ if(mode==='testen'&&sel.length)h+='<p class="dim"><span>Testzeit</span><span>14 Tage</span></p><p class="dim"><span>Kosten</span><span>keine</span></p>';
+ b.innerHTML=h;
+ $('#bsum').innerHTML='<span>'+(mode==='kaufen'?'SUMME einmalig':'SUMME')+'</span><span>'+(mode==='kaufen'?eur(sum):'0,00')+' €</span>';
+ $('#bpk').hidden=!(mode==='kaufen'&&sel.length>1);
+ $('#bcnt').textContent=sel.length?(sel.length+(sel.length>1?' Apps':' App')+(mode==='kaufen'?' · '+eur(sum)+' €':' · gratis testen')):'Noch keine App';
+ d.body.classList.toggle('has',sel.length>0);
+ $$('.pick').forEach(function(p){var on=sel.indexOf(p.dataset.s)>-1;p.classList.toggle('on',on);p.querySelector('input').checked=on});
+ return sum}
+function fly(el){if(rm)return;var img=el.querySelector('img'),to=$('.obon'),r=img.getBoundingClientRect(),t=to.getBoundingClientRect();if(t.width===0)return;
+ var c=img.cloneNode();c.className='flyer';c.style.left=r.left+'px';c.style.top=r.top+'px';d.body.appendChild(c);
+ requestAnimationFrame(function(){c.style.transform='translate('+(t.left+t.width/2-r.left-20)+'px,'+(t.top+60-r.top)+'px) scale(.4) rotate(20deg)';c.style.opacity='.2'});
+ setTimeout(function(){c.remove();to.classList.remove('bump');void to.offsetWidth;to.classList.add('bump')},650)}
+$$('.pick').forEach(function(p){p.addEventListener('click',function(e){e.preventDefault();var s=p.dataset.s,i=sel.indexOf(s);if(i>-1)sel.splice(i,1);else{sel.push(s);fly(p)}bon()})});
+$('#bonl').addEventListener('click',function(e){var x=e.target.closest('[data-rm]');if(!x)return;sel.splice(sel.indexOf(x.dataset.rm),1);bon()});
+$$('[name=mode]').forEach(function(r){r.addEventListener('change',function(){setMode(r.value)})});
+['#ostick','#oupd'].forEach(function(id){$(id).addEventListener('change',bon)});
+// Suche und Bereiche
+var cur='alle';function filt(){var v=$('#oq').value.toLowerCase().trim(),n=0;$$('.pick').forEach(function(p){var ok=(cur==='alle'||p.dataset.w===cur)&&(!v||p.dataset.k.indexOf(v)>-1);p.hidden=!ok;if(ok)n++});$('#onone').hidden=n>0}
+$('#oq').addEventListener('input',filt);
+$$('.owc').forEach(function(b){b.addEventListener('click',function(){cur=b.dataset.w;$$('.owc').forEach(function(x){x.classList.toggle('on',x===b)});filt()})});
+$('#bgo').addEventListener('click',function(){var t=sel.length?$('#s4'):$('#s2');t.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'})});
+// Text für E-Mail (Plan B, falls der Versand nicht klappt)
+function mailText(v){return (mode==='kaufen'?'Bestellanfrage':'Testversion')+' über zackware.de\n\nApps: '+v.apps.join(', ')+(mode==='kaufen'?'\nSumme: '+v.summe+' (einmalig)'+(v.stick?'\nZusätzlich auf USB-Stick per Post':'')+(v.update?'\nUpdate-Paket gewünscht':''):(v.geraet.length?'\nGeräte: '+v.geraet.join(', '):''))+'\n\nName: '+v.name+(v.firma?'\nFirma: '+v.firma:'')+'\nE-Mail: '+v.email+(v.ort?'\nOrt: '+v.ort:'')+(v.nachricht?'\n\n'+v.nachricht:'')}
+f.addEventListener('submit',function(e){e.preventDefault();var err=$('#oerr');err.hidden=true;
+ var v={mode:mode,apps:sel.map(function(s){return byS(s).n}),name:f.name.value.trim(),firma:f.firma.value.trim(),email:f.email.value.trim(),ort:f.ort.value.trim(),nachricht:f.nachricht.value.trim(),
+  stick:mode==='kaufen'&&$('#ostick').checked,update:mode==='kaufen'&&$('#oupd').checked,geraet:$$('[name=geraet]:checked').map(function(x){return x.value}),dsgvo:f.dsgvo.checked,website:f.website.value,t:Math.round((Date.now()-t0)/1000)};
+ v.summe=eur(sel.reduce(function(s,x){return s+byS(x).p},0))+' €';
+ var bad=!v.apps.length?['Bitte such dir mindestens eine App aus.','#s2']:!v.name?['Bitte trag deinen Namen ein.','#fname']:!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)?['Bitte trag eine gültige E-Mail-Adresse ein.','#femail']:!v.dsgvo?['Bitte stimm der Datenschutzerklärung zu.','#fdsgvo']:null;
+ if(bad){err.textContent=bad[0];err.hidden=false;var t=$(bad[1]);t.scrollIntoView({behavior:rm?'auto':'smooth',block:'center'});if(t.focus)setTimeout(function(){t.focus()},300);return}
+ var btn=$('#osub');btn.disabled=true;btn.classList.add('busy');btn.innerHTML='Wird eingepackt …';
+ fetch(f.dataset.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)}).then(function(r){return r.json()}).then(function(r){
+  if(!r.ok)throw new Error(r.msg||'Fehler');done(v)}).catch(function(x){btn.disabled=false;btn.classList.remove('busy');setMode(mode);
+  var m=x&&x.message&&x.message!=='Failed to fetch'&&x.message.indexOf('JSON')<0&&x.message.indexOf('NetworkError')<0?x.message:'Der Versand hat gerade nicht geklappt.';
+  err.innerHTML=esc(m)+' <a href="mailto:service@zackware.de?subject='+encodeURIComponent((mode==='kaufen'?'Bestellung: ':'Testversion: ')+v.apps.join(', '))+'&body='+encodeURIComponent(mailText(v))+'">Dann einfach per E-Mail schicken →</a>';err.hidden=false})});
+function done(v){d.body.classList.add('sent');var s=$('#odone');
+ $('#dname').textContent=v.name.split(' ')[0];$('#dmail').textContent=v.email;$('#dwas').textContent=mode==='kaufen'?'Deine Bestellung':'Deine Anfrage für die Testversion';
+ $('#dnext').innerHTML=mode==='kaufen'?'<li><b>Ich melde mich</b> – meist am selben Tag, spätestens in 24 Stunden.</li><li><b>Du bekommst die Rechnung</b>'+(v.apps.length>1?' – bei mehreren Apps mit Paketpreis':'')+'.</li><li><b>Nach Zahlung</b> kommt dein Paket mit App, Windows-Programm, Anleitung und Freischalt-Schlüssel.</li>'
+  :'<li><b>Ich schicke dir die Testversion</b> – meist am selben Tag.</li><li><b>14 Tage voll nutzen</b> – mit deinen echten Daten, die bleiben auch nach dem Kauf.</li><li><b>Gefällt sie dir?</b> Dann bekommst du einen Schlüssel – fertig. Kein Abo, keine Kündigung.</li>';
+ $('#bstamp').textContent=mode==='kaufen'?'Bestellt':'Angefragt';f.hidden=true;s.hidden=false;s.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'})}
+setMode(mode);
+if(sel.length)setTimeout(function(){$('#s2').scrollIntoView({block:'start'})},50);
+})();
+'''
+
+def bestellen():
+    d = 'Apps von ZackWare kostenlos testen oder kaufen: auswählen, Kassenbon ansehen, abschicken. Einmal zahlen, kein Abo – persönlich aus Osteel.'
+    data = json.dumps([{'s': s, 'n': A[s]['name'], 'p': pnum(A[s]['price']), 'w': WORLD_OF[s][0]} for s in ORDER], ensure_ascii=False)
+    head = (f'<!doctype html>\n<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Testen oder bestellen | ZackWare – Software ohne Abo</title>'
+            f'<meta name="description" content="{e(d)}"><link rel="canonical" href="https://zackware.de/bestellen.html"><meta property="og:title" content="Testen oder bestellen | ZackWare"><meta property="og:description" content="{e(d)}">'
+            f'<meta property="og:type" content="website"><meta property="og:url" content="https://zackware.de/bestellen.html"><meta property="og:image" content="https://zackware.de/img/og.jpg"><meta property="og:locale" content="de_DE"><meta property="og:site_name" content="ZackWare">'
+            f'<meta name="theme-color" content="#F3EEE4"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v={CSSV}"></head><body class="orderp">')
+    wsel = '<button type="button" class="owc on" data-w="alle">Alle</button>' + ''.join(f'<button type="button" class="owc" data-w="{w[0]}" style="--wc:{w[4]}">{e(w[1])}</button>' for w in WORLDS)
+    picks = ''.join(f'<label class="pick" data-s="{s}" data-w="{WORLD_OF[s][0]}" data-k="{e((A[s]["name"] + " " + A[s]["tagline"] + " " + WORLD_OF[s][1]).lower())}" style="--c:{A[s]["color"]}">'
+                    f'<input type="checkbox" name="app" value="{s}"><img src="img/{s}-icon.png" alt="" width="44" height="44" loading="lazy"><span class="pk-t"><b>{e(A[s]["name"])}</b><small>{e(A[s]["tagline"])}</small></span>'
+                    f'<span class="pk-p">{e(A[s]["price"])}</span><span class="pk-c" aria-hidden="true">{I("check")}</span></label>' for s in ORDER)
+    form = f'''<form id="of" class="ofrm" data-url="{ORDER_URL}" novalidate>
+<section class="ost" id="s1"><h2><i>1</i> Was möchtest du?</h2><div class="modes">
+<label class="mode m-t"><input type="radio" name="mode" value="testen" checked><span class="mi">{I("spark")}</span><b>Erst mal testen</b><small>14 Tage kostenlos – voll nutzbar, mit deinen echten Daten. Die bleiben auch nach dem Kauf.</small><em>0,00 €</em></label>
+<label class="mode m-k"><input type="radio" name="mode" value="kaufen"><span class="mi">{I("check")}</span><b>Gleich kaufen</b><small>Kauflizenz – einmal zahlen, für immer nutzen. Mit Windows-Programm und Anleitung.</small><em>kein Abo</em></label></div></section>
+<section class="ost" id="s2"><h2><i>2</i> Welche Apps?</h2><p class="osub">Antippen legt sie auf den Kassenbon. Mehrere Apps? Dann gibt es einen fairen Paketpreis.</p>
+<div class="otools"><label class="osrch">{I("search")}<input id="oq" type="search" placeholder="Suchen, z. B. Rechnung, Pferd, Verein …" aria-label="Apps suchen"></label><div class="owcs">{wsel}</div></div>
+<div class="picks">{picks}</div><p class="dim" id="onone" hidden>Keine App gefunden. Deine Branche fehlt? Schreib es unten in die Nachricht – ich baue dir die passende App.</p></section>
+<section class="ost" id="s3"><h2><i>3</i> <span class="only-k">Wie willst du sie bekommen?</span><span class="only-t">Wo willst du testen?</span></h2>
+<div class="only-k opts"><label class="opt"><input type="checkbox" checked disabled><span><b>Download per E-Mail</b><small>App, Windows-Programm, Handy-App, Anleitung und Schlüssel – immer dabei</small></span></label>
+<label class="opt"><input type="checkbox" id="ostick"><span><b>Zusätzlich auf USB-Stick per Post</b><small>Alles fertig drauf, auch zum Arbeiten direkt vom Stick</small></span></label>
+<label class="opt"><input type="checkbox" id="oupd"><span><b>Update-Paket dazu</b><small>Neue Funktionen und Anpassungen an neue Vorschriften – freiwillig</small></span></label></div>
+<div class="only-t opts chipsel">{"".join(f'<label class="opt sm"><input type="checkbox" name="geraet" value="{x}"><span><b>{x}</b></span></label>' for x in ["Windows-PC", "Mac", "Tablet", "Handy"])}</div></section>
+<section class="ost" id="s4"><h2><i>4</i> Wer bist du?</h2><div class="ofg">
+<label class="of2"><span>Name *</span><input id="fname" name="name" autocomplete="name" required maxlength="80"></label>
+<label class="of2"><span>Firma / Verein</span><input name="firma" autocomplete="organization" maxlength="120"></label>
+<label class="of2"><span>E-Mail *</span><input id="femail" name="email" type="email" autocomplete="email" required maxlength="120"></label>
+<label class="of2"><span>PLZ und Ort</span><input name="ort" autocomplete="address-level2" maxlength="120"></label>
+<label class="of1"><span>Nachricht</span><textarea name="nachricht" rows="4" maxlength="3000" placeholder="Fragen, Wünsche, wie viele Arbeitsplätze …"></textarea></label>
+<label class="hp" aria-hidden="true">Webseite<input name="website" tabindex="-1" autocomplete="off"></label>
+<label class="of1 ock"><input id="fdsgvo" name="dsgvo" type="checkbox" required><span>Ich bin einverstanden, dass meine Angaben zur Bearbeitung meiner Anfrage per E-Mail an ZackWare gehen. Mehr dazu in der <a href="datenschutz.html#bestellung" target="_blank">Datenschutzerklärung</a>. *</span></label></div>
+<p class="oerr" id="oerr" role="alert" hidden></p>
+<button class="btn obtn" id="osub" type="submit">Testversion anfordern</button>
+<p class="small dim olegal"><span class="only-k">Das ist eine unverbindliche Bestellanfrage. Der Kauf kommt erst zustande, wenn ich ihn dir per E-Mail mit Rechnung bestätige. </span>Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Kein Abo, keine Kündigung.</p></section></form>
+<div class="odone" id="odone" hidden><div class="dck">{I("check")}</div><h2>Danke, <span id="dname"></span>!</h2><p class="lead"><span id="dwas"></span> ist unterwegs nach Osteel. Die Antwort kommt an <b id="dmail"></b>.</p>
+<ol class="dnext" id="dnext"></ol><p class="hand">Bis gleich – Michael</p><div class="cta"><a class="btn lt" href="index.html#apps">Weiter stöbern</a></div></div>'''
+    bonbox = (f'<aside class="obon-w"><div class="bon zw obon" data-tilt><div class="bon-h">{LOGO}<b>ZACKWARE</b><small>Michael Gieser · Osteel</small></div><div id="bonl"></div>'
+              f'<p class="sum" id="bsum"></p><p class="pk" id="bpk" hidden>Mehrere Apps: Ich mache dir einen <b>Paketpreis</b> – günstiger als die Summe.</p>'
+              f'<p class="ft">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.<br>Gehört dir. Für immer.</p><span class="stamp sm ost-st" id="bstamp">Bestellt</span></div>'
+              f'<div class="otrust"><span>{I("lock")} Daten bleiben bei dir</span><span>{I("noabo")} Kein Abo</span><span>{I("person")} Antwort vom Entwickler</span></div></aside>')
+    body = (f'<main><section class="ohero"><div class="wrap"><span class="over">Testen oder bestellen</span><h1>Such dir was aus.<br><span class="mk">Ich pack es ein.{MARK}</span></h1>'
+            f'<p class="lead">Apps auswählen, Kassenbon ansehen, abschicken. Du bekommst die Antwort persönlich von mir – meist noch am selben Tag.</p><span class="stamp">Kein Abo</span></div></section>'
+            f'<section class="sec osec"><div class="wrap ogrid">{form}{bonbox}</div></section>'
+            f'<div class="obar"><span id="bcnt">Noch keine App</span><button type="button" class="btn sm" id="bgo">Weiter {I("arrow")}</button></div></main>')
+    wr('bestellen.html', head + '\n' + INKF + header('') + body + footer('') + SCRIPT + f'<script>window.ZW_APPS={data};{_OJS}</script>\n</body></html>\n')
 
 # ---------- Wartung: Seite fuer Besucher zu, Zugang nur mit Code ----------
 GATE = re.compile(r'<script id="zwgate">.*?</script>', re.S)
@@ -347,7 +459,7 @@ def wartung():
     js = ('<script id="zwgate">(function(){var k="zw_zugang",c="' + c + '",ok=location.search.indexOf("zugang="+c)>-1;'
           'try{if(ok)localStorage.setItem(k,c);else ok=localStorage.getItem(k)===c}catch(e){}'
           'if(!ok){document.documentElement.style.display="none";location.replace("/wartung.html")}})();</script>')
-    files = ['index.html', 'profi.html'] + [f'apps/{s}.html' for s in ORDER]
+    files = ['index.html', 'profi.html', 'bestellen.html'] + [f'apps/{s}.html' for s in ORDER]
     for f in files:
         t = GATE.sub('', rd(f))
         if cfg.get('an'): t = t.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + js, 1)
@@ -355,7 +467,7 @@ def wartung():
     return cfg.get('an')
 
 if __name__ == '__main__':
-    index(); profi()
+    index(); profi(); bestellen()
     for f in ['impressum.html', 'datenschutz.html', 'sicherheit.html', '404.html']: frame(f, '/' if f == '404.html' else '')
     for s in ORDER: frame(f'apps/{s}.html', '../')
     sitemap(); print('fertig:', len(ORDER), 'App-Seiten'); print('WARTUNG AN – Webseite fuer Besucher zu' if wartung() else 'Webseite offen')
