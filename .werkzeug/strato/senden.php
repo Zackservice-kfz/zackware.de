@@ -1,6 +1,6 @@
 <?php
 /* Bestellformular von zackware.de -> Mail an service@zackware.de
-   Liegt auf dem STRATO-Webspace (bestellung.zackware.de/senden.php). Speichert nichts außer einer kurzen Sperrliste gegen Spam.
+   Liegt auf dem STRATO-Webspace im Ordner /bestellung, erreichbar als https://zackware.net/senden.php. Speichert nichts außer einer kurzen Sperrliste gegen Spam.
    © 2026 Michael Gieser – Osteel */
 date_default_timezone_set('Europe/Berlin');
 $TO = 'service@zackware.de';

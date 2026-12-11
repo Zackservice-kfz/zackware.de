@@ -343,7 +343,7 @@ def sitemap():
 
 
 # ---------- Bestellseite: Demo anfordern oder kaufen ----------
-ORDER_URL = 'https://bestellung.zackware.de/senden.php'
+ORDER_URL = 'https://zackware.net/senden.php'
 _OJS = r'''
 (function(){
 var d=document,f=d.getElementById('of'),A=window.ZW_APPS,sel=[],mode='testen',t0=Date.now(),rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
