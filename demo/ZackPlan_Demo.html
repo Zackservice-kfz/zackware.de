@@ -1,3 +1,4 @@
+<script>window.__ZPL_DEMO__=true;</script>
 <!doctype html>
 <html lang="de">
 <head>
@@ -6,9 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
 <meta name="description" content="ZackPlan – die App für Architektur- und Ingenieurbüros: HOAI-Honorar mit Abschlagsrechnung, Kostenverfolgung nach DIN 276, Leistungsverzeichnis mit Preisspiegel und GAEB, Nachtrags-Prüfer, Rechnungsprüfung, Bautagebuch, Mängel auf dem Plan, Bauzeitenplan, Zeiterfassung, Geld-Vorschau, E-Rechnung. Offline, ohne Abo.">
-<title>ZackPlan – Demo</title>
+<title>ZackPlan</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Cpath d='M14 52 32 12l18 40' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 38h22' stroke='%23f59e0b' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='12' r='4' fill='%23f59e0b'/%3E%3C/svg%3E">
-<script>window.__ZPL_DEMO__=true;</script>
 
 <style>:root{--g:#0f766e;--g2:#115e59;--g3:#134e4a;--gl:#ddf3ef;--gll:#f3fbf9;--sea:#2f7d6d;--seal:#dcefe9;--gold:#d99a2b;--goldl:#fbefd6;--red:#c0392b;--redl:#fbe6e3;--blue:#2c6e9b;--bluel:#e3eef6;--ink:#1d2329;--ink2:#3a434c;--muted:#6c737a;--bg:#f3f5f8;--card:#fff;--line:#dfe5ec;--line2:#edf1f5;--side-bg:#102a2a;--side-ink:#d9e1e7;--side-mut:#8fa0ad;--sh:0 1px 2px rgba(15,30,55,.05),0 6px 20px rgba(15,30,55,.06);--r:16px;--side:256px;color-scheme:light}
 [data-theme=dark]{--g:#2dd4bf;--g2:#5eead4;--g3:#99f6e4;--gl:#12302c;--gll:#0e2421;--sea:#5cc0a8;--seal:#183630;--gold:#f2b84b;--goldl:#3a2e14;--red:#ff7b6b;--redl:#3d1d19;--blue:#7fb5e0;--bluel:#172b3b;--ink:#ece7e1;--ink2:#cfc7bf;--muted:#9a938c;--bg:#14171a;--card:#1d2125;--line:#2d3237;--line2:#24282c;--side-bg:#0e1418;--sh:0 1px 2px rgba(0,0,0,.35);color-scheme:dark}
@@ -474,6 +474,27 @@ body:has(.modal-bg) .zl-b{display:none}
 .pin:hover{transform:translate(-50%,-50%) scale(1.15)}
 @media print{.tools,.g-row.click:hover{background:none}}
 
+.net-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:600 12.5px var(--body,inherit);cursor:pointer;white-space:nowrap}
+.net-pill i{width:9px;height:9px;border-radius:50%;background:#9aa0a6;flex:none}
+.net-pill[data-st=ok] i{background:#22a55a;box-shadow:0 0 0 3px rgba(34,165,90,.18)}
+.net-pill[data-st=busy] i{background:#e0a200;animation:netBlink 1s infinite}
+.net-pill[data-st=bad] i{background:#d93b3b}
+.net-pill[data-st=bad]{border-color:#d93b3b;color:#d93b3b}
+@keyframes netBlink{50%{opacity:.35}}
+.net-addr{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.net-url{font:700 17px ui-monospace,Consolas,monospace;padding:8px 12px;border-radius:10px;border:2px dashed var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.net-url:hover{border-color:var(--accent,#e8730c)}
+.net-code{font:800 20px ui-monospace,Consolas,monospace;letter-spacing:.18em}
+.net-choice{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.net-choice h4{margin:0 0 6px}
+.net-choice p{margin:0 0 8px;font-size:13.5px}
+@media (max-width:700px){#netBtn span{display:none}#netBtn{padding:0 9px}}
+.net-pill{color:var(--ink2,var(--text,inherit));background:var(--card,var(--surface,#fff));border-color:var(--line,#ddd)}
+.net-panel .kv{margin:8px 0}
+.net-url{color:var(--ink,var(--text,inherit));background:var(--card,var(--surface,#fff));border-color:var(--line,#ddd)}
+.net-url:hover{border-color:var(--g,var(--accent,#e8730c))}
+.net-choice{border-color:var(--line,#ddd)}
+.top .net-pill{height:40px;border-radius:12px}
 </style>
 </head>
 <body>
@@ -485,7 +506,7 @@ body:has(.modal-bg) .zl-b{display:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZPL_DEMO__;
 const APPNAME = 'ZackPlan';
-const VERSION = '1.0';
+const VERSION = '1.1';
 const DB_NAME = 'zackplan' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zpl' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -2509,6 +2530,498 @@ ACTS.obFinish = async () => {
   toast('Fertig! Leg jetzt deinen ersten Bauherrn und das erste Projekt an.', { ms: 7000 });
 };
 
+
+/* ---------- Netz (mehrere PCs): Einstellungen dieser App ---------- */
+const NZ_CFG = {
+  title: 'Büro-Netz', port: 8797, where: 'Alle Arbeitsplätze im Planungsbüro und der Laptop für die Baustelle', dev: 'z. B. Zeichenplatz 2, Laptop Bauleitung',
+  counters: ['counters'],
+  numbered: { docs: 'no', projects: 'no', customers: 'no' },
+  renum: { docs: r => nextDocNo(r.type, r.date), projects: r => nextProjNo(), customers: r => nextCustNo() },
+  blob: ['ph_']
+};
+/* =========================================================
+   Netz (mehrere PCs) – ZackWare, für Apps der ZackBüro-Bauart (data / save / store / ACTS).
+   Ein PC mit dem Windows-Programm ist der Haupt-PC und hält den Datenstand (lan.rs, Feature „lan“).
+   Alle anderen öffnen seine Adresse im Browser (oder verbinden sich in den Einstellungen).
+   Abgleich pro Eintrag: jeder Datensatz (id) und jede Einstellung hat eine Änderungszeit –
+   wer zuletzt geändert hat, gewinnt. Löschungen werden gemerkt. Doppelte Nummern werden neu vergeben.
+   Erwartet vorher:  const NZ_CFG = { title, port, where, dev, counters, numbered, renum, blob, local }
+   © 2026 Michael Gieser – Osteel
+   ========================================================= */
+const NZ_LS = LS_PREFIX + 'netz', NZ_SLS = LS_PREFIX + 'netzsync';
+const NZ_TAURI = !!(window.__TAURI_INTERNALS__ && typeof window.__TAURI_INTERNALS__.invoke === 'function');
+const NZ_SERVED = !!(window.__ZN__ && window.__ZN__.served);
+const NZ_PORT = NZ_CFG.port || 8790, NZ_T = NZ_CFG.title || 'Netz';
+const NZ_LOCAL = new Set(['meta', ...(NZ_CFG.local || [])]);
+const NZ_BLOB = NZ_CFG.blob || ['ph_'];
+let NZ = (() => { try { return JSON.parse(localStorage.getItem(NZ_LS) || '{}') || {}; } catch (e) { return {}; } })();
+const nzSave = () => { try { localStorage.setItem(NZ_LS, JSON.stringify(NZ)); } catch (e) {} };
+/* Abgleich-Stand dieses Geräts: t = Änderungszeit je Eintrag, del = Löschzeit, prev = Prüfsumme beim letzten Abgleich */
+let NZS = (() => { try { const x = JSON.parse(localStorage.getItem(NZ_SLS) || 'null'); if (x && x.t && x.del && x.prev) return x; } catch (e) {} return { t: {}, del: {}, prev: {}, hi: 0 }; })();
+const nzSaveS = () => { try { localStorage.setItem(NZ_SLS, JSON.stringify(NZS)); } catch (e) { console.warn('Netz-Stand nicht gespeichert', e); } };
+const net = { on: false, rev: 0, busy: false, gen: 0, pushedGen: 0, ok: null, err: '', last: 0, timer: null, pending: false, photoQ: new Set(), info: null, started: false, photoTry: 0, missing: 0 };
+const nzActive = () => !IS_DEMO && (NZ_SERVED || NZ.mode === 'host' || NZ.mode === 'client');
+const nzName = () => String(NZ.name || (NZ.mode === 'host' ? 'Haupt-PC' : '')).trim() || 'Gerät';
+const nzClone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+function nzBase() {
+  if (NZ_SERVED) return location.origin;
+  if (NZ.mode === 'host') return 'http://127.0.0.1:' + (NZ.port || NZ_PORT);
+  let u = String(NZ.url || '').trim().replace(/\/+$/, '');
+  if (u && !/^https?:\/\//i.test(u)) u = 'http://' + u;
+  if (u && !/:\d+$/.test(u.replace(/^https?:\/\//i, ''))) u += ':' + NZ_PORT;
+  return u;
+}
+const nzInv = (c, a) => window.__TAURI_INTERNALS__.invoke(c, a || {}).catch(e => { throw e instanceof Error ? e : new Error(String(e)); });
+function nzLicKey() { try { const a = (window.__ZL_CFG__ && window.__ZL_CFG__.app) || APPNAME; return localStorage.getItem('zacklic_' + a.replace(/[^A-Za-z0-9]/g, '') + '_key') || ''; } catch (e) { return ''; } }
+const nzNewCode = () => String(Math.floor(100000 + Math.random() * 900000));
+const nzToast = (m, o = {}) => toast(m, { err: !!o.error, ms: o.ms || 3800 });
+const nzConfirm = async (t, ok) => typeof confirmBox === 'function' ? confirmBox(t, ok || 'Ja') : confirm(t);
+
+async function nzFetch(path, opt = {}) {
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), opt.timeout || 15000);
+  try {
+    const r = await fetch(nzBase() + path + (path.includes('?') ? '&' : '?') + 'p=b1', {
+      method: opt.method || 'GET', body: opt.body, cache: 'no-store', signal: ctrl.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8', 'X-Zack-Code': String(NZ.code || ''), 'X-Zack-Geraet': encodeURIComponent(nzName()) }
+    });
+    if (r.status === 403) { const e = new Error('Der Zugangscode stimmt nicht.'); e.code = 'code'; throw e; }
+    return r;
+  } catch (e) {
+    if (e.code === 'code') throw e;
+    const x = new Error(e.name === 'AbortError' ? 'Haupt-PC antwortet nicht.' : 'Haupt-PC nicht erreichbar.'); x.code = 'net'; throw x;
+  } finally { clearTimeout(t); }
+}
+
+/* ---------- Kern: Einträge, Prüfsummen, Zusammenführen ---------- */
+const nzHash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36) + '.' + s.length.toString(36); };
+const nzIsColl = v => Array.isArray(v) && v.every(x => x && typeof x === 'object' && !Array.isArray(x) && x.id != null && x.id !== '');
+const nzIsObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const nzCollSet = () => new Set(typeof COLLECTIONS !== 'undefined' && Array.isArray(COLLECTIONS) ? COLLECTIONS : []);
+/** Alle abzugleichenden Einträge eines Datenstands: r|Liste|id → Datensatz, o|Bereich|Feld → Wert */
+function nzEntries(d) {
+  const out = new Map(), colls = nzCollSet();
+  Object.keys(d || {}).forEach(k => {
+    if (NZ_LOCAL.has(k)) return;
+    const v = d[k];
+    if (colls.has(k) ? Array.isArray(v) : nzIsColl(v)) { v.forEach(x => { if (x && x.id != null) { const key = 'r|' + k + '|' + x.id; if (!out.has(key)) out.set(key, x); } }); out.set('c|' + k, 1); }
+    else if (nzIsObj(v)) { Object.keys(v).forEach(s => out.set('o|' + k + '|' + s, v[s])); out.set('c|' + k, 2); }
+    else if (v !== undefined) out.set('o|' + k, v);
+  });
+  return out;
+}
+function nzIndex(d) { const idx = {}; nzEntries(d).forEach((v, k) => { if (k[0] !== 'c') idx[k] = nzHash(JSON.stringify(v) ?? 'u'); }); return idx; }
+const nzNow = () => { const n = Math.max(Date.now(), (NZS.hi || 0) + 1); NZS.hi = n; return n; };
+/** Lokale Änderungen seit dem letzten Abgleich mit Zeit versehen; liefert true, wenn sich etwas geändert hat */
+function nzStamp() {
+  const idx = nzIndex(data), P = NZS.prev; let now = net.editT || 0, ch = false;
+  net.editT = 0;
+  for (const k in idx) if (P[k] !== idx[k]) { now ||= nzNow(); NZS.t[k] = now; delete NZS.del[k]; ch = true; }
+  for (const k in P) if (!(k in idx)) { now ||= nzNow(); NZS.del[k] = now; delete NZS.t[k]; ch = true; }
+  NZS.prev = idx;
+  if (ch) nzSaveS();
+  return ch;
+}
+const nzCtrPath = k => { const p = k.split('|'); return (NZ_CFG.counters || []).some(c => c === p[1] || c === p[1] + '.' + p[2]); };
+function nzMax(a, b) {
+  if (typeof a === 'number' || typeof b === 'number') { const x = Number(a) || 0, y = Number(b) || 0; return Math.max(x, y); }
+  if (nzIsObj(a) && nzIsObj(b)) { const o = { ...a }; Object.keys(b).forEach(k => { o[k] = k in a ? nzMax(a[k], b[k]) : b[k]; }); return o; }
+  return b === undefined ? a : b;
+}
+/**
+ * Datenstand vom Haupt-PC (rd = { data, t, del }) mit den eigenen Daten zusammenführen.
+ * replace: nur die Daten des Haupt-PCs übernehmen. Liefert { push, remoteIds } – push: es gibt Eigenes, das der Haupt-PC noch nicht hat.
+ */
+function nzMergeDoc(rd, replace) {
+  nzStamp();
+  const R = rd.data || {}, Rt = rd.t || {}, Rd = rd.del || {};
+  const LE = nzEntries(data), RE = nzEntries(R);
+  const keys = new Set([...LE.keys(), ...RE.keys(), ...Object.keys(Rd), ...Object.keys(NZS.del)]);
+  const T = {}, D = {}, val = new Map(); let push = false, hi = NZS.hi || 0;
+  const remoteIds = {};
+  RE.forEach((v, k) => { if (k[0] === 'r') { const [, c, id] = k.split('|'); (remoteIds[c] ||= new Set()).add(id); } });
+  keys.forEach(k => {
+    if (k[0] === 'c') return;
+    const inL = LE.has(k), inR = RE.has(k);
+    const tl = inL ? (NZS.t[k] || 0) : (NZS.del[k] || -1), tr = inR ? (Rt[k] || 0) : (Rd[k] || -1);
+    hi = Math.max(hi, tl, tr);
+    let take;   // 'L' oder 'R'
+    if (replace) take = 'R';
+    else if (tl > tr) take = 'L'; else take = 'R';
+    if (inL && inR && nzCtrPath(k)) {
+      const m = nzMax(LE.get(k), RE.get(k)); val.set(k, m); T[k] = Math.max(tl, tr, 0);
+      if (JSON.stringify(m) !== JSON.stringify(RE.get(k))) push = true;
+      return;
+    }
+    const side = take === 'L' ? { has: inL, t: tl, v: LE.get(k) } : { has: inR, t: tr, v: RE.get(k) };
+    if (side.has) { val.set(k, side.v); T[k] = Math.max(side.t, 0); }
+    else if (side.t > 0) D[k] = side.t;
+    if (take === 'L' && (tl !== tr || inL !== inR)) push = true;
+  });
+  // alte Löschmerker (über 1 Jahr) vergessen
+  const old = Date.now() - 366 * 864e5; Object.keys(D).forEach(k => { if (D[k] < old) delete D[k]; });
+  nzApply(val, RE);
+  NZS.t = T; NZS.del = D; NZS.hi = hi;
+  if (typeof normalize === 'function') { const n = normalize(data); if (n && n !== data) data = n; }
+  NZS.prev = nzIndex(data);
+  if (nzRenumber(remoteIds)) { nzStamp(); push = true; }
+  nzSaveS();
+  return { push, remoteIds };
+}
+/** Zusammengeführte Werte in `data` schreiben – vorhandene Objekte bleiben erhalten (offene Fenster arbeiten weiter) */
+function nzApply(val, RE) {
+  const colls = nzCollSet(), groups = {};
+  val.forEach((v, k) => { const p = k.split('|'); (groups[p[1]] ||= []).push([p[0], p[2], v, k]); });
+  // Listen
+  const listKeys = new Set([...Object.keys(data).filter(k => !NZ_LOCAL.has(k) && (colls.has(k) ? Array.isArray(data[k]) : nzIsColl(data[k]))), ...[...RE.keys()].filter(k => k[0] === 'c' && RE.get(k) === 1).map(k => k.slice(2))]);
+  listKeys.forEach(c => {
+    if (NZ_LOCAL.has(c)) return;
+    const want = new Map((groups[c] || []).filter(g => g[0] === 'r').map(g => [String(g[1]), g[2]]));
+    const cur = Array.isArray(data[c]) ? data[c] : [], seen = new Set(), out = [];
+    cur.forEach(x => {
+      const id = String(x && x.id); if (seen.has(id) || !want.has(id)) return; seen.add(id);
+      const v = want.get(id);
+      if (v !== x) { const nv = nzClone(v); Object.keys(x).forEach(q => delete x[q]); Object.assign(x, nv); }
+      out.push(x);
+    });
+    // neue Einträge in der Reihenfolge des Haupt-PCs anhängen
+    const rl = []; RE.forEach((v, k) => { if (k.startsWith('r|' + c + '|')) rl.push(String(v.id)); });
+    [...rl, ...want.keys()].forEach(id => { if (seen.has(id) || !want.has(id)) return; seen.add(id); out.push(nzClone(want.get(id))); });
+    data[c] = out;
+  });
+  // Bereiche (Firma, Einstellungen …) und einzelne Werte
+  Object.keys(groups).forEach(c => {
+    if (listKeys.has(c) || NZ_LOCAL.has(c)) return;
+    const g = groups[c];
+    if (g.length === 1 && g[0][1] === undefined) { data[c] = nzClone(g[0][2]); return; }
+    const obj = nzIsObj(data[c]) ? data[c] : (data[c] = {}), keep = new Set();
+    g.forEach(([, s, v]) => { if (s === undefined) return; keep.add(s); if (JSON.stringify(obj[s]) !== JSON.stringify(v)) obj[s] = nzClone(v); });
+    Object.keys(obj).forEach(s => { if (!keep.has(s)) delete obj[s]; });
+  });
+}
+/** Zwei PCs haben gleichzeitig dieselbe Nummer vergeben: die eigene, noch nicht übertragene bekommt eine neue */
+function nzRenumber(remoteIds) {
+  let n = 0;
+  Object.entries(NZ_CFG.numbered || {}).forEach(([c, f]) => {
+    const list = Array.isArray(data[c]) ? data[c] : [], onSrv = remoteIds[c] || new Set();
+    const taken = new Set(list.filter(r => onSrv.has(String(r.id)) && r[f]).map(r => String(r[f])));
+    list.filter(r => r[f] && !onSrv.has(String(r.id)) && taken.has(String(r[f]))).forEach(r => {
+      const old = r[f], all = new Set(list.map(x => String(x[f] || '')));
+      let nr = '', tries = 0;
+      const gen = NZ_CFG.renum && NZ_CFG.renum[c];
+      if (gen) { do { try { nr = String(gen(r) || ''); } catch (e) { nr = ''; } } while (nr && all.has(nr) && ++tries < 60); }
+      if (!nr || all.has(nr)) {
+        const m = String(old).match(/^(.*?)(\d+)$/); if (!m) return;
+        let k = parseInt(m[2], 10); do { k++; nr = m[1] + String(k).padStart(m[2].length, '0'); } while (all.has(nr));
+      }
+      r[f] = nr; taken.add(nr); n++;
+      if (typeof touch === 'function') touch(r);
+      nzToast(`Nummer ${old} war schon vergeben (anderer PC) – neu: ${nr}`, { ms: 9000 });
+    });
+  });
+  return n;
+}
+
+/* ---------- Speichern abfangen: jede lokale Änderung geht ans Netz ---------- */
+let nzApplying = false;
+const nzSaveRaw = save;
+/* Zeitpunkt der Änderung merken (zählt beim Abgleich), dann ans Netz schicken */
+let nzStampT = null;
+const nzEdited = ms => {
+  if (nzApplying) return;
+  net.editT = nzNow(); net.gen++;
+  // im Netz: Änderung gleich mit ihrer Uhrzeit festhalten (auch offline – sonst zählt später die falsche Zeit)
+  if (nzActive() && NZ.joined) { clearTimeout(nzStampT); nzStampT = setTimeout(() => { try { nzStamp(); } catch (e) {} }, 200); }
+  if (net.on) nzSchedule(ms);
+};
+save = function (...a) { const r = nzSaveRaw.apply(this, a); nzEdited(500); return r; };
+{
+  const _flush = flushSave;
+  flushSave = async function (...a) { const ap = nzApplying, r = await _flush.apply(this, a); if (!ap) nzEdited(300); return r; };
+  const _set = store.set;
+  store.set = function (k, v) { if (net.on && !nzApplying && NZ_BLOB.some(p => String(k).startsWith(p))) net.photoQ.add(String(k)); return _set.call(store, k, v); };
+  store.nzSetRaw = (k, v) => _set.call(store, k, v);
+  const _close = closeModal;
+  closeModal = function (...a) { const r = _close.apply(this, a); if (net.pending) setTimeout(nzRefresh, 60); return r; };
+  const _render = render;
+  render = function (...a) { const r = _render.apply(this, a); try { nzBadge(); } catch (e) {} return r; };
+  if (typeof backupLabel === 'function') { const _bl = backupLabel; backupLabel = function () { return nzActive() && NZ.mode !== 'host' && NZ.joined ? '✓ Daten liegen auf dem Haupt-PC' : _bl(); }; }
+  if (typeof dataTab === 'function') {
+    const _dt = dataTab;
+    dataTab = function () { const h = _dt(), p = `<div style="grid-column:1/-1">${netzPanel()}</div>`, m = h.match(/^\s*<div class="grid[^"]*">/); return m ? m[0] + p + h.slice(m[0].length) : netzPanel() + h; };
+  }
+  if (ACTS.wipe) { const _w = ACTS.wipe; ACTS.wipe = (...a) => nzActive() ? nzToast(`Das ${NZ_T} ist eingeschaltet. Bitte zuerst unter Einstellungen → Sicherung das ${NZ_T} ausschalten bzw. die Verbindung trennen – sonst würden die Daten auf allen PCs gelöscht.`, { error: true, ms: 9000 }) : _w(...a); }
+  if (ACTS.restore) { const _rs = ACTS.restore; ACTS.restore = async (...a) => { if (net.on && !await nzConfirm(`Das ${NZ_T} ist eingeschaltet: Die Sicherung ersetzt die Daten auf ALLEN verbundenen PCs. Trotzdem eine Sicherung laden?`, 'Weiter')) return; return _rs(...a); }; }
+}
+function nzSchedule(ms) { clearTimeout(net.timer); net.timer = setTimeout(nzTick, ms); }
+
+async function nzMergeIn(doc, replace) {
+  const res = nzMergeDoc(doc, replace);
+  if (res.push) net.gen++;
+  nzApplying = true;
+  try { nzSaveRaw(); } finally { nzApplying = false; }
+  nzFetchPhotos();
+  return res;
+}
+async function flushSaveRaw() { nzApplying = true; try { await flushSave(); } finally { nzApplying = false; } }
+const nzBody = () => { const d = {}; Object.keys(data).forEach(k => { if (!NZ_LOCAL.has(k)) d[k] = data[k]; }); return JSON.stringify({ v: 2, app: APPNAME, at: Date.now(), by: nzName(), data: d, t: NZS.t, del: NZS.del }); };
+async function nzPull() { const r = await nzFetch('/api/daten', { timeout: 60000 }); if (!r.ok) throw new Error('Haupt-PC: Fehler ' + r.status); return r.json(); }
+async function nzPush() {
+  for (let tries = 0; tries < 6; tries++) {
+    await nzPushPhotos();
+    nzStamp();
+    const gen = net.gen;
+    const r = await nzFetch('/api/daten?basis=' + net.rev, { method: 'PUT', body: nzBody(), timeout: 60000 });
+    if (r.ok) { net.rev = (await r.json()).rev; net.pushedGen = gen; return true; }
+    if (r.status !== 409) throw new Error('Haupt-PC: Speichern fehlgeschlagen (' + r.status + ')');
+    const s = await nzPull();
+    if (s.doc) await nzMergeIn(s.doc);
+    net.rev = s.rev; nzRefresh();
+  }
+  throw new Error('Haupt-PC ist gerade sehr beschäftigt – nächster Versuch gleich.');
+}
+async function nzBlobKeys() { return (await store.keys()).filter(k => NZ_BLOB.some(p => k.startsWith(p))); }
+async function nzPushPhotos() {
+  for (const k of [...net.photoQ]) {
+    const v = (typeof photoCache !== 'undefined' && photoCache.get(k)) || await store.get(k);
+    if (v != null) { const r = await nzFetch('/api/foto?id=' + encodeURIComponent(k), { method: 'PUT', body: typeof v === 'string' ? v : JSON.stringify(v), timeout: 120000 }); if (!r.ok) return; }
+    net.photoQ.delete(k);
+  }
+}
+let nzPhotoRun = false;
+async function nzFetchPhotos() {
+  if (nzPhotoRun) return; nzPhotoRun = true; net.photoTry = Date.now();
+  try {
+    const have = new Set(await store.keys()), refs = new Set(), re = new RegExp('"((?:' + NZ_BLOB.map(p => p.replace(/[^A-Za-z0-9_]/g, '')).join('|') + ')[A-Za-z0-9_-]{2,80})"', 'g');
+    const txt = JSON.stringify(data); let m; while ((m = re.exec(txt))) refs.add(m[1]);
+    const miss = [...refs].filter(k => !have.has(k) && !(typeof photoCache !== 'undefined' && photoCache.has(k)));
+    let got = 0;
+    for (const k of miss) {
+      const r = await nzFetch('/api/foto?id=' + encodeURIComponent(k), { timeout: 120000 }).catch(() => null);
+      if (!r || !r.ok) continue;
+      const v = await r.text(); if (!v) continue;
+      await store.nzSetRaw(k, v); if (typeof photoCache !== 'undefined') photoCache.set(k, v); got++;
+    }
+    net.missing = miss.length - got;
+    if (got) nzRefresh();
+  } catch (e) {} finally { nzPhotoRun = false; }
+}
+/** Ansicht neu zeichnen – aber nicht, während jemand tippt oder ein Fenster offen hat */
+function nzRefresh() {
+  const a = document.activeElement, typing = a && a.matches && a.matches('input,textarea,select,[contenteditable]') && a.id !== 'q' && !a.closest('.modal-bg');
+  const modal = (typeof modalStack !== 'undefined' && modalStack.length) || document.querySelector('.modal-bg');
+  if (modal || typing) { net.pending = true; return; }
+  net.pending = false;
+  if (document.querySelector('.ob') && data.meta && data.meta.setupDone) document.body.innerHTML = '';
+  render();
+}
+async function nzTick() {
+  if (!net.on || net.busy) return;
+  net.busy = true;
+  try {
+    if (net.gen !== net.pushedGen) await nzPush();
+    else {
+      const r = await nzFetch('/api/stand', { timeout: 6000 }), { rev } = await r.json();
+      if (rev !== net.rev) {
+        const s = await nzPull();
+        if (s.doc) { await nzMergeIn(s.doc); net.rev = s.rev; if (net.gen !== net.pushedGen) await nzPush(); nzRefresh(); }
+        else { net.rev = s.rev; net.pushedGen = -1; }
+      }
+      if (net.photoQ.size) await nzPushPhotos();
+      if (net.missing && Date.now() - net.photoTry > 30000) nzFetchPhotos();
+    }
+    nzState(true);
+  } catch (e) { nzState(false, e); }
+  finally { net.busy = false; if (net.pending) nzRefresh(); }
+}
+function nzState(ok, e) {
+  const was = net.ok; net.ok = ok; net.err = ok ? '' : (e && e.message) || 'Fehler';
+  if (ok) net.last = Date.now();
+  if (was !== ok && was !== null) nzToast(ok ? `${NZ_T}: wieder verbunden.` : `${NZ_T}: ${net.err} Du kannst weiterarbeiten – Änderungen werden nachgeschickt.`, { error: !ok, ms: ok ? 3000 : 7000 });
+  if (e && e.code === 'code') { net.on = false; nzCodeModal(); }
+  nzBadge(); nzPanelRefresh();
+}
+function nzPanelRefresh() {
+  const p = document.getElementById('netPanel'); if (!p) return;
+  const a = document.activeElement; if (a && p.contains(a) && a.matches('input')) return;
+  p.outerHTML = netzPanel();
+}
+function nzBadge() {
+  let b = document.getElementById('netBtn');
+  if (!nzActive()) { if (b) b.remove(); return; }
+  if (!b) {
+    const top = document.querySelector('header.top'); if (!top) return;
+    const ref = top.querySelector('[data-act="quickAdd"]') || top.querySelector('.iconbtn:not(.burger)');
+    const html = '<button class="net-pill" id="netBtn" type="button" data-act="nzGo"><i></i><span>Netz</span></button>';
+    if (ref) ref.insertAdjacentHTML('beforebegin', html); else top.insertAdjacentHTML('beforeend', html);
+    b = document.getElementById('netBtn'); if (!b) return;
+  }
+  const st = !net.on ? 'off' : net.ok ? (net.gen !== net.pushedGen ? 'busy' : 'ok') : net.ok === false ? 'bad' : 'busy';
+  b.dataset.st = st;
+  b.title = st === 'ok' ? `${NZ_T} verbunden (${NZ.mode === 'host' ? 'dieser PC ist der Haupt-PC' : nzBase()})` : st === 'bad' ? `${NZ_T}: ` + net.err : st === 'off' ? `${NZ_T}: nicht verbunden` : `${NZ_T}: wird abgeglichen …`;
+}
+
+/* ---------- Start: beim Öffnen der App (nach dem Laden der eigenen Daten) ---------- */
+async function nzStart(first) {
+  if (!nzActive()) { nzBadge(); return; }
+  if (NZ_SERVED && !NZ.code) { nzBadge(); return nzCodeModal(); }
+  try {
+    if (NZ.mode === 'host' && !NZ_SERVED) {
+      if (!NZ_TAURI) throw new Error('Haupt-PC geht nur im Windows-Programm.');
+      if (!NZ.code) { NZ.code = nzNewCode(); nzSave(); }
+      net.info = await nzInv('zn_start', { port: Number(NZ.port || NZ_PORT), code: NZ.code, key: nzLicKey() });
+    }
+    const s = await nzPull();
+    const known = NZ.joined === 'b1';
+    // eigene Einträge? (mitgelieferte Vorlagen einer frischen App zählen nicht)
+    // (Vorlagen erkennt man am Inhalt – manche Apps geben ihnen bei jedem Start eine neue Kennung)
+    const sig = (k, v) => { const { id, ...r } = v || {}; return k.split('|')[1] + '|' + JSON.stringify(r); };
+    let fr = new Set(); try { if (typeof freshData === 'function') nzEntries(typeof normalize === 'function' ? normalize(freshData()) : freshData()).forEach((v, k) => { if (k[0] === 'r') fr.add(sig(k, v)); }); } catch (e) {}
+    const isSeed = (k, v) => k[0] === 'r' && fr.has(sig(k, v));
+    const hasLocal = [...nzEntries(data)].some(([k, v]) => k[0] === 'r' && !isSeed(k, v));
+    if (!known) { NZS = { t: {}, del: {}, prev: {}, hi: NZS.hi || 0 }; }
+    if (!s.doc) {
+      if (NZ.mode !== 'host') throw new Error(`Der Haupt-PC hat noch keine Daten. Bitte dort zuerst das ${NZ_T} einschalten.`);
+      // Haupt-PC: alles Vorhandene ist der Anfangsstand (Zeit 1 – jede spätere Änderung gewinnt)
+      if (!known) { NZS.prev = nzIndex(data); Object.keys(NZS.prev).forEach(k => { NZS.t[k] = 1; }); nzSaveS(); }
+      net.rev = s.rev; net.on = true; net.gen++;
+      (await nzBlobKeys()).forEach(k => net.photoQ.add(k));
+      await nzPush();
+    } else {
+      let replace = !known && !hasLocal && NZ.mode !== 'host';
+      if (!known && hasLocal && NZ.mode !== 'host') {
+        const a = await nzAsk('Auf diesem Gerät sind schon Daten', 'Dieses Gerät hat schon eigene Einträge gespeichert. Was soll damit passieren?',
+          [['merge', 'Mit dem Haupt-PC zusammenführen (nichts geht verloren)', true], ['replace', 'Nur die Daten des Haupt-PCs verwenden']]);
+        if (!a) throw Object.assign(new Error('Verbinden abgebrochen.'), { code: 'cancel' });
+        replace = a === 'replace';
+      }
+      if (!known && !replace) {
+        // unveränderte Vorlagen dieses Geräts weglassen, wenn der Haupt-PC in der Liste schon Einträge hat (sonst doppelt)
+        const RE = nzEntries((s.doc && s.doc.data) || {}), full = new Set([...RE.keys()].filter(k => k[0] === 'r').map(k => k.split('|')[1]));
+        nzEntries(data).forEach((v, k) => { if (isSeed(k, v)) { const c = k.split('|')[1]; if (full.has(c) && Array.isArray(data[c])) data[c] = data[c].filter(x => x !== v); } });
+        NZS.prev = nzIndex(data); Object.keys(NZS.prev).forEach(k => { NZS.t[k] = 1; });
+      }
+      await nzMergeIn(s.doc, replace);
+      net.rev = s.rev; net.on = true;
+      if (!known && !replace && hasLocal) { (await nzBlobKeys()).forEach(k => net.photoQ.add(k)); net.gen++; }
+      if (net.gen !== net.pushedGen) await nzPush();
+    }
+    if (data.meta && !data.meta.setupDone) { data.meta.setupDone = true; await flushSaveRaw(); }
+    NZ.joined = 'b1'; nzSave();
+    nzState(true);
+    if (first) nzToast(NZ.mode === 'host' && !NZ_SERVED ? `${NZ_T} läuft – dieser PC ist der Haupt-PC.` : 'Mit dem Haupt-PC verbunden.');
+    if (document.querySelector('.ob')) document.body.innerHTML = '';
+    nzRefresh();
+  } catch (e) {
+    net.on = !!NZ.joined && e.code === 'net';   // schon einmal verbunden: offline weiterarbeiten, später nachschicken
+    nzState(false, e);
+    if (first || !NZ.joined) nzToast(`${NZ_T}: ` + e.message, { error: true, ms: 8000 });
+  }
+  if (!net.started) {
+    net.started = true;
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && net.on) nzSchedule(50); });
+    setInterval(() => { if (net.on) nzTick(); else if (nzActive() && NZ.joined && net.ok === false && net.err && !/Zugangscode/.test(net.err)) nzStart(false); }, 2500);
+    window.addEventListener('beforeunload', () => { try { nzStamp(); } catch (e) {} });
+  }
+}
+
+/* ---------- Fenster ---------- */
+let nzAskRes = null;
+function nzAsk(title, text, btns) {
+  return new Promise(res => {
+    let done = false; nzAskRes = v => { if (done) return; done = true; nzAskRes = null; res(v); };
+    openModal({ title: esc(title), body: `<p style="margin-top:0">${esc(text)}</p><div style="display:grid;gap:8px">${btns.map(([v, l, p]) => `<button class="btn ${p ? 'btn-p' : ''}" data-act="nzAsk:${v}">${esc(l)}</button>`).join('')}</div>`, onClose: () => nzAskRes && nzAskRes('') });
+  });
+}
+function nzCodeModal() {
+  if (document.getElementById('nzCode')) return;
+  openModal({
+    title: 'Mit dem Haupt-PC verbinden',
+    body: `<p class="muted" style="margin-top:0">Den Zugangscode siehst du auf dem Haupt-PC unter Einstellungen → Sicherung → ${esc(NZ_T)}.</p>
+      <div class="fg"><div class="f"><label for="nzCode">Zugangscode</label><input id="nzCode" inputmode="numeric" autocomplete="off" value="${esc(NZ.code || '')}" placeholder="6 Ziffern"></div>
+      <div class="f"><label for="nzName">Name dieses Geräts</label><input id="nzName" value="${esc(NZ.name || '')}" placeholder="${esc(NZ_CFG.dev || 'z. B. Büro 2')}"></div></div>
+      ${net.err && /Zugangscode/.test(net.err) && NZ.code ? '<div class="note red" style="margin-top:10px">Der Zugangscode stimmt nicht – bitte neu eingeben.</div>' : ''}`,
+    foot: '<button class="btn" data-close>Später</button><button class="btn btn-p" data-act="nzCodeOk">Verbinden</button>'
+  });
+  const i = document.getElementById('nzCode'); if (i) i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ACTS.nzCodeOk(); } });
+}
+ACTS.nzCodeOk = () => {
+  const c = (document.getElementById('nzCode')?.value || '').replace(/\D/g, '');
+  if (c.length < 4) return nzToast('Bitte den Zugangscode vom Haupt-PC eingeben.', { error: true });
+  NZ.code = c; NZ.name = (document.getElementById('nzName')?.value || '').trim(); nzSave(); closeModal(); net.err = ''; nzStart(true);
+};
+ACTS.nzAsk = v => { const f = nzAskRes; nzAskRes = null; closeModal(); f && f(v); };
+ACTS.nzGo = () => { go('settings', { tab: 'data' }); setTimeout(() => document.getElementById('netPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); };
+ACTS.nzCopy = a => { const t = decodeURIComponent(a); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => nzToast('Adresse kopiert: ' + t), () => nzToast(t)); };
+ACTS.nz = a => nzAct(a);
+
+/* ---------- Einstellungen ---------- */
+async function nzHostOn() {
+  NZ = { ...NZ, mode: 'host', port: Number(document.getElementById('nzPort')?.value || NZ.port || NZ_PORT) || NZ_PORT, code: NZ.code || nzNewCode(), name: NZ.name || 'Haupt-PC' };
+  nzSave(); await nzStart(true); nzHostInfo();
+}
+async function nzHostInfo() {
+  if (!NZ_TAURI || NZ.mode !== 'host') return;
+  try { net.info = await nzInv('zn_status'); } catch (e) {}
+  nzPanelRefresh();
+}
+async function nzOff() {
+  const host = NZ.mode === 'host';
+  if (!await nzConfirm(host ? `${NZ_T} ausschalten? Die anderen PCs können dann nicht mehr auf die Daten zugreifen. Die Daten bleiben auf diesem PC.` : 'Verbindung zum Haupt-PC trennen? Die Daten bleiben auf diesem Gerät, werden aber nicht mehr abgeglichen.', host ? 'Ausschalten' : 'Trennen')) return;
+  if (host && NZ_TAURI) { try { await nzInv('zn_stop'); } catch (e) {} }
+  net.on = false; net.ok = null; net.err = '';
+  NZ = { name: NZ.name, port: NZ.port, code: host ? NZ.code : '' }; nzSave();
+  nzBadge(); render(); nzToast(host ? `${NZ_T} ausgeschaltet.` : 'Verbindung getrennt.');
+}
+async function nzClientOn() {
+  const url = (document.getElementById('nzUrl')?.value || '').trim(), code = (document.getElementById('nzCodeIn')?.value || '').replace(/\D/g, ''), name = (document.getElementById('nzNameIn')?.value || '').trim();
+  if (!url) return nzToast('Bitte die Adresse des Haupt-PCs eingeben, z. B. 192.168.178.20', { error: true });
+  if (code.length < 4) return nzToast('Bitte den Zugangscode vom Haupt-PC eingeben.', { error: true });
+  NZ = { ...NZ, mode: 'client', url, code, name: name || NZ.name || '' }; delete NZ.joined; nzSave();
+  await nzStart(true);
+}
+function netzPanel() {
+  const t = x => x ? new Date(x).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '–';
+  const kv = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
+  const pillSt = net.on ? (net.ok ? 'ok' : net.ok === false ? 'bad' : 'busy') : 'off';
+  const head = `<div class="sec-t" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">${typeof svg === 'function' ? svg('monitor') : ''} ${esc(NZ_T)} (mehrere PCs)</h3>${nzActive() ? `<span class="net-pill" data-st="${pillSt}"><i></i><span>${net.on ? (net.ok ? 'verbunden' : net.ok === false ? 'gestört' : 'verbindet …') : 'aus'}</span></span>` : ''}</div>`;
+  const wrap = inner => `<div class="card pad net-panel" id="netPanel">${head}${inner}</div>`;
+  if (IS_DEMO) return wrap(`<p class="muted" style="margin-top:0">In der Vollversion arbeiten ${esc(NZ_CFG.where || 'mehrere PCs')} gleichzeitig mit denselben Daten: Ein PC mit dem Windows-Programm ist der Haupt-PC, alle anderen öffnen die App im Browser über seine Adresse. Ohne Cloud, ohne Internet – nur im eigenen Netz. Mehrere PCs kosten nichts extra.</p>`);
+  const status = net.err ? `<div class="note red" style="margin:10px 0">${esc(net.err)}</div>` : '';
+  if (NZ.mode === 'host' && !NZ_SERVED) {
+    const i = net.info || {}, port = i.port || NZ.port || NZ_PORT;
+    const addrs = [...(i.ips || []).map(ip => `http://${ip}:${port}`), i.host ? `http://${i.host}:${port}` : ''].filter(Boolean);
+    const devs = (i.devices || []).filter(d => d[1] !== '127.0.0.1').map(d => `<tr><td><b>${esc(d[0] || 'ohne Namen')}</b></td><td>${esc(d[1])}</td><td>${t(d[2])}</td></tr>`).join('');
+    return wrap(`<p class="muted" style="margin-top:0">Dieser PC ist der <b>Haupt-PC</b>. Lass das Programm geöffnet (darf verkleinert sein). Auf den anderen PCs, Tablets oder Handys im selben Netz im Browser eingeben:</p>
+      <div class="net-addr">${addrs.map(a => `<button class="net-url" data-act="nzCopy:${encodeURIComponent(a)}" title="Kopieren">${esc(a)}</button>`).join('') || '<span class="muted">Adresse wird ermittelt …</span>'}</div>
+      <dl class="kv">${kv('Zugangscode', `<span class="net-code">${esc(NZ.code || '')}</span> <button class="btn btn-sm" data-act="nz:newcode">neuen Code erzeugen</button>`)}${kv('Zuletzt abgeglichen', t(net.last))}</dl>${status}
+      ${devs ? `<h4 style="margin:14px 0 6px">Verbundene Geräte</h4><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Gerät</th><th>Adresse</th><th>zuletzt</th></tr></thead><tbody>${devs}</tbody></table></div>` : '<p class="muted small">Noch kein anderes Gerät verbunden.</p>'}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" data-act="nz:refresh">Aktualisieren</button><button class="btn" data-act="nz:off">${esc(NZ_T)} ausschalten</button></div>`);
+  }
+  if (NZ_SERVED || NZ.mode === 'client') {
+    return wrap(`<dl class="kv">${kv('Haupt-PC', esc(nzBase()))}${kv('Dieses Gerät', `${esc(nzName())} <button class="btn btn-sm" data-act="nz:code">ändern</button>`)}${kv('Zuletzt abgeglichen', t(net.last))}</dl>${status}
+      <p class="muted small">Alle Änderungen gehen sofort an den Haupt-PC und von dort an alle anderen Geräte. Ist der Haupt-PC kurz nicht erreichbar, kannst du weiterarbeiten – die Änderungen werden nachgeschickt.</p>
+      ${NZ_SERVED ? '' : `<div style="margin-top:8px"><button class="btn" data-act="nz:off">Verbindung trennen</button></div>`}`);
+  }
+  return wrap(`<p class="muted" style="margin-top:0">${esc(NZ_CFG.where || 'Mehrere PCs')} arbeiten gleichzeitig mit denselben Daten – ohne Cloud, nur im eigenen Netz, ohne Aufpreis. Ein PC mit dem <b>Windows-Programm</b> wird Haupt-PC. Alle anderen öffnen im Browser seine Adresse (oder verbinden sich hier).</p>
+    ${NZ_TAURI ? `<div class="net-choice"><h4>Dieser PC wird der Haupt-PC</h4><p class="muted">Am besten der PC, der den ganzen Tag läuft.</p>
+      <div class="f" style="max-width:160px"><label for="nzPort">Port</label><input id="nzPort" inputmode="numeric" value="${esc(NZ.port || NZ_PORT)}"></div>
+      <button class="btn btn-p" data-act="nz:host" style="margin-top:10px">Haupt-PC einschalten</button></div>` : ''}
+    <div class="net-choice"><h4>Mit einem Haupt-PC verbinden</h4>
+      <div class="fg"><div class="f"><label for="nzUrl">Adresse des Haupt-PCs</label><input id="nzUrl" value="${esc(NZ.url || '')}" placeholder="z. B. 192.168.178.20:${NZ_PORT}"></div>
+      <div class="f"><label for="nzCodeIn">Zugangscode</label><input id="nzCodeIn" inputmode="numeric" placeholder="6 Ziffern"></div>
+      <div class="f"><label for="nzNameIn">Name dieses Geräts</label><input id="nzNameIn" value="${esc(NZ.name || '')}" placeholder="${esc(NZ_CFG.dev || 'z. B. Büro 2')}"></div></div>
+      <button class="btn" data-act="nz:client" style="margin-top:10px">Verbinden</button></div>
+    <p class="muted small" style="margin-bottom:0">Tipp: Am einfachsten öffnest du auf den anderen Geräten die Adresse des Haupt-PCs im Browser – dann ist dort nichts zu installieren.</p>`);
+}
+function nzAct(a) {
+  if (a === 'host') return nzHostOn();
+  if (a === 'client') return nzClientOn();
+  if (a === 'off') return nzOff();
+  if (a === 'refresh') { nzSchedule(10); return nzHostInfo(); }
+  if (a === 'code') return nzCodeModal();
+  if (a === 'newcode') return nzConfirm('Neuen Zugangscode erzeugen? Alle anderen Geräte müssen danach den neuen Code eingeben.', 'Neuer Code').then(ok => { if (!ok) return; NZ.code = nzNewCode(); nzSave(); return nzStart(false).then(nzHostInfo); });
+}
+
 async function boot() {
   await store.init();
   let saved; try { saved = await store.get('data'); } catch (e) { saved = null; }
@@ -2521,6 +3034,7 @@ async function boot() {
   if (act && IS_DEMO) setTimeout(() => runAct(decodeURIComponent(act)), 150);
   if (store.mode !== 'idb') toast('Hinweis: Der Browser erlaubt nur den Notfallspeicher. Bitte oft sichern.', { ms: 7000 });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && window.__ZPL_SW__) navigator.serviceWorker.register('sw.js').catch(() => {});
+  nzStart(false);
   window.__ready = true;
 }
 window.addEventListener('beforeunload', () => { if (saveTimer) { clearTimeout(saveTimer); store.set('data', data); } });
