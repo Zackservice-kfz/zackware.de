@@ -414,6 +414,22 @@ details.more[open] summary{border-color:var(--line-strong);background:var(--surf
   .board{background:#fff;color:#000;border:1px solid #999}
   .board *{color:#000!important}
 }
+.net-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:600 12.5px var(--body,inherit);cursor:pointer;white-space:nowrap}
+.net-pill i{width:9px;height:9px;border-radius:50%;background:#9aa0a6;flex:none}
+.net-pill[data-st=ok] i{background:#22a55a;box-shadow:0 0 0 3px rgba(34,165,90,.18)}
+.net-pill[data-st=busy] i{background:#e0a200;animation:netBlink 1s infinite}
+.net-pill[data-st=bad] i{background:#d93b3b}
+.net-pill[data-st=bad]{border-color:#d93b3b;color:#d93b3b}
+@keyframes netBlink{50%{opacity:.35}}
+.net-addr{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.net-url{font:700 17px ui-monospace,Consolas,monospace;padding:8px 12px;border-radius:10px;border:2px dashed var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.net-url:hover{border-color:var(--accent,#e8730c)}
+.net-code{font:800 20px ui-monospace,Consolas,monospace;letter-spacing:.18em}
+.net-choice{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.net-choice h4{margin:0 0 6px}
+.net-choice p{margin:0 0 8px;font-size:13.5px}
+@media (max-width:700px){#netBtn span{display:none}#netBtn{padding:0 9px}}
+#netPanel table{width:100%;border-collapse:collapse;font-size:13.5px}#netPanel th,#netPanel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}#netPanel th{font-size:12px;color:var(--muted);font-weight:600}
 </style>
 </head>
 <body>
@@ -450,7 +466,7 @@ details.more[open] summary{border-color:var(--line-strong);background:var(--surf
    © 2026 Michael Gieser – Osteel. Alle Rechte vorbehalten.
    Daten bleiben auf dem Gerät (IndexedDB, Fotos getrennt gespeichert).
    ========================================================= */
-const APP_VERSION = '9.1';
+const APP_VERSION = '9.2';
 const COPYRIGHT = '© 2026 Michael Gieser – Osteel';
 const IS_PWA = !!window.__HM_PWA__;
 const IS_DEMO = !!window.__HM_DEMO__;
@@ -1436,6 +1452,7 @@ function viewSettings() {
     </div>
   </div>
   </div>
+  <div style="margin-top:20px">${netzPanel()}</div>
   <div style="margin-top:20px">${syncPanel()}</div>`;
 }
 
@@ -1479,7 +1496,7 @@ function render() {
   else if (view === 'tasks') app.innerHTML = viewTasks();
   else if (view === 'times') app.innerHTML = viewTimes();
   else if (view === 'messages') app.innerHTML = viewMessages();
-  else if (view === 'settings') { app.innerHTML = viewSettings(); fillAppStatus(); }
+  else if (view === 'settings') { app.innerHTML = viewSettings(); fillAppStatus(); if (NZ.mode === 'host') nzHostInfo(); }
   else app.innerHTML = viewTable(view);
   applySearch();
 }
@@ -3131,6 +3148,7 @@ function backupState() {
   const every = b.every ?? 7, ch = num(b.changes);
   const ago = days === null ? 'noch nie' : days <= 0 ? 'heute' : days === 1 ? 'gestern' : `vor ${days} Tagen`;
   if (!hasData) return { level: 'ok', short: 'Noch keine Daten', msg: '' };
+  if (nzActive() && NZ.mode !== 'host' && NZ.joined) return { level: 'ok', short: 'Daten liegen auf dem Haupt-PC', msg: '' };
   if (days === null) return { level: every ? 'late' : 'ok', short: 'Noch nie gesichert', msg: 'Es gibt noch keine Datensicherung.' };
   const late = every > 0 && days >= every && ch > 0;
   return { level: late && days >= every * 2 ? 'late' : late ? 'due' : 'ok', short: `Gesichert: ${ago}`, msg: `Letzte Sicherung ${ago}${ch ? `, seitdem ${plural(ch, 'Änderung', 'Änderungen')}` : ''}.` };
@@ -3267,6 +3285,325 @@ function toast(msg, { error = false, ms = 3800, action = null } = {}) {
   toastTimer = setTimeout(() => root.innerHTML = '', action ? Math.max(ms, 6000) : ms);
 }
 
+/* Netz: Namen, die das Modul erwartet */
+const LS_BASE = LS_FALLBACK_PREFIX, PROFILE = { id: 'b1' }, EDITION = 'hausmeister', APPNAME = 'Hausmeister Pro';
+
+/* =========================================================
+   Hausmeister-Netz: mehrere PCs (Büro, Werkstatt, Lager, Theke) arbeiten mit denselben Daten.
+   Der Haupt-PC (Windows-Programm) hält den Datenstand, alle anderen öffnen ihn im Browser.
+   Gleicher Abgleich wie Handy ↔ PC (mergeSync): Wer zuletzt geändert hat, gewinnt pro Eintrag.
+   ========================================================= */
+const NZ_LS = LS_BASE + 'netz';
+const NZ_TAURI = !!(window.__TAURI_INTERNALS__ && typeof window.__TAURI_INTERNALS__.invoke === 'function');
+const NZ_SERVED = !!(window.__ZN__ && window.__ZN__.served);
+const NZ_PORT = 8794;
+let NZ = (() => { try { return JSON.parse(localStorage.getItem(NZ_LS) || '{}') || {}; } catch (e) { return {}; } })();
+const nzSave = () => { try { localStorage.setItem(NZ_LS, JSON.stringify(NZ)); } catch (e) {} };
+const net = { on: false, rev: 0, busy: false, gen: 0, pushedGen: 0, ok: null, err: '', last: 0, timer: null, pending: false, photoQ: new Set(), info: null, devices: [], started: false };
+const nzActive = () => !IS_DEMO && (NZ_SERVED || NZ.mode === 'host' || NZ.mode === 'client');
+const nzName = () => String(NZ.name || (NZ.mode === 'host' ? 'Haupt-PC' : '')).trim() || 'Gerät';
+function nzBase() {
+  if (NZ_SERVED) return location.origin;
+  if (NZ.mode === 'host') return 'http://127.0.0.1:' + (NZ.port || NZ_PORT);
+  let u = String(NZ.url || '').trim().replace(/\/+$/, '');
+  if (u && !/^https?:\/\//i.test(u)) u = 'http://' + u;
+  if (u && !/:\d+$/.test(u.replace(/^https?:\/\//i, ''))) u += ':' + NZ_PORT;
+  return u;
+}
+const nzInv = (c, a) => window.__TAURI_INTERNALS__.invoke(c, a || {}).catch(e => { throw e instanceof Error ? e : new Error(String(e)); });
+const nzPick = d => { const o = { company: d.company }; SYNC_COLS.forEach(c => { o[c] = d[c]; }); return o; };
+function nzLicKey() { try { const a = (window.__ZL_CFG__ && window.__ZL_CFG__.app) || APPNAME; return localStorage.getItem('zacklic_' + a.replace(/[^A-Za-z0-9]/g, '') + '_key') || ''; } catch (e) { return ''; } }
+const nzNewCode = () => String(Math.floor(100000 + Math.random() * 900000));
+
+async function nzFetch(path, opt = {}) {
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), opt.timeout || 15000);
+  try {
+    const r = await fetch(nzBase() + path + (path.includes('?') ? '&' : '?') + 'p=' + encodeURIComponent(PROFILE.id), {
+      method: opt.method || 'GET', body: opt.body, cache: 'no-store', signal: ctrl.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8', 'X-Zack-Code': String(NZ.code || ''), 'X-Zack-Geraet': encodeURIComponent(nzName()) }
+    });
+    if (r.status === 403) { const e = new Error('Der Zugangscode stimmt nicht.'); e.code = 'code'; throw e; }
+    return r;
+  } catch (e) {
+    if (e.code === 'code') throw e;
+    const x = new Error(e.name === 'AbortError' ? 'Haupt-PC antwortet nicht.' : 'Haupt-PC nicht erreichbar.'); x.code = 'net'; throw x;
+  } finally { clearTimeout(t); }
+}
+
+/* ---------- Speichern abfangen: jede lokale Änderung geht ans Netz ---------- */
+let nzApplying = false;
+{
+  const _persist = persist;
+  persist = function (extra = {}) {
+    const job = _persist(extra);
+    if (net.on && !nzApplying) {
+      net.gen++;
+      Object.keys(extra.put || {}).forEach(k => { if (k.startsWith(PHOTO_PREFIX)) net.photoQ.add(k.slice(PHOTO_PREFIX.length)); });
+      nzSchedule(500);
+    }
+    return job;
+  };
+  const _close = closeModal;
+  closeModal = function () { _close(); if (net.pending) setTimeout(nzRefresh, 60); };
+}
+function nzSchedule(ms) { clearTimeout(net.timer); net.timer = setTimeout(nzTick, ms); }
+
+/** Datenstand vom Haupt-PC einmischen (lokale, noch nicht gesendete Änderungen bleiben erhalten) */
+async function nzMergeIn(doc, replace) {
+  await saveChain;
+  stampChanges();
+  const remote = normalize(clone(doc.data || {}));
+  let res;
+  if (replace) res = { data: nzPick(remote), sync: doc.sync || emptySync() };
+  else res = mergeSync({ data: nzPick(data), sync }, { data: nzPick(remote), sync: doc.sync || emptySync() });
+  const serverIds = {}; SYNC_COLS.forEach(c => { serverIds[c] = new Set((remote[c] || []).map(r => String(r.id))); });
+  SYNC_COLS.forEach(c => { data[c] = res.data[c]; });
+  data.company = { ...res.data.company, lastBackup: data.company.lastBackup };
+  data = normalize(data); sync = res.sync;
+  const renamed = nzRenumber(serverIds);
+  syncPrev = syncIndex();
+  if (renamed) { stampChanges(); net.gen++; }
+  nzApplying = true;
+  try { await persist(); } finally { nzApplying = false; }
+  await preloadPhotos();
+  nzFetchPhotos();
+  return res;
+}
+/** Zwei PCs haben gleichzeitig eine Nummer vergeben (z. B. RE-2026-014): die eigene, neue bekommt die nächste freie */
+function nzRenumber(serverIds) {
+  let n = 0;
+  ['invoices', 'offers', 'orders', 'contracts'].forEach(c => {
+    const list = data[c] || [], taken = new Set(list.filter(r => serverIds[c].has(String(r.id))).map(r => r.number).filter(Boolean));
+    list.filter(r => r.number && !serverIds[c].has(String(r.id)) && taken.has(r.number)).forEach(r => {
+      const m = String(r.number).match(/^(.*?)(\d+)$/); if (!m) return;
+      let k = parseInt(m[2], 10), nr;
+      const all = new Set(list.map(x => x.number));
+      do { k++; nr = m[1] + String(k).padStart(m[2].length, '0'); } while (all.has(nr));
+      toast(`Nummer ${r.number} war schon vergeben (anderer PC) – neu: ${nr}`, { ms: 8000 });
+      r.number = nr; taken.add(nr); n++;
+    });
+  });
+  return n;
+}
+async function nzPull() { const r = await nzFetch('/api/daten', { timeout: 60000 }); if (!r.ok) throw new Error('Haupt-PC: Fehler ' + r.status); return r.json(); }
+async function nzPush() {
+  for (let tries = 0; tries < 5; tries++) {
+    await saveChain; stampChanges();
+    const gen = net.gen;
+    const body = JSON.stringify({ v: 1, app: EDITION, at: Date.now(), by: nzName(), data: nzPick(data), sync });
+    const r = await nzFetch('/api/daten?basis=' + net.rev, { method: 'PUT', body, timeout: 60000 });
+    if (r.ok) { net.rev = (await r.json()).rev; net.pushedGen = gen; await nzPushPhotos(); return true; }
+    if (r.status !== 409) throw new Error('Haupt-PC: Speichern fehlgeschlagen (' + r.status + ')');
+    const s = await nzPull();
+    if (s.doc) await nzMergeIn(s.doc);
+    net.rev = s.rev; nzRefresh();
+  }
+  throw new Error('Haupt-PC ist gerade sehr beschäftigt – nächster Versuch gleich.');
+}
+async function nzPushPhotos() {
+  if (!net.photoQ.size) return;
+  const ids = [...net.photoQ], got = await Store.getMany(ids.map(x => PHOTO_PREFIX + x));
+  for (const id of ids) {
+    const v = got[PHOTO_PREFIX + id] || photoCache.get(id);
+    if (v) { const r = await nzFetch('/api/foto?id=' + encodeURIComponent(id), { method: 'PUT', body: String(v), timeout: 60000 }); if (!r.ok) return; }
+    net.photoQ.delete(id);
+  }
+}
+let nzPhotoRun = false;
+async function nzFetchPhotos() {
+  if (nzPhotoRun) return; nzPhotoRun = true;
+  try {
+    const have = new Set(await Store.keys()), miss = allPhotoIds().filter(id => !have.has(PHOTO_PREFIX + id) && !photoCache.has(id));
+    let got = 0;
+    for (const id of miss) {
+      const r = await nzFetch('/api/foto?id=' + encodeURIComponent(id), { timeout: 60000 }).catch(() => null);
+      if (!r || !r.ok) continue;
+      const v = await r.text(); if (!v) continue;
+      photoCache.set(id, v); await Store.write({ [PHOTO_PREFIX + id]: v }); got++;
+    }
+    if (got) nzRefresh();
+  } catch (e) {} finally { nzPhotoRun = false; }
+}
+/** Ansicht neu zeichnen – aber nicht, während jemand tippt oder ein Fenster offen hat */
+function nzRefresh() {
+  const a = document.activeElement, typing = a && a.matches && a.matches('input,textarea,select,[contenteditable]') && !a.closest('#modalRoot');
+  if ($('#modalRoot') && $('#modalRoot').children.length || typing) { net.pending = true; return; }
+  net.pending = false; render();
+}
+async function nzTick() {
+  if (!net.on || net.busy) return;
+  net.busy = true;
+  try {
+    if (net.gen !== net.pushedGen) await nzPush();
+    else {
+      const r = await nzFetch('/api/stand', { timeout: 6000 }), { rev } = await r.json();
+      if (rev !== net.rev) {
+        const s = await nzPull();
+        if (s.doc) { await nzMergeIn(s.doc); net.rev = s.rev; if (net.gen !== net.pushedGen) await nzPush(); nzRefresh(); }
+        else { net.rev = s.rev; net.pushedGen = -1; }
+      }
+      if (net.photoQ.size) await nzPushPhotos();
+    }
+    nzState(true);
+  } catch (e) { nzState(false, e); }
+  finally { net.busy = false; if (net.pending) nzRefresh(); }
+}
+function nzState(ok, e) {
+  const was = net.ok; net.ok = ok; net.err = ok ? '' : (e && e.message) || 'Fehler';
+  if (ok) net.last = Date.now();
+  if (was !== ok && was !== null) toast(ok ? 'Hausmeister-Netz: wieder verbunden.' : `Hausmeister-Netz: ${net.err} Du kannst weiterarbeiten – Änderungen werden nachgeschickt.`, { error: !ok, ms: ok ? 3000 : 7000 });
+  if (e && e.code === 'code') { net.on = false; nzCodeModal(); }
+  nzBadge();
+  if (view === 'settings' && $('#netPanel')) $('#netPanel').outerHTML = netzPanel();
+}
+function nzBadge() {
+  let b = $('#netBtn');
+  if (!nzActive()) { if (b) b.remove(); return; }
+  if (!b) { $('#printView')?.insertAdjacentHTML('beforebegin', '<button class="net-pill" id="netBtn" type="button"><i></i><span>Netz</span></button>'); b = $('#netBtn'); if (!b) return; b.onclick = () => { go('settings'); setTimeout(() => $('#netPanel')?.scrollIntoView({ behavior: 'smooth' }), 80); }; }
+  const st = !net.on ? 'off' : net.ok ? (net.gen !== net.pushedGen ? 'busy' : 'ok') : net.ok === false ? 'bad' : 'busy';
+  b.dataset.st = st;
+  b.title = st === 'ok' ? `Hausmeister-Netz verbunden (${NZ.mode === 'host' ? 'dieser PC ist der Haupt-PC' : nzBase()})` : st === 'bad' ? 'Hausmeister-Netz: ' + net.err : st === 'off' ? 'Hausmeister-Netz: nicht verbunden' : 'Hausmeister-Netz: wird abgeglichen …';
+}
+
+/** Start: beim Öffnen der App (nach dem Laden der eigenen Daten) */
+async function nzStart(first) {
+  if (!nzActive()) { nzBadge(); return; }
+  if (NZ_SERVED && !NZ.code) { nzBadge(); return nzCodeModal(); }
+  try {
+    if (NZ.mode === 'host') {
+      if (!NZ_TAURI) throw new Error('Haupt-PC geht nur im Windows-Programm.');
+      if (!NZ.code) { NZ.code = nzNewCode(); nzSave(); }
+      net.info = await nzInv('zn_start', { port: Number(NZ.port || NZ_PORT), code: NZ.code, key: nzLicKey() });
+    }
+    const s = await nzPull();
+    // Leistungs- und Teilekatalog sind bei jeder neuen App schon vorbereitet – zählen nicht als eigene Daten
+    const hasLocal = SYNC_COLS.some(c => c !== 'services' && c !== 'articles' && (data[c] || []).length);
+    if (!s.doc) {
+      if (NZ.mode !== 'host') throw new Error('Der Haupt-PC hat noch keine Daten. Bitte dort zuerst das Hausmeister-Netz einschalten.');
+      net.rev = s.rev; net.on = true; net.gen++;
+      allPhotoIds().forEach(id => net.photoQ.add(id));
+      await nzPush();
+    } else {
+      const known = NZ.joined === PROFILE.id;
+      let replace = !known && !hasLocal && NZ.mode !== 'host';
+      if (!known && hasLocal && NZ.mode !== 'host') {
+        const a = await nzAsk('Auf diesem Gerät sind schon Daten', 'Dieses Gerät hat eigene Kunden, Fahrzeuge oder Aufträge gespeichert. Was soll damit passieren?',
+          [['merge', 'Mit dem Haupt-PC zusammenführen (nichts geht verloren)', true], ['replace', 'Nur die Daten des Haupt-PCs verwenden']]);
+        if (!a) throw Object.assign(new Error('Verbinden abgebrochen.'), { code: 'cancel' });
+        replace = a === 'replace';
+      }
+      await nzMergeIn(s.doc, replace);
+      net.rev = s.rev; net.on = true;
+      if (!replace && hasLocal && !known) { net.gen++; await nzPush(); }
+    }
+    NZ.joined = PROFILE.id; nzSave();
+    nzState(true);
+    if (first) toast(NZ.mode === 'host' ? 'Hausmeister-Netz läuft – dieser PC ist der Haupt-PC.' : 'Mit dem Haupt-PC verbunden.');
+    render();
+  } catch (e) {
+    net.on = !!NZ.joined && e.code === 'net';   // schon einmal verbunden: offline weiterarbeiten, später nachschicken
+    nzState(false, e);
+    if (first || !NZ.joined) toast('Hausmeister-Netz: ' + e.message, { error: true, ms: 8000 });
+  }
+  if (!net.started) { net.started = true; document.addEventListener('visibilitychange', () => { if (!document.hidden && net.on) nzSchedule(50); }); setInterval(() => { if (net.on) nzTick(); else if (nzActive() && NZ.joined && net.ok === false && net.err && !/Zugangscode/.test(net.err)) nzStart(false); }, 2500); }
+}
+
+/** Kleine Frage mit Knöpfen; liefert den gewählten Wert oder '' */
+function nzAsk(title, text, btns) {
+  return new Promise(res => {
+    let done = false; const fin = v => { if (done) return; done = true; res(v); };
+    openModal({ title, body: `<div class="modal-body"><p style="margin-top:0">${esc(text)}</p><div style="display:grid;gap:8px">${btns.map(([v, l, p]) => `<button class="btn ${p ? 'btn-primary' : 'btn-ghost'}" data-nzask="${v}">${esc(l)}</button>`).join('')}</div></div>`,
+      onMount: root => { $('.modal', root).addEventListener('click', e => { const b = e.target.closest('[data-nzask]'); if (b) { fin(b.dataset.nzask); closeModal(); } }); return () => fin(''); } });
+  });
+}
+/* ---------- Einstellungen ---------- */
+function nzCodeModal() {
+  openModal({
+    title: 'Mit dem Haupt-PC verbinden',
+    body: `<form class="modal-body" id="nzCodeForm"><p class="muted" style="margin-top:0">Den Zugangscode siehst du auf dem Haupt-PC unter Einstellungen → Hausmeister-Netz.</p>
+      <div class="form-grid"><div class="field"><label for="nzCode">Zugangscode</label><input id="nzCode" class="inp" inputmode="numeric" autocomplete="off" value="${esc(NZ.code || '')}" placeholder="6 Ziffern"></div>
+      <div class="field"><label for="nzName">Name dieses Geräts</label><input id="nzName" class="inp" value="${esc(NZ.name || '')}" placeholder="z. B. Werkstatt, Laptop"></div></div>
+      ${net.err && /Zugangscode/.test(net.err) && NZ.code ? '<p class="km-hint warn">Der Zugangscode stimmt nicht – bitte neu eingeben.</p>' : ''}</form>`,
+    foot: '<div class="modal-foot"><button class="btn btn-ghost" data-close>Später</button><button class="btn btn-primary" id="nzCodeOk">Verbinden</button></div>',
+    onMount: root => {
+      const ok = () => { const c = $('#nzCode', root).value.replace(/\D/g, ''); if (c.length < 4) return toast('Bitte den Zugangscode vom Haupt-PC eingeben.', { error: true }); NZ.code = c; NZ.name = $('#nzName', root).value.trim(); nzSave(); closeModal(); net.err = ''; nzStart(true); };
+      $('#nzCodeOk', root).onclick = ok; $('#nzCodeForm', root).onsubmit = e => { e.preventDefault(); ok(); };
+      setTimeout(() => $('#nzCode', root)?.focus(), 50);
+    }
+  });
+}
+async function nzHostOn() {
+  NZ = { ...NZ, mode: 'host', port: Number($('#nzPort')?.value || NZ.port || NZ_PORT) || NZ_PORT, code: NZ.code || nzNewCode(), name: NZ.name || 'Haupt-PC' };
+  nzSave(); await nzStart(true); nzHostInfo();
+}
+async function nzHostInfo() {
+  if (!NZ_TAURI || NZ.mode !== 'host') return;
+  try { net.info = await nzInv('zn_status'); } catch (e) {}
+  if (view === 'settings' && $('#netPanel')) $('#netPanel').outerHTML = netzPanel();
+}
+async function nzOff() {
+  const host = NZ.mode === 'host';
+  if (!confirm(host ? 'Hausmeister-Netz ausschalten?\n\nDie anderen PCs können dann nicht mehr auf die Daten zugreifen. Die Daten bleiben auf diesem PC.' : 'Verbindung zum Haupt-PC trennen?\n\nDie Daten bleiben auf diesem Gerät, werden aber nicht mehr abgeglichen.')) return;
+  if (host && NZ_TAURI) { try { await nzInv('zn_stop'); } catch (e) {} }
+  net.on = false; net.ok = null; net.err = '';
+  NZ = { name: NZ.name, port: NZ.port, code: host ? NZ.code : '' }; nzSave();
+  nzBadge(); render(); toast(host ? 'Hausmeister-Netz ausgeschaltet.' : 'Verbindung getrennt.');
+}
+async function nzClientOn() {
+  const url = $('#nzUrl')?.value.trim(), code = ($('#nzCodeIn')?.value || '').replace(/\D/g, ''), name = $('#nzNameIn')?.value.trim();
+  if (!url) return toast('Bitte die Adresse des Haupt-PCs eingeben, z. B. 192.168.178.20', { error: true });
+  if (code.length < 4) return toast('Bitte den Zugangscode vom Haupt-PC eingeben.', { error: true });
+  NZ = { ...NZ, mode: 'client', url, code, name: name || NZ.name || '' }; delete NZ.joined; nzSave();
+  await nzStart(true);
+}
+function netzPanel() {
+  const t = x => x ? new Date(x).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '–';
+  const kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+  const head = `<div class="panel-head"><h3>Hausmeister-Netz (mehrere PCs)</h3>${nzActive() ? `<span class="net-pill" data-st="${net.on ? (net.ok ? 'ok' : net.ok === false ? 'bad' : 'busy') : 'off'}"><i></i><span>${net.on ? (net.ok ? 'verbunden' : net.ok === false ? 'gestört' : 'verbindet …') : 'aus'}</span></span>` : ''}</div>`;
+  if (IS_DEMO) return `<div class="panel" id="netPanel">${head}<p class="muted" style="margin-top:0">In der Vollversion arbeiten Büro, Werkstatt und Laptop im Objekt gleichzeitig mit denselben Daten: Ein PC mit dem Windows-Programm ist der Haupt-PC, alle anderen öffnen die App im Browser über seine Adresse. Ohne Cloud, ohne Internet – nur im eigenen Netz.</p></div>`;
+  const status = net.err ? `<p class="km-hint warn">${esc(net.err)}</p>` : '';
+  if (NZ.mode === 'host') {
+    const i = net.info || {}, port = i.port || NZ.port || NZ_PORT;
+    const addrs = [...(i.ips || []).map(ip => `http://${ip}:${port}`), i.host ? `http://${i.host}:${port}` : ''].filter(Boolean);
+    const devs = (i.devices || []).filter(d => d[1] !== '127.0.0.1').map(d => `<tr><td><b>${esc(d[0] || 'ohne Namen')}</b></td><td>${esc(d[1])}</td><td>${t(d[2])}</td></tr>`).join('');
+    return `<div class="panel" id="netPanel">${head}
+      <p class="muted" style="margin-top:0">Dieser PC ist der <b>Haupt-PC</b>. Lass das Programm geöffnet (darf verkleinert sein). Auf den anderen PCs, Tablets oder Handys im selben Netz im Browser eingeben:</p>
+      <div class="net-addr">${addrs.map(a => `<button class="net-url" data-nzcopy="${esc(a)}" title="Kopieren">${esc(a)}</button>`).join('') || '<span class="muted">Adresse wird ermittelt …</span>'}</div>
+      ${kv('Zugangscode', `<span class="net-code">${esc(NZ.code || '')}</span> <button class="btn-link" data-nz="newcode">neuen Code erzeugen</button>`)}
+      ${kv('Zuletzt abgeglichen', t(net.last))}${status}
+      ${devs ? `<h4 style="margin:14px 0 6px">Verbundene Geräte</h4><table class="km-tbl typ-tbl"><thead><tr><th>Gerät</th><th>Adresse</th><th>zuletzt</th></tr></thead><tbody>${devs}</tbody></table>` : '<p class="muted" style="font-size:13.5px">Noch kein anderes Gerät verbunden.</p>'}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-ghost" data-nz="refresh">Aktualisieren</button><button class="btn btn-ghost" data-nz="off">Hausmeister-Netz ausschalten</button></div></div>`;
+  }
+  if (NZ_SERVED || NZ.mode === 'client') {
+    return `<div class="panel" id="netPanel">${head}
+      ${kv('Haupt-PC', esc(nzBase()))}${kv('Dieses Gerät', `${esc(nzName())} <button class="btn-link" data-nz="code">ändern</button>`)}${kv('Zuletzt abgeglichen', t(net.last))}${status}
+      <p class="muted" style="font-size:13.5px">Alle Änderungen gehen sofort an den Haupt-PC und von dort an alle anderen Geräte. Ist der Haupt-PC kurz nicht erreichbar, kannst du weiterarbeiten – die Änderungen werden nachgeschickt.</p>
+      ${NZ_SERVED ? '' : '<div style="margin-top:8px"><button class="btn btn-ghost" data-nz="off">Verbindung trennen</button></div>'}</div>`;
+  }
+  return `<div class="panel" id="netPanel">${head}
+    <p class="muted" style="margin-top:0">Büro, Werkstatt und Laptop im Objekt arbeiten gleichzeitig mit denselben Daten – ohne Cloud, nur im eigenen Netz. Ein PC mit dem <b>Windows-Programm</b> wird Haupt-PC. Alle anderen öffnen im Browser seine Adresse (oder verbinden sich hier).</p>
+    ${NZ_TAURI ? `<div class="net-choice"><h4>Dieser PC wird der Haupt-PC</h4><p class="muted">Am besten der PC, der den ganzen Tag läuft (z. B. im Büro).</p>
+      <div class="field" style="max-width:160px"><label for="nzPort">Port</label><input id="nzPort" class="inp" inputmode="numeric" value="${esc(NZ.port || NZ_PORT)}"></div>
+      <button class="btn btn-primary" data-nz="host" style="margin-top:10px">Haupt-PC einschalten</button></div>` : ''}
+    <div class="net-choice"><h4>Mit einem Haupt-PC verbinden</h4>
+      <div class="form-grid"><div class="field"><label for="nzUrl">Adresse des Haupt-PCs</label><input id="nzUrl" class="inp" value="${esc(NZ.url || '')}" placeholder="z. B. 192.168.178.20:8794"></div>
+      <div class="field"><label for="nzCodeIn">Zugangscode</label><input id="nzCodeIn" class="inp" inputmode="numeric" placeholder="6 Ziffern"></div>
+      <div class="field"><label for="nzNameIn">Name dieses Geräts</label><input id="nzNameIn" class="inp" value="${esc(NZ.name || '')}" placeholder="z. B. Werkstatt, Laptop"></div></div>
+      <button class="btn btn-ghost" data-nz="client" style="margin-top:10px">Verbinden</button></div>
+    <p class="muted" style="font-size:13px">Tipp: Am einfachsten öffnest du auf den anderen Geräten die Adresse des Haupt-PCs im Browser – dann ist dort nichts zu installieren.</p></div>`;
+}
+function nzAct(a) {
+  if (a === 'host') return nzHostOn();
+  if (a === 'client') return nzClientOn();
+  if (a === 'off') return nzOff();
+  if (a === 'refresh') { nzSchedule(10); return nzHostInfo(); }
+  if (a === 'code') return nzCodeModal();
+  if (a === 'newcode') {
+    if (!confirm('Neuen Zugangscode erzeugen?\n\nAlle anderen Geräte müssen danach den neuen Code eingeben.')) return;
+    NZ.code = nzNewCode(); nzSave(); return nzStart(false).then(nzHostInfo);
+  }
+}
+
 /* =========================================================
    Globale Ereignisse
    ========================================================= */
@@ -3274,6 +3611,10 @@ function closeSidebar() { $('#sidebar').classList.remove('open'); $('#scrim').cl
 function closeMenus(except) { $$('details.more[open]').forEach(d => { if (d !== except) d.open = false; }); }
 
 document.addEventListener('click', e => {
+  const nzb = e.target.closest('[data-nz]');
+  if (nzb) return nzAct(nzb.dataset.nz);
+  const nzc = e.target.closest('[data-nzcopy]');
+  if (nzc) return copyText(nzc.dataset.nzcopy);
   const sb = e.target.closest('[data-send]');
   if (sb) { const [ch, key] = sb.dataset.send.split(':'); return sendOne(ch, key); }
   const ru = e.target.closest('[data-reuse]');
@@ -3321,6 +3662,7 @@ document.addEventListener('click', e => {
     if (k === 'newMeter') return newLog('Zählerstand');
     if (k === 'orderList') return printOrderList();
     if (k === 'removeLogo') { data.company.logo = ''; save(); toast('Logo entfernt.'); return render(); }
+    if ((k === 'demo' || k === 'wipe') && nzActive()) return toast('Das Hausmeister-Netz ist eingeschaltet. Bitte zuerst unter Einstellungen das Hausmeister-Netz ausschalten bzw. die Verbindung trennen – sonst wären die Daten auf allen PCs betroffen.', { error: true, ms: 9000 });
     if (k === 'demo') { if (confirm('Demo-Daten laden? Alle aktuellen Daten werden ersetzt.')) { const lb = data.company.lastBackup; photoCache.clear(); data = demoData(); data.company.lastBackup = lb; saveChain.then(() => Store.clear()).then(() => persist()); toast('Demo-Daten geladen.'); go('dashboard'); } return; }
     if (k === 'wipe') return resetAllData();
     if (k === 'setupDevice') return setupDevice($('#devName').value, $('#devCode').value);
@@ -3390,6 +3732,7 @@ $('#themeToggle').onclick = () => {
   if (r.put) { try { await persist({ put: r.put }); } catch (e) {} }
   if (IS_DEMO) $('#demoBar').classList.remove('hidden');
   render();
+  nzStart(false);
   if (wasMigrated) toast('Alle Daten aus der Vorversion wurden übernommen – jetzt mit großem Speicher.', { ms: 7000 });
   if (wasBroken) toast('Gespeicherte Daten waren beschädigt – Demo-Daten geladen.', { error: true, ms: 7000 });
   requestPersist(false); initServiceWorker();
