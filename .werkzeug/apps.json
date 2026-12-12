@@ -280,6 +280,16 @@
   "price": "299 €"
  },
  {
+  "slug": "zacknotfall",
+  "color": "#B42318",
+  "name": "ZackNotfall",
+  "new": true,
+  "tagline": "Der verschlüsselte Notfall-Ordner für die Familie",
+  "shot": "zacknotfall-start.jpg",
+  "text": "Vollmachten, Konten, Versicherungen, Passwörter und Wünsche an einem Ort – verschlüsselt. Im Ernstfall führt der Lotse die Angehörigen mit Fristen und fertigen Briefen.",
+  "price": "149 €"
+ },
+ {
   "slug": "zackhaus",
   "color": "#4C3FA0",
   "name": "ZackHaus",
