@@ -397,3 +397,17 @@ body.sent .obon .ost-st{animation:stmp .5s .3s cubic-bezier(.2,1.4,.4,1) forward
  body.has .obar{transform:none}body.sent .obar{display:none}.orderp .foot{padding-bottom:90px}}
 @media (max-width:640px){.modes,.ofg{grid-template-columns:1fr}.ost{padding:20px 16px 22px;border-radius:18px}.ost h2{font-size:21px}.picks{grid-template-columns:1fr}.ohero .stamp{display:none}}
 @media (prefers-reduced-motion:reduce){.obon .obl,.odone,.odone .dck{animation:none}}
+
+/* Mehrplatz ohne Aufpreis (Kein-Abo-Abschnitt) */
+.mpx{position:relative;display:grid;grid-template-columns:1.4fr 1fr;gap:28px;align-items:center;max-width:900px;margin:56px auto 0;background:var(--card);border:1.5px dashed var(--line);border-radius:6px;padding:26px 30px;box-shadow:0 24px 34px -24px rgba(60,40,10,.45);transform:rotate(-.6deg)}
+.mpx .hand{font-family:var(--hand);font-size:30px;color:var(--or);line-height:1}
+.mpx h3{font-size:30px;margin:2px 0 10px;letter-spacing:-.01em}
+.mpx p{margin:0 0 10px;color:var(--ink)}
+.mpx .mpx-a{font-size:13.5px;color:var(--mut);line-height:1.6;margin:0}
+.mpx .mpx-a a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.mpx .mpx-a a:hover{text-decoration-color:var(--or)}
+.mpx-n{position:relative;color:var(--navy);text-align:center}
+.mpx-n svg{width:100%;max-width:260px;height:auto}
+.mpx-p{display:inline-block;margin-top:10px;font:13px/1.3 var(--mono);color:var(--mut);border-top:1.5px dashed #999;border-bottom:3px double #555;padding:6px 10px}
+.mpx-p b{display:block;font-size:20px;color:#1F7A3A}
+@media (max-width:760px){.mpx{grid-template-columns:1fr;padding:22px 20px;transform:none}.mpx h3{font-size:26px}}
