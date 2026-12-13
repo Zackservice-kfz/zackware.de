@@ -348,5 +348,15 @@
   "shot": "zackadmin-start.jpg",
   "text": "Logs lesen, Fehlercodes nachschlagen, Subnetze rechnen, Daten putzen, Befehle zusammenklicken – und am Ende der Einsatz-Bericht mit Unterschrift. Offline, auch auf dem Notfall-Stick.",
   "price": "299 €"
+ },
+ {
+  "slug": "zackanwalt",
+  "color": "#8B1E3F",
+  "name": "ZackAnwalt",
+  "new": true,
+  "tagline": "Die Kanzlei-App für Anwälte",
+  "shot": "zackanwalt-start.jpg",
+  "text": "Keine Frist verpasst. Fristen mit Rechenweg und Vier-Augen-Kontrolle, Akten mit Kollisionsprüfung, beA-Import, RVG-Rechner, Aktenkonto mit Fremdgeld, Zeiten und Rechnungen – ohne Cloud.",
+  "price": "599 €"
  }
 ]

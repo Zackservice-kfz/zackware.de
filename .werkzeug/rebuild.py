@@ -12,6 +12,8 @@ e = lambda s: html.escape(str(s), quote=True)
 WORLDS = [
   ('firma', 'Firma & Handwerk', 'Für Betriebe, die anpacken', 'Angebote, Aufträge, Rechnungen, Lager und Kunden – für Handwerk, Kfz- und PC-Werkstatt, Handel und das ganze Büro.', '#E2541B', '#FF9A3D', 'brief',
    ['zackbuero', 'zackamt', 'zackeu', 'zackservice', 'zackservice-kfz', 'zackelektro', 'zackplan', 'zackwerkstatt-it', 'hausmeister-pro', 'zackhandel', 'zackvertrieb']),
+  ('recht', 'Kanzlei & Recht', 'Für Anwälte und Kanzleien', 'Fristen, Akten und Abrechnung nach RVG – mit Kollisionsprüfung, beA-Import und Fremdgeld im Blick. Mandantendaten bleiben in der Kanzlei, keine Cloud.', '#8B1E3F', '#E7C75A', 'scale',
+   ['zackanwalt']),
   ('vermieten', 'Vermieten & Gäste', 'Für Vermieter und Gastgeber', 'Mieter, Gäste, Buchungen, Kaution und Nebenkosten – ohne Zettelwirtschaft.', '#0E8C7E', '#38C9B2', 'house',
    ['zackmiete', 'zackmiete-pro', 'fewoverwaltung-pro']),
   ('energie', 'Haus & Energie', 'Für Hausbesitzer und Energieberater', 'Sanieren mit Plan: die richtige Reihenfolge, ehrliche Kosten, KfW- und BAFA-Förderung mit allen Fristen – und Handwerker-Angebote, die man vergleichen kann.', '#4C3FA0', '#FFC233', 'bolt',
@@ -39,6 +41,7 @@ P = {
  'leaf': '<path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19l7-7"/>',
  'people': '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.5-3.6 3-5.6 6-5.6s5.5 2 6 5.6"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.6c2.6-.4 4.9 1.3 5.5 4.4"/>',
  'chip': '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>',
+ 'scale': '<path d="M12 4v16M6 20h12M4 8h16M7 8l-3 6a3 3 0 0 0 6 0zM17 8l-3 6a3 3 0 0 0 6 0z"/>',
  'bolt': '<path d="M13 2.5 4.5 13.5h6.5l-1 8 8.5-11h-6.5z"/>',
  'heart': '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
  'check': '<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'noabo': '<path d="M4 4l16 16M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/>',
@@ -185,7 +188,7 @@ BON_ZW = (f'<div class="bon zw" data-tilt><div class="bon-h">{LOGO}<b>ZACKWARE</
 
 # Apps mit Netz-Funktion (mehrere PCs im eigenen Netz, ohne Aufpreis) – nur Apps, die es wirklich können
 NETZ = ['zackservice-kfz', 'zackbuero', 'zackservice', 'zackelektro', 'hausmeister-pro', 'zackhandel', 'zackvertrieb', 'zackplan',
-        'zackwerkstatt-it', 'zackamt', 'zackeu', 'zackhaus-pro', 'zackmiete-pro', 'zackpflege-pro', 'reitstall-pro', 'fewoverwaltung-pro', 'zackprojekt-pro']
+        'zackwerkstatt-it', 'zackamt', 'zackeu', 'zackhaus-pro', 'zackmiete-pro', 'zackpflege-pro', 'reitstall-pro', 'fewoverwaltung-pro', 'zackprojekt-pro', 'zackanwalt']
 NETZ_SVG = ('<svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
             '<rect x="62" y="6" width="96" height="42" rx="5"/><path d="M98 58h24M110 48v10"/>'
             '<rect x="8" y="76" width="44" height="30" rx="4"/><rect x="88" y="76" width="44" height="30" rx="4"/><rect x="168" y="76" width="44" height="30" rx="4"/>'
