@@ -29,7 +29,7 @@ pno={}
 for n,pr in enumerate(pairs):
     for s in pr:pno[s]=n+3
 cover=f'''<section class="pg cover"><div class="kick">SOFTWARE AUS OSTFRIESLAND</div><h1>Weniger Büro.<br><em>Mehr Feierabend.</em></h1>
-<p class="lead">{len(ORDER)} Apps, die deine Arbeit kennen: Handwerk, Werkstatt, Hausmeister, Handel, Vertrieb, Vermietung, Ferienwohnung, Pflege zu Hause, Sanierung und Förderung, Hof und Stall, Pferd, Jagd, Imkerei, Vereine, Feuerwehr – und IT.</p>
+<p class="lead">{len(ORDER)} Apps, die deine Arbeit kennen: Handwerk, Werkstatt, Hausmeister, Handel, Vertrieb, Kanzlei, Betreuung, Sachverständige, Vermietung, Ferienwohnung, Pflege zu Hause, Sanierung und Förderung, Hof und Stall, Pferd, Jagd, Imkerei, Vereine, Feuerwehr – und IT.</p>
 <div class="wl">{''.join(f'<div class="wg{' half' if len(w[7]) <= 4 else ''}{' q' if len(w[7]) == 4 else ''}" style="--wc:{w[4]}"><h4>{e(w[1])}</h4><div class="ic">'+''.join(f'<div><img src="{img(s+"-icon.png")}"><b>{e(AA[s]["name"])}</b><small>{e(AA[s]["tagline"])}</small></div>' for s in w[7])+'</div></div>' for w in CW)}</div>
 <div class="ticks"><span>✓ Kein Abo</span><span>✓ Läuft ohne Internet</span><span>✓ Daten bleiben bei dir</span><span>✓ PC · Tablet · Handy</span></div>
 <div class="cf"><div><h2>Einmal kaufen.<br><em>Für immer nutzen.</em></h2><p>Ab 149 € – einmalig, ohne Abo.</p></div><div class="ct"><b>Michael Gieser · Osteel</b><br>WhatsApp @zacksoftware<br>service@zackware.de<br>zackware.de</div></div></section>'''
