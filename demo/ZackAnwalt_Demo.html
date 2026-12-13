@@ -497,7 +497,7 @@ code{font-size:12.5px;background:var(--gll);padding:1px 5px;border-radius:5px}
    ========================================================= */
 const IS_DEMO = !!window.__ZAW_DEMO__;
 const APPNAME = 'ZackAnwalt';
-const VERSION = '1.1';
+const VERSION = '1.2';
 const DB_NAME = 'zackanwalt' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zaw' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -2408,14 +2408,15 @@ function strafCalc(st) {
   const P = !!st.pflicht, pos = RAHMEN[st.rahmen || 'mittel'][1], z = st.haft && st.art === 'straf' ? 1 : 0, L = [];
   const add = (nr, ang, n = 1, note = '') => { if (!n) return; const v = VV_STRAF[nr], b = strafBetrag(nr, P, pos); L.push({ nr: String(nr), text: `${v[0]} Nr. ${nr} VV RVG${n > 1 && !note ? ` (${n} Tage)` : n > 1 ? ` (${n}×)` : ''}${note}`, calc: P ? 'Festgebühr' : `${RAHMEN[st.rahmen || 'mittel'][0]} aus ${money(v[1])} bis ${money(v[2])}`, amt: r2(b * n), ang }); };
   if (st.art === 'straf') {
-    add(4100 + z, 'vor');
-    if (num(st.termAusser)) add(4102 + z, 'vor', Math.ceil(num(st.termAusser) / 3), num(st.termAusser) > 1 ? ` – ${num(st.termAusser)} Termine, je bis zu 3 Termine eine Gebühr` : '');
+    const v0 = st.vorverf || !st.inst ? 'vor' : 'ger';
+    add(4100 + z, v0);
+    if (num(st.termAusser)) add(4102 + z, v0, Math.ceil(num(st.termAusser) / 3), num(st.termAusser) > 1 ? ` – ${num(st.termAusser)} Termine, je bis zu 3 Termine eine Gebühr` : '');
     if (st.vorverf) add(4104 + z, 'vor');
     if (st.inst && STRAF_INST[st.inst]) { const [, vg, tg, z1, z2] = STRAF_INST[st.inst]; add(vg + z, 'ger'); add(tg + z, 'ger', num(st.hvTage));
       if (P) { add(z1, 'ger', num(st.lang58)); add(z2, 'ger', num(st.lang8)); } }
     if (st.befriedung) { const vg = st.inst && STRAF_INST[st.inst] ? STRAF_INST[st.inst][1] : 4104, v = VV_STRAF[vg], b = P ? v[3] : r2((v[1] + v[2]) / 2); L.push({ nr: '4141', text: 'Zusätzliche Gebühr Nr. 4141 VV RVG (Hauptverhandlung entbehrlich)', calc: `in Höhe der Verfahrensgebühr Nr. ${vg}${P ? '' : ' (Rahmenmitte)'}, ohne Zuschlag`, amt: b, ang: st.inst ? 'ger' : 'vor' }); }
   } else {
-    const k = OWI_KL[st.kl || 'm']; add(5100, 'vb');
+    const k = OWI_KL[st.kl || 'm']; add(5100, st.vb || !(st.ger || st.rb) ? 'vb' : st.ger ? 'ger' : 'rb');
     if (st.vb) { add(k[1], 'vb'); add(k[2], 'vb', num(st.vbTermine)); }
     if (st.ger) { add(k[3], 'ger'); add(k[4], 'ger', num(st.hvTage)); }
     if (st.rb) { add(5113, 'rb'); add(5114, 'rb', num(st.rbTage)); }
