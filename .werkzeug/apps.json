@@ -358,5 +358,15 @@
   "shot": "zackanwalt-start.jpg",
   "text": "Keine Frist verpasst. Fristen mit Rechenweg und Vier-Augen-Kontrolle, Akten mit Kollisionsprüfung, beA-Import, RVG-Rechner, Aktenkonto mit Fremdgeld, Zeiten und Rechnungen – ohne Cloud.",
   "price": "599 €"
+ },
+ {
+  "slug": "zackbetreuer",
+  "color": "#1E5F74",
+  "name": "ZackBetreuer",
+  "new": true,
+  "tagline": "Die App für Berufsbetreuer und Nachlasspfleger",
+  "shot": "zackbetreuer-start.jpg",
+  "text": "Mehr Zeit für Menschen. Fallpauschalen nach VBVG tagesgenau, Vergütungsanträge per Klick, Besuche und Wünsche, Weiterbewilligungen, Rechnungslegung aus dem Kontoauszug, Nachlassverzeichnis und Erben.",
+  "price": "399 €"
  }
 ]

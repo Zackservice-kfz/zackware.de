@@ -12,8 +12,8 @@ e = lambda s: html.escape(str(s), quote=True)
 WORLDS = [
   ('firma', 'Firma & Handwerk', 'Für Betriebe, die anpacken', 'Angebote, Aufträge, Rechnungen, Lager und Kunden – für Handwerk, Kfz- und PC-Werkstatt, Handel und das ganze Büro.', '#E2541B', '#FF9A3D', 'brief',
    ['zackbuero', 'zackamt', 'zackeu', 'zackservice', 'zackservice-kfz', 'zackelektro', 'zackplan', 'zackwerkstatt-it', 'hausmeister-pro', 'zackhandel', 'zackvertrieb']),
-  ('recht', 'Kanzlei & Recht', 'Für Anwälte und Kanzleien', 'Fristen, Akten und Abrechnung nach RVG – mit Kollisionsprüfung, beA-Import und Fremdgeld im Blick. Mandantendaten bleiben in der Kanzlei, keine Cloud.', '#8B1E3F', '#E7C75A', 'scale',
-   ['zackanwalt']),
+  ('recht', 'Kanzlei & Recht', 'Für Anwälte, Betreuer und Nachlasspfleger', 'Für Anwälte, Berufsbetreuer und Nachlasspfleger: Fristen, Akten, Vergütung nach RVG und VBVG, Berichte und Rechnungslegung. Die Daten bleiben im Büro, keine Cloud.', '#8B1E3F', '#E7C75A', 'scale',
+   ['zackanwalt', 'zackbetreuer']),
   ('vermieten', 'Vermieten & Gäste', 'Für Vermieter und Gastgeber', 'Mieter, Gäste, Buchungen, Kaution und Nebenkosten – ohne Zettelwirtschaft.', '#0E8C7E', '#38C9B2', 'house',
    ['zackmiete', 'zackmiete-pro', 'fewoverwaltung-pro']),
   ('energie', 'Haus & Energie', 'Für Hausbesitzer und Energieberater', 'Sanieren mit Plan: die richtige Reihenfolge, ehrliche Kosten, KfW- und BAFA-Förderung mit allen Fristen – und Handwerker-Angebote, die man vergleichen kann.', '#4C3FA0', '#FFC233', 'bolt',
@@ -188,7 +188,7 @@ BON_ZW = (f'<div class="bon zw" data-tilt><div class="bon-h">{LOGO}<b>ZACKWARE</
 
 # Apps mit Netz-Funktion (mehrere PCs im eigenen Netz, ohne Aufpreis) – nur Apps, die es wirklich können
 NETZ = ['zackservice-kfz', 'zackbuero', 'zackservice', 'zackelektro', 'hausmeister-pro', 'zackhandel', 'zackvertrieb', 'zackplan',
-        'zackwerkstatt-it', 'zackamt', 'zackeu', 'zackhaus-pro', 'zackmiete-pro', 'zackpflege-pro', 'reitstall-pro', 'fewoverwaltung-pro', 'zackprojekt-pro', 'zackanwalt']
+        'zackwerkstatt-it', 'zackamt', 'zackeu', 'zackhaus-pro', 'zackmiete-pro', 'zackpflege-pro', 'reitstall-pro', 'fewoverwaltung-pro', 'zackprojekt-pro', 'zackanwalt', 'zackbetreuer']
 NETZ_SVG = ('<svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
             '<rect x="62" y="6" width="96" height="42" rx="5"/><path d="M98 58h24M110 48v10"/>'
             '<rect x="8" y="76" width="44" height="30" rx="4"/><rect x="88" y="76" width="44" height="30" rx="4"/><rect x="168" y="76" width="44" height="30" rx="4"/>'
