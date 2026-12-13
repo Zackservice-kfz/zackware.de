@@ -466,7 +466,7 @@ details.more[open] summary{border-color:var(--line-strong);background:var(--surf
    © 2026 Michael Gieser – Osteel. Alle Rechte vorbehalten.
    Daten bleiben auf dem Gerät (IndexedDB, Fotos getrennt gespeichert).
    ========================================================= */
-const APP_VERSION = '9.2';
+const APP_VERSION = '9.3';
 const COPYRIGHT = '© 2026 Michael Gieser – Osteel';
 const IS_PWA = !!window.__HM_PWA__;
 const IS_DEMO = !!window.__HM_DEMO__;
@@ -506,7 +506,7 @@ function num(v) {
   if (!s) return 0;
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
   const n = parseFloat(s); return isFinite(n) ? n : 0;
-}
+} /*zgTausender*/ document.addEventListener('change', e => { const t = e.target; if (t && t.matches && t.matches('input[inputmode="decimal"]:not([type="number"])') && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t.value.trim())) { t.value = t.value.trim().replace(/\./g, ''); t.dispatchEvent(new Event('input', { bubbles: true })); } }, true);
 const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const euro = v => num(v).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 const fmtNum = v => num(v).toLocaleString('de-DE', { maximumFractionDigits: 2 });
