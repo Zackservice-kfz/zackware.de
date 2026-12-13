@@ -2229,6 +2229,7 @@ ACTS.privatToInvoice = aid => { const a = akteById(aid), ag = auftraggeber(a);
   const fs = fotosOf(aid).filter(f => f.inGt !== false).length; if (fs) d.items.push({ text: 'Fotos (Aufnahme, Bearbeitung, Dokumentation)', qty: fs, unit: 'Stk.', price: 2, vat: vatRate(), kind: 'auslage' });
   a.aus.filter(x => !AUS_QTY.includes(x.kind) && x.kind !== 'tagegeld').forEach(x => d.items.push({ text: `${AUS_KINDS[x.kind][0]}${x.text ? ' – ' + x.text : ''}`, qty: 1, unit: 'psch', price: num(x.amount), vat: vatRate(), kind: 'auslage' }));
   if (!d.items.length) return toast('Noch nichts abzurechnen – Zeiten, Pauschale oder Auslagen erfassen.', { err: true });
+  data.docs.filter(x => x.akte === aid && x.type === 'rechnung' && x.sub === 'vorschuss' && x.final && !x.cancelled).forEach(x => x.items.forEach(it => d.items.push({ text: `abzüglich Abschlagsrechnung ${x.no} vom ${fmtDate(x.date)}`, qty: 1, unit: 'psch', price: -r2(num(it.qty) * num(it.price)), vat: it.vat, kind: 'honorar' })));
   d.calc = ts.length ? 'Tätigkeitsnachweis:\n' + ts.sort((x, y) => x.date.localeCompare(y.date)).map(t => `${fmtDate(t.date)}  ${fmtNum(t.hours, 2).padStart(5)} Std.  ${TAETIGKEITEN[t.tat] || ''}${t.text ? ': ' + t.text : ''}`).join('\n') : '';
   data.docs.push(touch(d)); ts.forEach(t => { t.billed = d.id; touch(t); }); save(); editDoc(d.id); toast('Rechnungsentwurf erstellt.'); };
 ACTS.angebotDoc = aid => { const a = akteById(aid), d = newDocBase('angebot', auftraggeber(a)?.id || '', aid); d.subject = `Angebot Gutachten ${a.objekt || rubrum(a)}`;
