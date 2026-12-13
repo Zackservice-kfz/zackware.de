@@ -254,7 +254,7 @@ svg{width:18px;height:18px;flex:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZJ_DEMO__;
 const APPNAME = 'ZackJagd';
-const VERSION = '1.1';
+const VERSION = '1.2';
 const DB_NAME = 'zackjagd' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zj' + (IS_DEMO ? 'x' : '') + '_';
 
@@ -264,7 +264,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const r2 = n => Math.round((Number(n) || 0) * 100 + Number.EPSILON * 100) / 100;
-const num = v => { if (typeof v === 'number') return v; const s = String(v ?? '').trim().replace(/\s/g, ''); if (!s) return 0; const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s); return isFinite(n) ? n : 0; };
+const num = v => { if (typeof v === 'number') return v; const s = String(v ?? '').trim().replace(/\s/g, ''); if (!s) return 0; const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s); return isFinite(n) ? n : 0; }; /*zgTausender*/ document.addEventListener('change', e => { const t = e.target; if (t && t.matches && t.matches('input[inputmode="decimal"]:not([type="number"])') && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t.value.trim())) { t.value = t.value.trim().replace(/\./g, ''); t.dispatchEvent(new Event('input', { bubbles: true })); } }, true);
 const fmtMoney = n => (Number(n) || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 const fmtNum = (n, d = 0) => (Number(n) || 0).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 const pad2 = n => String(n).padStart(2, '0');
