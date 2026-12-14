@@ -13,6 +13,13 @@ while i<len(CW):
         j=next((k for k in range(i+2,len(CW)) if len(CW[k][7])<=4),None)
         if j is not None: CW.insert(i+1,CW.pop(j))
     i+=2 if len(CW[i][7])<=4 and i+1<len(CW) and len(CW[i+1][7])<=4 else 1
+# Läufe kleiner Bereiche: bei ungerader Anzahl die ersten drei als Drittel in eine Reihe
+TH=set();i=0
+while i<len(CW):
+    j=i
+    while j<len(CW) and len(CW[j][7])<=3: j+=1
+    if j-i>=3 and (j-i)%2: TH.update(w[0] for w in CW[i:i+3])
+    i=max(j,i+1)
 e=lambda x:html.escape(str(x))
 def info(s):
     t=open(R+f'apps/{s}.html').read()
@@ -29,8 +36,8 @@ pno={}
 for n,pr in enumerate(pairs):
     for s in pr:pno[s]=n+3
 cover=f'''<section class="pg cover"><div class="kick">SOFTWARE AUS OSTFRIESLAND</div><h1>Weniger Büro.<br><em>Mehr Feierabend.</em></h1>
-<p class="lead">{len(ORDER)} Apps, die deine Arbeit kennen: Handwerk, Werkstatt, Hausmeister, Handel, Vertrieb, Kanzlei, Betreuung, Sachverständige, Vermietung, Ferienwohnung, Pflege zu Hause, Sanierung und Förderung, Hof und Stall, Pferd, Jagd, Imkerei, Vereine, Feuerwehr – und IT.</p>
-<div class="wl">{''.join(f'<div class="wg{' half' if len(w[7]) <= 4 else ''}{' q' if len(w[7]) == 4 else ''}" style="--wc:{w[4]}"><h4>{e(w[1])}</h4><div class="ic">'+''.join(f'<div><img src="{img(s+"-icon.png")}"><b>{e(AA[s]["name"])}</b><small>{e(AA[s]["tagline"])}</small></div>' for s in w[7])+'</div></div>' for w in CW)}</div>
+<p class="lead">{len(ORDER)} Apps, die deine Arbeit kennen: Handwerk, Werkstatt, Hausmeister, Handel, Vertrieb, Kanzlei, Betreuung, Sachverständige, Qualitätsmanagement und Prüfer, Vermietung, Ferienwohnung, Pflege zu Hause, Sanierung und Förderung, Hof und Stall, Pferd, Jagd, Imkerei, Vereine, Feuerwehr – und IT.</p>
+<div class="wl">{''.join(f'<div class="wg{(' third' if w[0] in TH else ' half') if len(w[7]) <= 4 else ''}{' q' if len(w[7]) == 4 else ''}" style="--wc:{w[4]}"><h4>{e(w[1])}</h4><div class="ic"{' style="grid-template-columns:repeat(%d,1fr)"' % len(w[7]) if 6 < len(w[7]) <= 9 else ''}>'+''.join(f'<div><img src="{img(s+"-icon.png")}"><b>{e(AA[s]["name"])}</b><small>{e(AA[s]["tagline"])}</small></div>' for s in w[7])+'</div></div>' for w in CW)}</div>
 <div class="ticks"><span>✓ Kein Abo</span><span>✓ Läuft ohne Internet</span><span>✓ Daten bleiben bei dir</span><span>✓ PC · Tablet · Handy</span></div>
 <div class="cf"><div><h2>Einmal kaufen.<br><em>Für immer nutzen.</em></h2><p>Ab 149 € – einmalig, ohne Abo.</p></div><div class="ct"><b>Michael Gieser · Osteel</b><br>WhatsApp @zacksoftware<br>service@zackware.de<br>zackware.de</div></div></section>'''
 pages.append(cover)
@@ -59,7 +66,7 @@ h1{font-size:40px;line-height:1.02;margin:0 0 4mm;letter-spacing:-.6px}h1 em,h2 
 h2{font-size:22px;margin:0 0 2mm;letter-spacing:-.3px}h3{font-size:14px;margin:5mm 0 2.5mm}
 .lead{font-size:12.5px;color:#4a5568;line-height:1.5;margin:0 0 5mm;max-width:170mm}
 .cover{background:linear-gradient(180deg,#fff 0,#fff 80%,#ECEFF3 100%)}
-.wl{display:grid;grid-template-columns:1fr 1fr;gap:2.2mm 6mm;margin-top:3mm}.wg{grid-column:span 2}.wg.half{grid-column:span 1}.wg.half .ic{grid-template-columns:repeat(3,1fr)!important}.wg.half.q .ic{grid-template-columns:repeat(4,1fr)!important}.wg{border-left:4px solid var(--wc);padding-left:3mm}.wg h4{margin:0 0 2mm;font-size:12px;color:var(--wc);letter-spacing:.3px}
+.wl{display:grid;grid-template-columns:repeat(6,1fr);gap:2.2mm 6mm;margin-top:3mm}.wg{grid-column:span 6}.wg.half{grid-column:span 3}.wg.third{grid-column:span 2}.wg.half .ic{grid-template-columns:repeat(3,1fr)!important}.wg.half.q .ic{grid-template-columns:repeat(4,1fr)!important}.wg{border-left:4px solid var(--wc);padding-left:3mm}.wg h4{margin:0 0 2mm;font-size:12px;color:var(--wc);letter-spacing:.3px}
 .wg .ic{display:grid;grid-template-columns:repeat(6,1fr);gap:2mm}.wg .ic div{display:flex;flex-direction:column;align-items:flex-start;font-size:9px;line-height:1.25}.wg .ic img{width:9mm;height:9mm;border-radius:2mm;margin-bottom:.6mm}.wg .ic b{font-size:9.5px}.wg .ic small{color:#6b778c;font-size:8px}
 .ticks{display:flex;gap:4mm;margin:4mm 0;font-size:11px;font-weight:600;color:#1e7a4a}
 .cf{position:absolute;left:14mm;right:14mm;bottom:14mm;display:flex;justify-content:space-between;align-items:flex-end;border-top:2px solid #f28c18;padding-top:4mm}.cf h2{font-size:26px}.cf p{margin:0;font-size:12px}.ct{text-align:right;font-size:11px;line-height:1.5}
