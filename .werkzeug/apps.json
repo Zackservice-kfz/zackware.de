@@ -388,5 +388,15 @@
   "shot": "zackqm-start.jpg",
   "text": "Von der Lücke bis zum Zertifikat: ISO 9001, 14001, 45001, 50001 und 27001 in einfachen Worten, Fit-Check, Prozesse, Dokumente, interne Audits, 8D-Reklamationen, Managementbewertung und Audit-Mappe auf Knopfdruck.",
   "price": "399 €"
+ },
+ {
+  "slug": "zackbestatter",
+  "color": "#4B4063",
+  "name": "ZackBestatter",
+  "new": true,
+  "tagline": "Die App für Bestattungshäuser",
+  "shot": "zackbestatter-start.jpg",
+  "text": "Die Familie im Blick, die Fristen im Griff. Erstanruf mit Fristuhr, Unterlagen-Lotse, Beratung am Tablet mit Unterschrift, Trauerdruck, Vorsorge mit Deckungslücken-Ampel, Belegung der Kühlzellen und Rechnungen mit durchlaufenden Posten.",
+  "price": "499 €"
  }
 ]
