@@ -391,14 +391,15 @@ function dbPut(k, v) {
   return new Promise((ok, no) => { const tx = _db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); });
 }
 const _dirty = new Set(); let _saveT = null;
-/* persist(keys): merkt die geänderten Bereiche und speichert kurz danach. Ohne Liste: alles sofort speichern.
-   (Das Büro-Netz hängt sich hier ein und bekommt so jede Änderung mit.) */
+/* persist(keys): merkt die geänderten Bereiche und speichert kurz danach.
+   persist(true): alles sofort speichern (Sicherung laden, Löschen). persist(): alles gleich danach speichern, ohne zu warten
+   (so ruft das Büro-Netz nach dem Abgleich auf – es hängt sich hier ein und bekommt so jede Änderung mit). */
 function persist(keys) {
-  const all = !Array.isArray(keys);
-  (all ? [...COLS, ...OBJS] : keys).forEach(k => _dirty.add(k));
+  const list = Array.isArray(keys);
+  (list ? keys : [...COLS, ...OBJS]).forEach(k => _dirty.add(k));
   clearTimeout(_saveT);
-  if (all) return flush();
-  _saveT = setTimeout(flush, 250);
+  if (keys === true) return flush();
+  _saveT = setTimeout(flush, list ? 250 : 0);
 }
 function save(...keys) { return persist(keys); }
 async function flush() {
@@ -416,7 +417,7 @@ async function loadData() {
   D.cfg.firm = D.cfg.firm || {}; D.cfg.nums = D.cfg.nums || {};
   D.quals = Object.assign({ req: {}, has: {} }, D.quals || {});
 }
-async function saveAll() { await persist(); }
+async function saveAll() { await persist(true); }
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(LS_PREFIX + k); if (v === null) localStorage.removeItem(LS_PREFIX + k); else localStorage.setItem(LS_PREFIX + k, v); } catch (e) { return null; } };
 
 /* Laufende Nummern je Bereich: DOK-001, MAS-2026-014 … */
