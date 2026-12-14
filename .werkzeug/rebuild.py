@@ -55,7 +55,7 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 9  # nach Stil-Änderungen hochzählen
+CSSV = 10  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
@@ -203,6 +203,25 @@ FAQ = [('Brauche ich Internet?', 'Nein. Die Apps laufen komplett auf deinem Ger�
        ('Mehrere PCs im Betrieb?', 'Bei den Apps mit Netz-Funktion (z. B. ZackBüro, ZackService Kfz, ZackElektro) kostet das nichts extra: Eine Lizenz gilt für den ganzen Betrieb. Ein PC mit dem Windows-Programm ist der Haupt-PC, alle anderen PCs, Tablets und Handys im eigenen Netz öffnen ihn im Browser. Ohne Cloud.'),
        ('Mehrere Apps?', 'Für zwei oder mehr Apps mache ich dir gern einen fairen Paketpreis.')]
 
+# "Kennst du das?" – Alltagsprobleme mit passender Lösung (Ziel: App-Slug oder Anker auf der Startseite)
+PAINS = [('Abends noch Rechnungen in Word zusammenbasteln?', 'Angebot, Auftrag und Rechnung in einem Rutsch – mit E-Rechnung und DATEV-Export.', 'zackbuero'),
+         ('Aufträge auf Zetteln – und keiner weiß, wo welches Auto steht?', 'Kennzeichen eintippen, schon sind Kunde und Auto da. Vom Kostenvoranschlag bis zur Abholung.', 'zackservice-kfz'),
+         ('Jeden Monat Abo-Gebühr – und für jeden Mitarbeiter noch mal?', 'Einmal zahlen, für immer nutzen. Weitere PCs im Betrieb kosten nichts extra.', '#kein-abo'),
+         ('Die Nebenkostenabrechnung frisst jedes Jahr ein Wochenende?', 'Alle Mieter auf einmal abgerechnet – mit Mieteingang und Kaution im Blick.', 'zackmiete'),
+         ('Im Verein weiß keiner genau, wer den Beitrag schon bezahlt hat?', 'Beiträge, Kasse und Versammlung an einem Ort – fertig für Mitglieder und Finanzamt.', 'zackverein'),
+         ('Geld von der Pflegekasse verfällt, weil der Überblick fehlt?', 'Zeigt, was euch zusteht und wann es verfällt – mit Antrag und Pflegetagebuch.', 'zackpflege')]
+
+def pains():
+    out = ''
+    for q, a, t in PAINS:
+        if t.startswith('#'):
+            fix = f'<a class="fix" href="{t}"><span class="fix-ic">{I("noabo")}</span><span><small>Die Lösung</small><b>Kein Abo bei ZackWare</b></span>{I("arrow", "i s")}</a>'
+        else:
+            fix = (f'<a class="fix" href="apps/{t}.html"><img src="img/{t}-icon.png" alt="" width="34" height="34" loading="lazy">'
+                   f'<span><small>Die Lösung</small><b>{e(A[t]["name"])} · {e(A[t]["price"])}</b></span>{I("arrow", "i s")}</a>')
+        out += f'<div class="pain"><h3>{e(q)}</h3><p>{e(a)}</p>{fix}</div>'
+    return out
+
 MARK = '<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 13C40 6 90 4 130 8s50 4 67 1"/></svg>'
 INKF = ('<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="n"/>'
         '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="2" seed="8" result="m"/>'
@@ -225,10 +244,15 @@ def index():
             f'<span class="stamp">Kein Abo</span>'
             f'<p class="lead">{n} Fachanwendungen für Betrieb, Hof, Verein und IT. Sie laufen ohne Internet, deine Daten bleiben bei dir – und du zahlst nur ein einziges Mal.</p>'
             f'<div class="cta"><a class="btn" href="#apps">Ins Regal schauen {I("arrow")}</a><a class="btn lt" href="profi.html">{I("chip")} Für IT-Profis</a></div>'
-            f'<div class="ticks">{"".join(f"<span>{I("check")}{x}</span>" for x in ["Ab " + str(min_p) + " € einmalig", "Läuft ohne Internet", "Kostenlose Demo"])}</div></div>'
+            f'<div class="ticks">{"".join(f"<span>{I("check")}{x}</span>" for x in ["Ab " + str(min_p) + " € einmalig", "Läuft ohne Internet", "Kostenlose Demo"])}</div>'
+            f'<a class="hme" href="#ueber-mich"><img src="img/michael.jpg" alt="" width="52" height="52"><span><b>Gebaut von Michael Gieser</b>Kfz-Mechaniker, 10 Jahre PC-Reparatur · Osteel</span></a></div>'
             f'<div class="stage" aria-label="Software-Schachteln"><div class="desk"></div>'
             f'<p class="note hand">Echte Kauflizenz –<br>wie früher im Laden.<svg viewBox="0 0 120 70"><path d="M6 8c30 2 60 14 80 40"/><path d="M74 44l13 6 1-14"/></svg></p>'
             f'{box("zackjagd", "b-l", False)}{box("zackmiete", "b-r", False)}{box("zackbuero", "b-main", False)}</div></div></section>')
+    kennst = (f'<section class="sec alt" id="kennst-du-das"><div class="wrap"><div class="kicker-c rv"><span class="over">Aus dem Alltag</span><h2>Kennst du das?</h2>'
+              f'<p class="lead">Die meisten kommen zu mir, weil eins davon nervt. Für jedes gibt es eine App.</p></div>'
+              f'<div class="pains">{pains()}</div>'
+              f'<p class="pain-more rv">Dein Problem ist nicht dabei? <a href="#kontakt">Schreib mir</a> – oft gibt es die Lösung schon, sonst baue ich sie.</p></div></section>')
     regal = (f'<section class="sec" id="apps"><div class="wrap kicker-c rv"><span class="over">Das Regal</span><h2>{n} Apps. Such dir deine aus.</h2>'
              f'<p class="lead">Fahr mit der Maus über eine Schachtel – oder tipp sie an. Jede App kannst du sofort kostenlos im Browser testen.</p></div>'
              f'<div class="shelves">{"".join(shelf(w) for w in WORLDS)}</div>'
@@ -238,7 +262,7 @@ def index():
              f'<p class="hand" style="color:#FFD9BF;margin-top:22px">„Wenn abends noch der Papierkram wartet,<br>muss Software einfach funktionieren.“</p>'
              f'<div class="barcode"><i></i><small>4 260 ZACK 0{n}<br>Made in Osteel</small></div></div>'
              f'<div class="back-r"><div class="spec">{spec}</div><div class="sysreq"><b>Systemvoraussetzungen</b><p>Windows · Mac · Linux · Tablet · Handy – jeder aktuelle Browser. Internet: nicht nötig. Abo: gibt es nicht.</p></div></div></div></div></section>')
-    abo = (f'<section class="sec" id="kein-abo"><div class="wrap"><div class="kicker-c rv"><span class="over">Warum kein Abo</span><h2>Zwei Kassenbons. Fünf Jahre.</h2>'
+    abo = (f'<section class="sec alt" id="kein-abo"><div class="wrap"><div class="kicker-c rv"><span class="over">Warum kein Abo</span><h2>Zwei Kassenbons. Fünf Jahre.</h2>'
            f'<p class="lead">Beispiel: ein kleiner Betrieb mit 3 Leuten. Links typische Branchensoftware im Abo, rechts ZackBüro.</p></div>'
            f'<div class="bons rv">{BON_ABO}{BON_ZW}</div>'
            f'<div class="mpx rv" data-tilt><div class="mpx-t"><span class="hand">Mehrere PCs?</span><h3>Kein Aufpreis.</h3>'
@@ -247,7 +271,7 @@ def index():
            f'<p class="mpx-a"><b>Mit Netz:</b> {" · ".join(f'<a href="apps/{x}.html">{e(A[x]["name"])}</a>' for x in NETZ)}</p></div>'
            f'<div class="mpx-n">{NETZ_SVG}<span class="mpx-p">je weiterer PC<b>0,00 €</b></span></div></div>'
            f'<p class="hint">Rechenbeispiel: {MONAT} € pro Nutzer und Monat bei jährlicher Zahlung – ein üblicher Preis für Branchensoftware im Abo. Neue Funktionen gibt es mit dem freiwilligen Update-Paket – die App läuft aber auch ohne weiter.</p></div></section>')
-    preise = (f'<section class="sec alt" id="preise"><div class="wrap"><div class="rv"><span class="over">Preisliste</span><h2>Alle Preise. Ohne Sternchen.</h2>'
+    preise = (f'<section class="sec" id="preise"><div class="wrap"><div class="rv"><span class="over">Preisliste</span><h2>Alle Preise. Ohne Sternchen.</h2>'
               f'<p class="lead">Einmalpreis mit Anleitung und Windows-Programm. Mehrere Apps? Dann gibt es einen fairen Paketpreis.</p></div><div class="plist">{plist()}</div></div></section>')
     me = (f'<section class="sec" id="ueber-mich"><div class="wrap me"><figure class="polaroid rv"><span class="tape a"></span><span class="tape b"></span>'
           f'<img src="img/michael.jpg" alt="Michael Gieser in Osteel" width="640" height="800" loading="lazy"><figcaption>Moin aus Osteel!</figcaption></figure>'
@@ -264,7 +288,7 @@ def index():
                f'<div class="vk-stage"><div class="vk" data-tilt="big"><div class="vk-top">{LOGO}<b>Zack<i>Ware</i></b></div>'
                f'<div class="vk-n">Michael Gieser</div><div class="vk-r">Software ohne Abo · Kleiner Weg 5 · 26529 Osteel</div>'
                f'<div class="vk-c"><span>{I("wa")} WhatsApp @zacksoftware</span><a href="mailto:service@zackware.de">{I("mail")} service@zackware.de</a></div></div></div></div></section>')
-    body = '<main>' + hero + regal + rueck + abo + preise + me + faq + kontakt + '</main>'
+    body = '<main>' + hero + kennst + regal + rueck + me + abo + preise + faq + kontakt + '</main>'
     wr('index.html', head + '</head><body class="home">\n' + INKF + header('') + body + footer('') + SCRIPT + '\n</body></html>\n')
 
 # ---------- Profi-Seite ----------

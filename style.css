@@ -411,3 +411,23 @@ body.sent .obon .ost-st{animation:stmp .5s .3s cubic-bezier(.2,1.4,.4,1) forward
 .mpx-p{display:inline-block;margin-top:10px;font:13px/1.3 var(--mono);color:var(--mut);border-top:1.5px dashed #999;border-bottom:3px double #555;padding:6px 10px}
 .mpx-p b{display:block;font-size:20px;color:#1F7A3A}
 @media (max-width:760px){.mpx{grid-template-columns:1fr;padding:22px 20px;transform:none}.mpx h3{font-size:26px}}
+
+/* Kennst du das? – Zettel mit Alltagsproblemen (Dez. 2026) */
+.pains{display:grid;grid-template-columns:repeat(3,1fr);gap:34px 30px;margin-top:46px}
+.pain{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:30px 26px 22px;box-shadow:0 2px 0 var(--line),0 22px 30px -20px rgba(15,22,32,.45);transform:rotate(-1.2deg);transition:transform .3s}
+.pain:nth-child(2n){transform:rotate(.9deg)}.pain:nth-child(3n){transform:rotate(-.4deg)}
+.pain:hover{transform:rotate(0) translateY(-3px)}
+.pain::before{content:"";position:absolute;top:-9px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FF9A5A,var(--or) 55%,var(--or2));box-shadow:0 3px 4px rgba(0,0,0,.35)}
+.pain h3{font-size:22px;line-height:1.2;letter-spacing:-.02em}
+.pain p{margin:12px 0 18px;color:var(--mut);font-size:15.5px;line-height:1.55;flex:1}
+.fix{display:flex;align-items:center;gap:12px;border-top:1.5px dashed var(--line);padding-top:14px;text-decoration:none;color:var(--ink)}
+.fix img,.fix-ic{width:34px;height:34px;border-radius:8px;flex:none}
+.fix-ic{display:grid;place-items:center;background:var(--or);color:#fff}
+.fix span{flex:1;line-height:1.25}.fix small{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--or2)}.fix b{font-size:15.5px}
+.fix>.i{color:var(--or);transition:translate .2s}.fix:hover>.i{translate:4px 0}.fix:hover b{text-decoration:underline}
+.pain-more{text-align:center;margin:44px 0 0;font-size:17px;color:var(--ink2)}.pain-more a{font-weight:700}
+.hme{display:inline-flex;align-items:center;gap:12px;margin-top:26px;text-decoration:none;color:var(--ink2);font-size:14px;line-height:1.35}
+.hme img{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 25%;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.hme b{display:block;color:var(--ink);font-size:15px}.hme:hover b{text-decoration:underline}
+@media (max-width:1000px){.pains{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:600px){.pains{grid-template-columns:1fr;gap:26px}.pain,.pain:nth-child(n){transform:none}.pain h3{font-size:20px}.hero .stamp{bottom:96px}}
