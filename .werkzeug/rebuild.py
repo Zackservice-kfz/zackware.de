@@ -11,7 +11,7 @@ e = lambda s: html.escape(str(s), quote=True)
 # ---------- Welten (Sortierung der Apps) ----------
 WORLDS = [
   ('firma', 'Firma & Handwerk', 'Für Betriebe, die anpacken', 'Angebote, Aufträge, Rechnungen, Lager und Kunden – für Handwerk, Kfz- und PC-Werkstatt, Handel und das ganze Büro.', '#E2541B', '#FF9A3D', 'brief',
-   ['zackbuero', 'zackamt', 'zackeu', 'zackservice', 'zackservice-kfz', 'zackelektro', 'zackplan', 'zackwerkstatt-it', 'hausmeister-pro', 'zackhandel', 'zackvertrieb']),
+   ['zackbuero', 'zackamt', 'zackeu', 'zackservice', 'zackservice-kfz', 'zackelektro', 'zackplan', 'zackwerkstatt-it', 'hausmeister-pro', 'zackhandel', 'zackvertrieb', 'zackqm']),
   ('recht', 'Kanzlei & Recht', 'Für Anwälte, Betreuer und Sachverständige', 'Für Anwälte, Berufsbetreuer, Nachlasspfleger und Sachverständige: Fristen, Akten, Gutachten, Vergütung nach RVG, VBVG und JVEG, Berichte und Rechnungslegung. Die Daten bleiben im Büro, keine Cloud.', '#8B1E3F', '#E7C75A', 'scale',
    ['zackanwalt', 'zackbetreuer', 'zackgutachter']),
   ('vermieten', 'Vermieten & Gäste', 'Für Vermieter und Gastgeber', 'Mieter, Gäste, Buchungen, Kaution und Nebenkosten – ohne Zettelwirtschaft.', '#0E8C7E', '#38C9B2', 'house',
