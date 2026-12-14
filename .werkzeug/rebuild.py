@@ -190,7 +190,7 @@ BON_ZW = (f'<div class="bon zw" data-tilt><div class="bon-h">{LOGO}<b>ZACKWARE</
 
 # Apps mit Netz-Funktion (mehrere PCs im eigenen Netz, ohne Aufpreis) – nur Apps, die es wirklich können
 NETZ = ['zackservice-kfz', 'zackbuero', 'zackservice', 'zackelektro', 'hausmeister-pro', 'zackhandel', 'zackvertrieb', 'zackplan',
-        'zackwerkstatt-it', 'zackamt', 'zackeu', 'zackhaus-pro', 'zackmiete-pro', 'zackpflege-pro', 'reitstall-pro', 'fewoverwaltung-pro', 'zackprojekt-pro', 'zackanwalt', 'zackbetreuer', 'zackgutachter']
+        'zackwerkstatt-it', 'zackamt', 'zackeu', 'zackhaus-pro', 'zackmiete-pro', 'zackpflege-pro', 'reitstall-pro', 'fewoverwaltung-pro', 'zackprojekt-pro', 'zackanwalt', 'zackbetreuer', 'zackgutachter', 'zackqm']
 NETZ_SVG = ('<svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
             '<rect x="62" y="6" width="96" height="42" rx="5"/><path d="M98 58h24M110 48v10"/>'
             '<rect x="8" y="76" width="44" height="30" rx="4"/><rect x="88" y="76" width="44" height="30" rx="4"/><rect x="168" y="76" width="44" height="30" rx="4"/>'
