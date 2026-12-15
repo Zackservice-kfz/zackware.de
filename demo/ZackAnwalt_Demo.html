@@ -497,7 +497,7 @@ code{font-size:12.5px;background:var(--gll);padding:1px 5px;border-radius:5px}
    ========================================================= */
 const IS_DEMO = !!window.__ZAW_DEMO__;
 const APPNAME = 'ZackAnwalt';
-const VERSION = '1.3';
+const VERSION = '1.4';
 const DB_NAME = 'zackanwalt' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zaw' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -792,9 +792,12 @@ function normalize(d) {
   if (!Array.isArray(d.settings.basiszinsExtra)) d.settings.basiszinsExtra = [];
   d.counters = { ...f.counters, ...(d.counters || {}) }; ['akten', 'docs'].forEach(k => { d.counters[k] ||= {}; });
   COLLECTIONS.forEach(c => { if (!Array.isArray(d[c])) d[c] = []; });
-  d.akten.forEach(a => { a.parties ||= []; a.journal ||= []; a.check ||= {}; a.unfall ||= null; a.gwg ||= null; a.rsv ||= {}; a.forderung ||= null; a.anlagen ||= []; });
-  d.docs.forEach(x => { x.items ||= []; x.payments ||= []; x.dunning ||= []; });
-  d.fristen.forEach(x => { x.steps ||= []; });
+  COLLECTIONS.forEach(c => { d[c] = d[c].filter(x => x && typeof x === 'object'); });
+  const arr = (o, k) => { if (!Array.isArray(o[k])) o[k] = []; };
+  d.akten.forEach(a => { arr(a, 'parties'); arr(a, 'journal'); arr(a, 'anlagen'); a.check ||= {}; a.unfall ||= null; a.gwg ||= null; a.rsv ||= {}; a.forderung ||= null; });
+  d.docs.forEach(x => { arr(x, 'items'); arr(x, 'payments'); arr(x, 'dunning'); });
+  d.fristen.forEach(x => { arr(x, 'steps'); });
+  d.log = logOrdnen(d.log);
   d.contacts.forEach(x => { x.aliases ||= ''; });
   return d;
 }
@@ -822,15 +825,60 @@ const isoWeek = s => { const d = parseD(s); d.setDate(d.getDate() + 3 - (d.getDa
 
 /* ---------- Änderungsprotokoll (verkettet: jeder Eintrag enthält die Prüfsumme des vorherigen) ---------- */
 const hashStr = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); };
+/** SHA-256 (synchron, ohne Netz) – für die Prüfkette des Protokolls */
+const sha256 = (() => {
+  const K = new Uint32Array([0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+  const rot = (x, n) => (x >>> n) | (x << (32 - n));
+  return str => {
+    const b = new TextEncoder().encode(String(str)), l = b.length, n = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(n); m.set(b); m[l] = 0x80;
+    const dv = new DataView(m.buffer); dv.setUint32(n - 4, (l * 8) >>> 0); dv.setUint32(n - 8, Math.floor(l / 0x20000000));
+    const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19], w = new Uint32Array(64);
+    for (let o = 0; o < n; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) { const x = w[i - 15], y = w[i - 2]; w[i] = (w[i - 16] + (rot(x, 7) ^ rot(x, 18) ^ (x >>> 3)) + w[i - 7] + (rot(y, 17) ^ rot(y, 19) ^ (y >>> 10))) | 0; }
+      let [a, bb, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) { const t1 = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0; h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0; }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + bb) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  };
+})();
+const LOG_START = '00000000';
+/** Prüfsumme eines Eintrags: neue Einträge SHA-256 (64 Zeichen), ältere Einträge (bis 1.2) der kurze Hash */
+const logHash = (p, e, alt) => (alt ? hashStr : sha256)(p + JSON.stringify([e.at, e.by, e.kind, e.text, e.ref]));
 function logEvent(kind, text, ref = '') {
-  const prev = data.log.length ? data.log[data.log.length - 1].h : '00000000';
+  const prev = data.log.length ? data.log[data.log.length - 1].h : LOG_START;
   const e = { id: newId(), at: new Date().toISOString(), by: meName(), kind, text, ref, p: prev };
-  e.h = hashStr(prev + JSON.stringify([e.at, e.by, e.kind, e.text, e.ref]));
+  e.h = logHash(prev, e);
   data.log.push(e); save(); return e;
 }
-/** Prüfung: Jeder Eintrag passt zu seiner Prüfsumme und verweist auf einen vorhandenen Vorgänger.
- *  (Im Netz können zwei PCs gleichzeitig an denselben Vorgänger anhängen – das ist erlaubt.) */
-function logOk() { const hs = new Set(data.log.map(e => e.h)); let prev = '00000000'; for (const e of data.log) { const p = e.p ?? prev; if (hashStr(p + JSON.stringify([e.at, e.by, e.kind, e.text, e.ref])) !== e.h) return false; if (p !== '00000000' && !hs.has(p)) return false; prev = e.h; } return true; }
+/** Prüft die ganze Kette: jede Prüfsumme stimmt, und jeder Eintrag verweist auf einen Eintrag, der vor ihm steht
+ *  (normal der direkte Vorgänger; nach einem Abgleich zweier Geräte auch ein früherer). Liefert { ok, n, at, why, kopf }. */
+function logCheck() {
+  const pos = new Map(); let prev = LOG_START, branch = 0;
+  for (let i = 0; i < data.log.length; i++) {
+    const e = data.log[i], p = e.p ?? prev;
+    if (!e.h || logHash(p, e, String(e.h).length !== 64) !== e.h) return { ok: false, n: data.log.length, at: i, why: 'Eintrag verändert', e };
+    if (p !== LOG_START && !(pos.has(p) && pos.get(p) < i)) return { ok: false, n: data.log.length, at: i, why: 'Vorgänger fehlt – ein Eintrag wurde gelöscht', e };
+    if (p !== prev) branch++;
+    if (pos.has(e.h)) return { ok: false, n: data.log.length, at: i, why: 'Eintrag doppelt', e };
+    pos.set(e.h, i); prev = e.h;
+  }
+  return { ok: true, n: data.log.length, branch, kopf: data.log.length ? data.log[data.log.length - 1].h : '' };
+}
+const logOk = () => logCheck().ok;
+/** Prüfwert zum Aufschreiben: Anzahl Einträge + SHA-256 über alle Prüfsummen (unabhängig von der Reihenfolge – auf allen Geräten gleich) */
+const logPruefwert = () => { const c = logCheck(); if (!c.ok) return `${c.n}-UNGÜLTIG`; return c.n ? `${c.n}-${sha256(data.log.map(e => String(e.h)).sort().join('|')).slice(0, 12)}` : '0'; };
+/** Protokoll nach Abhängigkeit ordnen (nach dem Zusammenführen mehrerer Geräte): jeder Eintrag steht hinter seinem Vorgänger.
+ *  Die Uhrzeit spielt keine Rolle. Eine schon gültige Reihenfolge bleibt genau so. Fehlt ein Vorgänger wirklich, bleibt der Eintrag hinten – logCheck meldet das. */
+function logOrdnen(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [], done = new Set([LOG_START]), wait = new Map(); let prev = LOG_START;
+  const put = e0 => { const st = [e0]; while (st.length) { const e = st.shift(); out.push(e); done.add(e.h); prev = e.h; const w = wait.get(e.h); if (w) { wait.delete(e.h); st.unshift(...w); } } };
+  list.forEach(e => { if (!e || typeof e !== 'object') return; const p = e.p ?? prev; if (e.p == null || done.has(p)) put(e); else { if (!wait.has(p)) wait.set(p, []); wait.get(p).push(e); } });
+  wait.forEach(w => w.forEach(e => out.push(e)));
+  return out;
+}
 
 /* ---------- Nummern ---------- */
 function nextAz(date = today()) {
@@ -855,6 +903,54 @@ const staffColor = s => s?.color || STAFF_COLORS[Math.max(0, data.staff.indexOf(
 const me = () => staffById(data.meta.me) || data.staff.find(s => s.owner) || activeStaff()[0];
 const meName = () => me()?.name || data.owner.name || 'Kanzlei';
 const staffRate = s => num(s?.rate) || num(S().rate);
+/* ---------- Kontroll-PIN (Vier-Augen-Prinzip): jede Person weist sich mit ihrer eigenen PIN aus. Gespeichert wird nur eine Prüfsumme (SHA-256 mit Salz). ---------- */
+const KONTROLL_ROLLEN = ['anwalt', 'refa'];
+const pinHash = (salz, pin) => sha256(salz + ':' + String(pin));
+const pinOk = (st, pin) => !!(st && st.pin && st.pin.h && /^\d{4,8}$/.test(String(pin || '')) && pinHash(st.pin.s, pin) === st.pin.h);
+async function pinSetzen(st, pin) { if (!st || !/^\d{4,8}$/.test(String(pin || ''))) throw new Error('Die PIN braucht 4 bis 8 Ziffern.'); const b = new Uint8Array(12); crypto.getRandomValues(b); const salz = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); st.pin = { s: salz, h: pinHash(salz, pin), at: new Date().toISOString() }; touch(st); save(); return st; }
+/** Fehlversuche je Person (auf diesem Gerät): ab 5 Fehlern wachsende Wartezeit (30 s, 60 s … höchstens 32 min) */
+const pinFehl = {};
+const pinBremse = id => { const f = pinFehl[id]; if (!f || f.n < 5) return 0; return Math.max(0, 30000 * 2 ** Math.min(f.n - 5, 6) - (Date.now() - f.t)); };
+const pinFalsch = id => { const f = pinFehl[id] ||= { n: 0, t: 0 }; f.n++; f.t = Date.now(); return f.n; };
+/** Wer hat die Frist erledigt (Person-ID; ältere Einträge nur mit Namen) */
+const fristErlediger = x => x?.done?.byId || data.staff.find(s => s.name === x?.done?.by)?.id || '';
+/** Wer darf kontrollieren? Aktive Anwälte und ReFas – nicht die Person, die erledigt hat. */
+const kontrollPersonen = x => activeStaff().filter(s => KONTROLL_ROLLEN.includes(s.role) && s.id !== fristErlediger(x));
+/** Einzelkanzlei: außer der erledigenden Person gibt es niemanden, der kontrollieren darf → Eigenkontrolle erlaubt (wird so vermerkt) */
+const nurEinePerson = x => !kontrollPersonen(x).length;
+/** Kontrolle eintragen. staffId = wer kontrolliert, pin = deren PIN, opt.eigen = Eigenkontrolle (nur Einzelkanzlei). Liefert { ok, why }. */
+async function fristKontrolle(x, staffId, pin, opt = {}) {
+  if (!x || !x.done) return { ok: false, why: 'Die Frist ist noch nicht erledigt.' };
+  if (x.checked) return { ok: false, why: 'Die Frist ist schon kontrolliert.' };
+  if (opt.eigen) {   // Einzelkanzlei: nur erlaubt, wenn es wirklich niemanden sonst gibt
+    if (!nurEinePerson(x)) return { ok: false, why: 'Es gibt eine zweite Person, die kontrollieren darf – Eigenkontrolle ist dann nicht erlaubt.' };
+    const st = staffById(staffId) || me();
+    x.checked = { at: new Date().toISOString(), by: st?.name || meName(), byId: st?.id || '', eigen: true }; touch(x); save();
+    logEvent('frist', `Frist kontrolliert: ${x.title} – Eigenkontrolle (Einzelkanzlei, keine zweite berechtigte Person)`, x.id);
+    return { ok: true };
+  }
+  const st = staffById(staffId); if (!st || st.off) return { ok: false, why: 'Bitte die Person wählen, die kontrolliert.' };
+  if (st.id === fristErlediger(x)) return { ok: false, why: 'Die Kontrolle muss eine andere Person machen als die, die die Frist erledigt hat.' };
+  if (!KONTROLL_ROLLEN.includes(st.role)) return { ok: false, why: `${st.name} ist als ${STAFF_ROLES[st.role] || st.role} nicht zur Fristenkontrolle berechtigt (nur Anwälte und ReFas).` };
+  const wartet = pinBremse(st.id); if (wartet) return { ok: false, why: `Zu viele falsche PINs. Bitte ${Math.ceil(wartet / 1000)} Sekunden warten.` };
+  if (!st.pin) return { ok: false, why: `${st.name} hat noch keine Kontroll-PIN. Bitte unter Team → ${st.name} → „Kontroll-PIN festlegen“.` };
+  if (!pinOk(st, pin)) return { ok: false, why: pinFalsch(st.id) >= 5 ? 'PIN falsch. Zu viele Fehlversuche – bitte kurz warten.' : 'PIN falsch.' };
+  delete pinFehl[st.id];
+  x.checked = { at: new Date().toISOString(), by: st.name, byId: st.id, pin: true }; touch(x); save();
+  logEvent('frist', `Frist kontrolliert: ${x.title} – von ${st.name} (mit PIN), erledigt von ${x.done.by}${x.done.pin ? ' (mit PIN)' : ''}`, x.id);
+  return { ok: true };
+}
+/** Frist erledigen. Mit Vier-Augen-Prinzip und hinterlegter PIN muss die Person sich ausweisen – so kann sich niemand als andere Person eintragen. */
+async function fristErledigt(x, staffId, pin, note = '') {
+  if (!x || x.done) return { ok: false, why: 'Die Frist ist schon erledigt.' };
+  const st = staffById(staffId), mitPin = S().fourEyes && x.kind === 'frist' && !!st?.pin;
+  if (mitPin) { const w = pinBremse(st.id); if (w) return { ok: false, why: `Zu viele falsche PINs. Bitte ${Math.ceil(w / 1000)} Sekunden warten.` }; if (!pinOk(st, pin)) return { ok: false, why: pinFalsch(st.id) >= 5 ? 'PIN falsch. Zu viele Fehlversuche – bitte kurz warten.' : 'PIN falsch.' }; delete pinFehl[st.id]; }
+  x.done = { at: new Date().toISOString(), by: st?.name || meName(), byId: st?.id || '', note, ...(mitPin ? { pin: true } : {}) }; touch(x); save();
+  logEvent('frist', `${FRIST_KINDS[x.kind]} erledigt: ${x.title} (${fmtDate(x.end)})${note ? ' – ' + note : ''}${mitPin ? ' · mit PIN' : ''}`, x.id);
+  const a = akteById(x.akte); if (a) journal(a, `${FRIST_KINDS[x.kind]} erledigt: ${x.title}`);
+  return { ok: true };
+}
+
 
 /* ---------- Kontakte ---------- */
 const contactById = id => byId('contacts', id);
@@ -949,6 +1045,43 @@ function stornoDoc(d, reason) {
   data.times.filter(x => x.billed === d.id).forEach(x => { x.billed = ''; touch(x); });
   save(); return s;
 }
+/* ---------- Schutz festgeschriebener Belege (Datei- und Netz-Abgleich, gleiche Regel) ----------
+   Nach dem Festschreiben bleiben Nummer, Datum, Empfänger, Positionen, Steuer und Text so, wie sie festgeschrieben wurden.
+   Zahlungen, Mahnungen, Storno-Vermerk usw. dürfen dazukommen. Bei einem echten Konflikt gehen keine Zahlungen verloren. */
+const BELEG_FEST = ['no', 'type', 'sub', 'date', 'served', 'period', 'customer', 'akte', 'items', 'credits', 'subject', 'calc', 'wert', 'text', 'smallBiz', 'rc', 'final', 'finalAt', 'ref'];
+const belegFest = d => !!(d && d.final && d.type !== 'angebot');
+/** a, b = die beiden Fassungen, w = die gewinnende. Liefert eine korrigierte Fassung oder null (nichts zu tun). */
+function belegSchutz(a, b, w, konflikt) {
+  if (!a || !b || !w || !(a.final || b.final)) return null;
+  const lose = w === a ? b : a;
+  let quelle = null;   // Fassung, deren festgeschriebene Felder gelten
+  if (a.final && b.final) {
+    const same = BELEG_FEST.every(k => k === 'no' || JSON.stringify(a[k]) === JSON.stringify(b[k]));
+    if (!same) quelle = String(a.finalAt || '9') <= String(b.finalAt || '9') ? a : b;   // zuerst festgeschrieben gilt
+  } else quelle = a.final ? a : b;                                                      // festgeschrieben schlägt Entwurf
+  if (quelle && quelle !== w && !w.final) return JSON.parse(JSON.stringify(quelle));   // Entwurf ersetzt nie einen festgeschriebenen Beleg
+  const fix = JSON.parse(JSON.stringify(w)); let ch = false;
+  if (quelle && quelle !== w) BELEG_FEST.forEach(k => { if (k === 'no' && a.final && b.final) return; if (JSON.stringify(fix[k]) !== JSON.stringify(quelle[k])) { if (quelle[k] === undefined) delete fix[k]; else fix[k] = JSON.parse(JSON.stringify(quelle[k])); ch = true; } });
+  if (konflikt && fix.final) {   // gleichzeitig erfasste Zahlungen/Mahnungen der anderen Fassung nicht verlieren
+    ['payments', 'dunning'].forEach(k => { const have = new Set((fix[k] || []).map(x => String(x.id ?? JSON.stringify(x))));
+      (lose[k] || []).forEach(x => { const id = String(x.id ?? JSON.stringify(x)); if (!have.has(id)) { (fix[k] ||= []).push(JSON.parse(JSON.stringify(x))); have.add(id); ch = true; } }); });
+    if (lose.cancelled && !fix.cancelled) { fix.cancelled = lose.cancelled; ch = true; }
+  }
+  return ch ? fix : null;
+}
+/** Für den Netz-Baustein: gleiche Regel */
+const nzSchutz = (col, L, R, w, konflikt) => col === 'docs' ? belegSchutz(L, R, w, konflikt) : null;
+/** Festschreiben mit Nummer: im Netz erst den Haupt-PC fragen (keine doppelten Nummern). tun() schreibt fest und liefert den/die Belege oder null. */
+async function festImNetz(tun) {
+  if (typeof nzFestschreiben !== 'function') return { ok: true, r: tun() };
+  try {
+    const x = await nzFestschreiben(tun);
+    if (x.offen && x.r) toast('Festgeschrieben – der Haupt-PC hat die Nummer aber noch nicht bestätigt. Bitte erst drucken oder versenden, wenn oben wieder „verbunden“ steht.', { err: true, ms: 10000 });
+    return x;
+  } catch (e) { toast(e.message, { err: true, ms: 9000 }); return null; }
+}
+/** Netz: eine noch nicht bestätigte Nummer wurde wegen eines anderen Geräts geändert – im Protokoll festhalten */
+function nzUmnummeriert(col, r, alt, neu) { if (col === 'docs') logEvent('beleg', `${docTitle(r)} ${alt} → ${neu}: Nummer war auf einem anderen Gerät schon vergeben (vom Haupt-PC noch nicht bestätigt)`, r.id); }
 const itemNet = it => r2(num(it.qty) * num(it.price) * (1 - num(it.disc) / 100));
 
 /* =========================================================
@@ -1567,7 +1700,7 @@ VIEWS.staff = () => {
   const list = data.staff.slice().sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || a.name.localeCompare(b.name, 'de'));
   return head('Team', 'Anwälte, ReFas und Azubis. Wer an diesem Gerät arbeitet, wählst du unten aus – das steht dann in Protokoll, Fristenkontrolle und Zeiten.', `<button class="btn btn-p" data-act="newStaff">${svg('plus')} Person</button>`) +
     `<div class="card pad" style="margin-bottom:16px"><div class="li" style="padding:0"><div class="av">${svg('user')}</div><div class="grow"><b>An diesem Gerät arbeitet:</b><div class="small muted">Gilt nur für dieses Gerät (z. B. jeder PC im Kanzleinetz).</div></div><select id="meSel" style="padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card)">${activeStaff().map(s => `<option value="${s.id}" ${me()?.id === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div></div>` +
-    (list.length ? `<div class="grid g3">${list.map(s => `<div class="card pad click" data-open="editStaff:${s.id}" style="cursor:pointer;${s.off ? 'opacity:.55' : ''}"><div class="li" style="padding:0"><div class="av" style="background:${staffColor(s)};color:#fff">${initials(s.name)}</div><div class="grow"><b>${esc(s.name)}</b><div class="small muted">${esc(STAFF_ROLES[s.role] || '')}${s.owner ? ' · Inhaber/in' : ''}</div></div></div><div class="small muted" style="margin-top:8px">${s.role === 'anwalt' ? `Stundensatz ${money(staffRate(s))}` : ''}${s.vertreter ? ` · Vertretung: ${esc(staffById(s.vertreter)?.name || '')}` : ''}${s.absentFrom ? ` · abwesend ${fmtDate(s.absentFrom)}–${fmtDate(s.absentTo)}` : ''}</div></div>`).join('')}</div>` : emptyBox('Noch niemand im Team', 'Leg dich selbst an – als Anwalt/Anwältin und Inhaber/in.', `<button class="btn btn-p" data-act="newStaff">${svg('plus')} Person anlegen</button>`));
+    (list.length ? `<div class="grid g3">${list.map(s => `<div class="card pad click" data-open="editStaff:${s.id}" style="cursor:pointer;${s.off ? 'opacity:.55' : ''}"><div class="li" style="padding:0"><div class="av" style="background:${staffColor(s)};color:#fff">${initials(s.name)}</div><div class="grow"><b>${esc(s.name)}</b><div class="small muted">${esc(STAFF_ROLES[s.role] || '')}${s.owner ? ' · Inhaber/in' : ''}</div></div></div><div class="small muted" style="margin-top:8px">${s.role === 'anwalt' ? `Stundensatz ${money(staffRate(s))}` : ''}${s.vertreter ? ` · Vertretung: ${esc(staffById(s.vertreter)?.name || '')}` : ''}${s.absentFrom ? ` · abwesend ${fmtDate(s.absentFrom)}–${fmtDate(s.absentTo)}` : ''}${KONTROLL_ROLLEN.includes(s.role) && !s.off ? ` · ${s.pin ? 'Kontroll-PIN ✓' : 'keine Kontroll-PIN'}` : ''}</div></div>`).join('')}</div>` : emptyBox('Noch niemand im Team', 'Leg dich selbst an – als Anwalt/Anwältin und Inhaber/in.', `<button class="btn btn-p" data-act="newStaff">${svg('plus')} Person anlegen</button>`));
 };
 VIEWS.staff.after = () => { const s = $('#meSel'); if (s) s.onchange = () => { data.meta.me = s.value; save(); render(); toast('Gespeichert – an diesem Gerät arbeitet jetzt ' + (staffById(s.value)?.name || '') + '.'); }; };
 const staffFields = () => [{ k: 'name', label: 'Name', req: true, full: true }, { k: 'role', label: 'Funktion', type: 'select', opts: Object.entries(STAFF_ROLES) }, { k: 'short', label: 'Kürzel', ph: 'z. B. JA' },
@@ -1576,7 +1709,16 @@ const staffFields = () => [{ k: 'name', label: 'Name', req: true, full: true }, 
   { k: 'vertreter', label: 'Vertretung', type: 'select', opts: () => staffOpts('– keine –') }, { k: 'absentFrom', label: 'Abwesend von', type: 'date' }, { k: 'absentTo', label: 'bis', type: 'date' },
   { k: 'owner', label: 'Inhaber/in der Kanzlei', type: 'check' }, { k: 'off', label: 'Nicht mehr in der Kanzlei', type: 'check' }];
 ACTS.newStaff = () => openForm({ title: 'Neue Person', fields: staffFields, save: v => { if (!data.staff.length) { v.owner = true; data.meta.me = v.id; } upsert('staff', v); } }, { id: newId(), role: data.staff.length ? 'refa' : 'anwalt', color: STAFF_COLORS[data.staff.length % STAFF_COLORS.length] });
-ACTS.editStaff = id => openForm({ title: 'Person', fields: staffFields, save: v => { upsert('staff', v); }, del: async v => { if (data.times.some(t => t.staff === v.id) || data.fristen.some(f => f.owner === v.id)) { toast('Diese Person hat Zeiten oder Fristen – bitte stattdessen „Nicht mehr in der Kanzlei“ anhaken.', { err: true }); return false; } if (!await confirmBox('Person löschen?', 'Löschen', true)) return false; removeFrom('staff', v.id); return true; } }, staffById(id));
+ACTS.editStaff = id => openForm({ title: 'Person', fields: staffFields, save: v => { const alt = staffById(v.id); if (alt?.pin) v.pin = alt.pin; upsert('staff', v); }, onOpen: (form, m) => { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = 'Kontroll-PIN …'; b.onclick = () => ACTS.staffPin(id); $('#fSave', m).before(b); }, del: async v => { if (data.times.some(t => t.staff === v.id) || data.fristen.some(f => f.owner === v.id)) { toast('Diese Person hat Zeiten oder Fristen – bitte stattdessen „Nicht mehr in der Kanzlei“ anhaken.', { err: true }); return false; } if (!await confirmBox('Person löschen?', 'Löschen', true)) return false; removeFrom('staff', v.id); return true; } }, staffById(id));
+/** Kontroll-PIN festlegen oder ändern (für die Vier-Augen-Kontrolle von Fristen). Eine vorhandene PIN muss erst eingegeben werden. */
+ACTS.staffPin = id => { const st = staffById(id); if (!st) return; while (modalStack.length) closeModal();
+  const m = openModal({ title: `Kontroll-PIN – ${esc(st.name)}`, body: `<p class="small muted" style="margin-top:0">Mit der PIN bestätigt ${esc(st.name)} die Kontrolle einer Frist (Vier-Augen-Prinzip). 4 bis 8 Ziffern. Nur ${esc(st.name)} soll sie kennen. Gespeichert wird nur eine Prüfsumme, nicht die PIN selbst.</p><div class="fg">${st.pin ? '<div class="f full"><label>Bisherige PIN</label><input id="spA" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div>' : ''}<div class="f"><label>Neue PIN</label><input id="spN" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div><div class="f"><label>Neue PIN wiederholen</label><input id="spW" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div></div>`,
+    foot: `<button class="btn" data-close>Abbrechen</button><button class="btn btn-p" id="spOk">${svg('check')} Speichern</button>` });
+  $('#spOk', m).onclick = async () => { const a = $('#spA', m)?.value, n = $('#spN', m).value, w = $('#spW', m).value;
+    if (st.pin) { const wt = pinBremse(st.id); if (wt) return toast(`Zu viele falsche PINs. Bitte ${Math.ceil(wt / 1000)} Sekunden warten.`, { err: true }); if (!pinOk(st, a)) { pinFalsch(st.id); return toast('Die bisherige PIN stimmt nicht.', { err: true }); } }
+    if (!/^\d{4,8}$/.test(n)) return toast('Die PIN braucht 4 bis 8 Ziffern.', { err: true }); if (n !== w) return toast('Die beiden PINs sind verschieden.', { err: true });
+    await pinSetzen(st, n); logEvent('team', `Kontroll-PIN für ${st.name} ${a !== undefined ? 'geändert' : 'festgelegt'}`, st.id); closeModal(); render(); toast('Kontroll-PIN gespeichert.'); };
+};
 /** Ist jemand an einem Tag abwesend? Dann zählt die Vertretung. */
 const isAbsent = (s, d = today()) => s && s.absentFrom && s.absentFrom <= d && (!s.absentTo || s.absentTo >= d);
 
@@ -1651,17 +1793,16 @@ ACTS.newAkte = (pre = {}) => {
     <div class="f full"><div id="naK"></div></div></form>`,
     foot: `<button class="btn" data-close>Abbrechen</button><button class="btn" id="naKoll">${svg('shieldq')} Kollision prüfen</button><button class="btn btn-p" id="naOk">Akte anlegen</button>` });
   const f = $('#naF', m);
-  let checked = '';
   const kq = () => [f.mandant.value, f.gegner.value].filter(Boolean).map(id => { const c = contactById(id); return [cName(c), c.aliases].filter(Boolean).join(' | '); }).join(' | ');
   const check = () => { const q = kq(); if (!q) { $('#naK', m).innerHTML = '<p class="small muted">Wähle Mandant und Gegner – dann wird geprüft.</p>'; return []; }
     const ids = [f.mandant.value, f.gegner.value].filter(Boolean), hits = kollSearch(q).filter(h => h.roles.length && !(ids.includes(h.contact.id) && h.roles.every(r => r.p.role === (h.contact.id === f.mandant.value ? 'mandant' : 'gegner'))));
-    $('#naK', m).innerHTML = `<div class="sec-t" style="margin-top:4px"><h3>${svg('shieldq')} Kollisionsprüfung</h3></div>${kollHTML(hits)}`; checked = q; return hits; };
+    $('#naK', m).innerHTML = `<div class="sec-t" style="margin-top:4px"><h3>${svg('shieldq')} Kollisionsprüfung</h3></div>${kollHTML(hits)}`; return hits; };
   $$('[data-na]', m).forEach(b => b.onclick = () => { const k = b.dataset.na; ACTS.newContact(k === 'gegner' ? 'person' : 'person', c => { const sel = f[k]; sel.add(new Option(cName(c), c.id, true, true)); check(); }); });
   f.mandant.onchange = check; f.gegner.onchange = check; check();
   $('#naKoll', m).onclick = () => { const h = check(); kollRecord(kq(), h); toast('Prüfung gespeichert.'); };
   $('#naOk', m).onclick = async () => {
     if (!f.mandant.value) return toast('Bitte Mandant/in wählen oder neu anlegen.', { err: true });
-    const hits = checked === kq() ? check() : check();
+    const hits = check();
     if (hits.some(h => h.roles.some(r => (h.contact.id === f.mandant.value && r.p.role === 'gegner') || (h.contact.id === f.gegner.value && r.p.role === 'mandant'))) && !await confirmBox('Achtung: Es gibt einen Treffer mit vertauschten Rollen (Mandant war schon Gegner oder umgekehrt). Trotzdem anlegen?', 'Trotzdem anlegen', true)) return;
     const kr = kollRecord(kq(), hits);
     const nr = nextAz(f.mandateDate.value || today());
@@ -1828,15 +1969,36 @@ ACTS.newTermin = (aid) => { closeQuick(); const a = akteById(aid);
 
 /* ---------- Frist ansehen, erledigen, kontrollieren ---------- */
 ACTS.openFrist = id => { const x = fristById(id); if (!x) return; while (modalStack.length) closeModal(); const a = akteById(x.akte), st = fristState(x);
-  const m = openModal({ title: `${FRIST_KINDS[x.kind]}: ${esc(x.title)}`, wide: true, body: `<div class="grid g2"><dl class="kv"><dt>${x.kind === 'termin' ? 'Datum' : 'Fristende'}</dt><dd><b>${dayName(x.end)}, ${fmtDate(x.end)}${x.time ? ' ' + esc(x.time) + ' Uhr' : ''}</b> ${pill(FRIST_LBL[st], FRIST_CLS[st])}</dd>${x.vor ? `<dt>Vorfrist</dt><dd>${fmtDate(x.vor)}</dd>` : ''}${x.notfrist ? '<dt>Art</dt><dd>' + pill('Notfrist – nicht verlängerbar', 'red') + '</dd>' : ''}<dt>Akte</dt><dd>${a ? `<a href="#" data-act="openAkte:${a.id}">${esc(akteTitle(a))}</a>` : '–'}</dd><dt>Zuständig</dt><dd>${esc(staffById(x.owner)?.name || '–')}${x.vertreter ? ' · Vertretung: ' + esc(staffById(x.vertreter)?.name || '') : ''}</dd>${x.place ? `<dt>Ort</dt><dd>${esc(x.place)}</dd>` : ''}${x.source ? `<dt>Quelle</dt><dd>${esc(x.source)}</dd>` : ''}<dt>Eingetragen</dt><dd>${fmtDT(x.created || '')} von ${esc(x.by || '–')}</dd>${x.done ? `<dt>Erledigt</dt><dd>${fmtDT(x.done.at)} von ${esc(x.done.by)}${x.done.note ? ' – ' + esc(x.done.note) : ''}</dd>` : ''}${x.checked ? `<dt>Kontrolliert</dt><dd>${fmtDT(x.checked.at)} von ${esc(x.checked.by)}</dd>` : ''}${x.moves?.length ? `<dt>Verlängert</dt><dd>${x.moves.map(mv => `${fmtDate(mv.from)} → ${fmtDate(mv.to)} (${esc(mv.by)}, ${fmtDate(mv.at.slice(0, 10))})`).join('<br>')}</dd>` : ''}</dl>
+  const m = openModal({ title: `${FRIST_KINDS[x.kind]}: ${esc(x.title)}`, wide: true, body: `<div class="grid g2"><dl class="kv"><dt>${x.kind === 'termin' ? 'Datum' : 'Fristende'}</dt><dd><b>${dayName(x.end)}, ${fmtDate(x.end)}${x.time ? ' ' + esc(x.time) + ' Uhr' : ''}</b> ${pill(FRIST_LBL[st], FRIST_CLS[st])}</dd>${x.vor ? `<dt>Vorfrist</dt><dd>${fmtDate(x.vor)}</dd>` : ''}${x.notfrist ? '<dt>Art</dt><dd>' + pill('Notfrist – nicht verlängerbar', 'red') + '</dd>' : ''}<dt>Akte</dt><dd>${a ? `<a href="#" data-act="openAkte:${a.id}">${esc(akteTitle(a))}</a>` : '–'}</dd><dt>Zuständig</dt><dd>${esc(staffById(x.owner)?.name || '–')}${x.vertreter ? ' · Vertretung: ' + esc(staffById(x.vertreter)?.name || '') : ''}</dd>${x.place ? `<dt>Ort</dt><dd>${esc(x.place)}</dd>` : ''}${x.source ? `<dt>Quelle</dt><dd>${esc(x.source)}</dd>` : ''}<dt>Eingetragen</dt><dd>${fmtDT(x.created || '')} von ${esc(x.by || '–')}</dd>${x.done ? `<dt>Erledigt</dt><dd>${fmtDT(x.done.at)} von ${esc(x.done.by)}${x.done.note ? ' – ' + esc(x.done.note) : ''}</dd>` : ''}${x.checked ? `<dt>Kontrolliert</dt><dd>${fmtDT(x.checked.at)} von ${esc(x.checked.by)}${x.checked.eigen ? ' (Eigenkontrolle)' : x.checked.pin ? ' (mit PIN)' : ''}</dd>` : ''}${x.moves?.length ? `<dt>Verlängert</dt><dd>${x.moves.map(mv => `${fmtDate(mv.from)} → ${fmtDate(mv.to)} (${esc(mv.by)}, ${fmtDate(mv.at.slice(0, 10))})`).join('<br>')}</dd>` : ''}</dl>
     <div>${x.steps?.length ? `<div class="card pad" style="background:var(--gll)"><b>Rechenweg</b><ol class="small" style="margin:6px 0 0;padding-left:18px">${x.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>` : ''}</div></div>`,
     foot: `<button class="btn btn-red l" id="fDel">${svg('trash')}</button>${!x.done ? `<button class="btn" id="fMove">${svg('calendar')} Verlängern / verschieben</button><button class="btn btn-p" id="fDone">${svg('check')} Erledigt</button>` : st === 'kontrolle' ? `<button class="btn" id="fUndo">Wieder öffnen</button><button class="btn btn-p" id="fCheck">${svg('check')} Kontrolliert (zweite Person)</button>` : `<button class="btn" id="fUndo">Wieder öffnen</button>`}` });
-  $('#fDone', m) && ($('#fDone', m).onclick = async () => { const note = await promptBox('Erledigt – wodurch? (z. B. „Schriftsatz per beA versandt“)', ''); if (note === null) return; x.done = { at: new Date().toISOString(), by: meName(), note }; touch(x); save(); logEvent('frist', `${FRIST_KINDS[x.kind]} erledigt: ${x.title} (${fmtDate(x.end)})${note ? ' – ' + note : ''}`, x.id); if (a) journal(a, `${FRIST_KINDS[x.kind]} erledigt: ${x.title}`); closeModal(); render(); toast(S().fourEyes && x.kind === 'frist' ? 'Als erledigt markiert. Jetzt bitte eine zweite Person kontrollieren lassen.' : 'Erledigt ✓'); });
-  $('#fCheck', m) && ($('#fCheck', m).onclick = () => { if (x.done.by === meName() && data.staff.length > 1 && !confirm('Du hast die Frist selbst als erledigt markiert. Die Kontrolle soll eine andere Person machen. Trotzdem selbst bestätigen?')) return; x.checked = { at: new Date().toISOString(), by: meName() }; touch(x); save(); logEvent('frist', `Frist kontrolliert: ${x.title}`, x.id); closeModal(); render(); toast('Kontrolliert ✓'); });
+  $('#fDone', m) && ($('#fDone', m).onclick = () => { closeModal(); fristErledigtDialog(x); });
+  $('#fCheck', m) && ($('#fCheck', m).onclick = () => { closeModal(); fristKontrolleDialog(x); });
   $('#fUndo', m) && ($('#fUndo', m).onclick = () => { x.done = null; x.checked = null; touch(x); save(); logEvent('frist', `Frist wieder geöffnet: ${x.title}`, x.id); closeModal(); render(); });
   $('#fMove', m) && ($('#fMove', m).onclick = async () => { const d = await promptBox('Neues Fristende (TT.MM.JJJJ) – z. B. nach Fristverlängerung', fmtDate(x.end)); if (!d) return; const iso = parseDE(d); if (!iso) return toast('Datum bitte als TT.MM.JJJJ.', { err: true }); (x.moves ||= []).push({ from: x.end, to: iso, at: new Date().toISOString(), by: meName() }); x.end = iso; if (x.vor) x.vor = vorfrist(iso, num(S().vorfristTage) || 7, x.state); touch(x); save(); logEvent('frist', `Frist verschoben: ${x.title} → ${fmtDate(iso)}`, x.id); closeModal(); render(); });
   $('#fDel', m).onclick = async () => { if (!await confirmBox(`„${x.title}“ löschen? Das wird im Protokoll vermerkt.`, 'Löschen', true)) return; logEvent('frist', `Frist GELÖSCHT: ${x.title} (Ende ${fmtDate(x.end)})`, x.id); removeFrom('fristen', x.id); closeModal(); render(); };
 };
+/** Erledigt-Dialog: wodurch erledigt; mit Vier-Augen-Prinzip und hinterlegter PIN bestätigt die Person mit ihrer PIN */
+function fristErledigtDialog(x) {
+  const wer = me(), pinNoetig = S().fourEyes && x.kind === 'frist' && !!wer?.pin;
+  const m = openModal({ title: `${FRIST_KINDS[x.kind]} erledigt`, body: `<div class="f full"><label>Erledigt – wodurch? (z. B. „Schriftsatz per beA versandt“)</label><input id="feN"></div>${pinNoetig ? `<div class="f" style="margin-top:10px"><label>Kontroll-PIN von ${esc(wer.name)}</label><input id="feP" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div>` : ''}<p class="small muted">Erledigt von: <b>${esc(wer?.name || meName())}</b>${pinNoetig ? '' : S().fourEyes && x.kind === 'frist' && wer ? ' (ohne PIN – unter Team lässt sich eine Kontroll-PIN festlegen)' : ''}</p>`,
+    foot: `<button class="btn" data-close>Abbrechen</button><button class="btn btn-p" id="feOk">${svg('check')} Erledigt</button>` });
+  setTimeout(() => $('#feN', m)?.focus(), 30);
+  $('#feOk', m).onclick = async () => { const r = await fristErledigt(x, wer?.id || '', $('#feP', m)?.value || '', $('#feN', m).value.trim()); if (!r.ok) return toast(r.why, { err: true, ms: 7000 }); closeModal(); render(); toast(S().fourEyes && x.kind === 'frist' ? 'Als erledigt markiert. Jetzt bitte eine zweite Person kontrollieren lassen.' : 'Erledigt ✓'); };
+}
+/** Kontroll-Dialog: andere Person + deren PIN. Einzelkanzlei: ausdrückliche Eigenkontrolle. */
+function fristKontrolleDialog(x) {
+  const pers = kontrollPersonen(x), eigen = nurEinePerson(x);
+  const m = openModal({ title: 'Frist kontrollieren (Vier-Augen-Prinzip)', body: `<p style="margin-top:0"><b>${esc(x.title)}</b> – Fristende ${fmtDate(x.end)}<br>Erledigt von <b>${esc(x.done.by)}</b>${x.done.note ? ': ' + esc(x.done.note) : ''}</p>` + (eigen
+      ? `<div class="note gold">In der Kanzlei gibt es keine zweite Person, die kontrollieren darf (Anwalt oder ReFa). Du kannst Fristende und Erledigung selbst noch einmal prüfen – das wird als <b>Eigenkontrolle</b> vermerkt.</div><div class="f check" style="margin-top:10px"><input type="checkbox" id="fkE"><label for="fkE">Ich habe Fristende und Erledigung noch einmal geprüft.</label></div>`
+      : `<p class="small muted">Kontrollieren muss eine andere Person. Sie bestätigt mit ihrer eigenen Kontroll-PIN.</p><div class="fg"><div class="f"><label>Wer kontrolliert?</label><select id="fkP">${pers.map(s => `<option value="${s.id}" ${s.id === me()?.id ? 'selected' : ''}>${esc(s.name)}${s.pin ? '' : ' (noch keine PIN)'}</option>`).join('')}</select></div><div class="f"><label>Kontroll-PIN</label><input id="fkI" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div></div>`),
+    foot: `<button class="btn" data-close>Abbrechen</button><button class="btn btn-p" id="fkOk">${svg('check')} Kontrolliert</button>` });
+  setTimeout(() => $('#fkI', m)?.focus(), 30);
+  $('#fkOk', m).onclick = async () => {
+    const r = eigen ? ($('#fkE', m).checked ? await fristKontrolle(x, me()?.id || '', '', { eigen: true }) : { ok: false, why: 'Bitte das Häkchen setzen.' }) : await fristKontrolle(x, $('#fkP', m).value, $('#fkI', m).value);
+    if (!r.ok) return toast(r.why, { err: true, ms: 7000 }); closeModal(); render(); toast('Kontrolliert ✓');
+  };
+}
 const parseDE = s => { const m = String(s || '').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/); if (!m) return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${String(+m[2]).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}`; };
 function promptBox(text, val = '') { return new Promise(res => { let done = false; const m = openModal({ title: 'Bitte eingeben', body: `<p style="margin-top:0">${esc(text)}</p><input id="pbI" value="${esc(val)}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line)">`, foot: `<button class="btn" data-close>Abbrechen</button><button class="btn btn-p" id="pbOk">OK</button>`, onClose: () => { if (!done) res(null); } }); const i = $('#pbI', m); setTimeout(() => i.focus(), 30); const ok = () => { done = true; const v = i.value.trim(); closeModal(); res(v); }; $('#pbOk', m).onclick = ok; i.onkeydown = e => { if (e.key === 'Enter') ok(); }; }); }
 
@@ -2673,16 +2835,17 @@ ACTS.finalDoc = async id => {
   if (d.type === 'rechnung' && t.gross < 0) return toast('Der Gesamtbetrag ist negativ – bitte prüfen.', { err: true });
   if (d.sub === 'rvg' && !num(d.wert) && d.items.some(it => it.kind === 'rvg')) return toast('§ 10 Abs. 2 RVG: Bei Wertgebühren bitte den Gegenstandswert angeben.', { err: true, ms: 6000 });
   if (!await confirmBox(`${docTitle(d)} über ${money(t.gross)} festschreiben? Danach bekommt sie eine Nummer und kann nicht mehr geändert werden.`, 'Festschreiben')) return;
-  if (!d.served) d.served = d.date;
-  finalizeDoc(d); touch(d); const a = akteById(d.akte); if (a) journal(a, `${docTitle(d)} ${d.no} über ${money(t.gross)}`);
-  save(); render(); toast(`${docTitle(d)} ${d.no} ist fertig. Jetzt drucken (unterschreiben) oder als PDF speichern.`, { ms: 5000 });
+  const gross0 = t.gross, ok = await festImNetz(() => { const x = docById(id); if (!x || x.final || docTotals(x).gross !== gross0) return null; if (!x.served) x.served = x.date; finalizeDoc(x); return touch(x); });
+  if (!ok) return; if (!ok.r) { render(); return toast('Die Rechnung wurde inzwischen auf einem anderen Gerät geändert oder festgeschrieben. Bitte noch einmal prüfen.', { err: true, ms: 8000 }); }
+  const y = docById(id) || d, a = akteById(y.akte); if (a) journal(a, `${docTitle(y)} ${y.no} über ${money(t.gross)}`);
+  save(); render(); toast(`${docTitle(y)} ${y.no} ist fertig. Jetzt drucken (unterschreiben) oder als PDF speichern.`, { ms: 5000 });
 };
 ACTS.docMenu = id => { const d = docById(id), t = docTotals(d);
   const it = d.type === 'rechnung' ? [!d.cancelled && t.open > 0.004 && ['payDoc:' + id, 'Zahlung erfassen'], ['zugferd:' + id, 'ZUGFeRD-Rechnung (PDF mit E-Rechnung)'], ['xrechnung:' + id, 'XRechnung (XML für Behörden)'], ['copyDoc:' + id, 'Kopieren als neue Rechnung'], !d.cancelled && ['stornoAsk:' + id, 'Stornieren …', 'danger']] : [['copyDoc:' + id, 'Kopieren']];
   openMenu(window.__actEl, it.filter(Boolean)); };
 ACTS.copyDoc = id => { const o = docById(id), d = newDocBase('rechnung', o.customer, o.akte); Object.assign(d, { subject: o.subject, text: o.text, calc: o.calc, wert: o.wert, sub: o.sub === 'vorschuss' ? 'vorschuss' : o.sub === 'rvg' ? 'rvg' : '', items: o.items.map(it => ({ ...it, qty: Math.abs(num(it.qty)) })) }); d.served = today(); data.docs.push(touch(d)); save(); editDoc(d.id); toast('Kopie als Entwurf angelegt.'); };
 ACTS.stornoAsk = async id => { const d = docById(id); const m = openModal({ title: 'Rechnung stornieren', body: `<p style="margin-top:0">Es wird eine Stornorechnung mit negativen Beträgen erstellt. Abgerechnete Zeiten werden wieder frei. ${docTotals(d).paid ? '<b>Bereits gezahlte Beträge werden als Erstattung vermerkt.</b>' : ''}</p><div class="f"><label>Grund</label><input id="stR" placeholder="z. B. falscher Gegenstandswert"></div>`, foot: `<button class="btn" data-close>Abbrechen</button><button class="btn btn-red" id="stGo">Stornieren</button>` });
-  $('#stGo', m).onclick = () => { const s = stornoDoc(d, $('#stR', m).value.trim()); const a = akteById(d.akte); if (a) journal(a, `${docTitle(d)} ${d.no} storniert (${s.no})`); closeModal(); editDoc(s.id); toast('Storniert. Bitte die Stornorechnung drucken und versenden.', { ms: 6000 }); }; };
+  $('#stGo', m).onclick = async () => { const why = $('#stR', m).value.trim(), x = await festImNetz(() => { const o = docById(id); return o && o.final && !o.cancelled ? stornoDoc(o, why) : null; }); if (!x) return; if (!x.r) { closeModal(); render(); return toast('Die Rechnung wurde inzwischen auf einem anderen Gerät storniert.', { err: true }); } const s = x.r; const a = akteById(d.akte); if (a) journal(a, `${docTitle(d)} ${d.no} storniert (${s.no})`); closeModal(); editDoc(s.id); toast('Storniert. Bitte die Stornorechnung drucken und versenden.', { ms: 6000 }); }; };
 ACTS.payDoc = id => { const d = docById(id), t = docTotals(d);
   const m = openModal({ title: 'Zahlung erfassen', body: `<div class="fg"><div class="f"><label>Betrag</label><input id="pyA" inputmode="decimal" value="${fmtNum(t.open, 2)}"></div><div class="f"><label>Datum</label><input id="pyD" type="date" value="${today()}"></div><div class="f"><label>Zahlungsart</label><select id="pyM">${Object.entries(PAY).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div><div class="f"><label>Notiz</label><input id="pyN"></div></div>`, foot: `<button class="btn" data-close>Abbrechen</button><button class="btn btn-p" id="pyGo">Speichern</button>` });
   $('#pyGo', m).onclick = async () => { const a = num($('#pyA', m).value); if (!a) return toast('Bitte Betrag eingeben.', { err: true }); if (a > t.open + 0.004 && !await confirmBox('Der Betrag ist höher als offen. Trotzdem speichern?', 'Speichern')) return; addPayment(d, a, $('#pyM', m).value, $('#pyD', m).value || today(), $('#pyN', m).value.trim()); logEvent('zahlung', `Zahlung ${money(a)} auf ${docTitle(d)} ${d.no}`, d.id); closeModal(); render(); toast(docTotals(d).open <= 0.004 ? 'Bezahlt ✓' : 'Teilzahlung gespeichert.'); }; };
@@ -2927,7 +3090,7 @@ ACTS.bzAdd = () => { const d = $('#bzD').value, z = $('#bzZ').value.trim(); if (
 ACTS.bzDel = d => { S().basiszinsExtra = (S().basiszinsExtra || []).filter(x => x[0] !== d); save(); render(); };
 function dataTab() {
   const d = data.meta.device;
-  return `<div class="grid g2"><div class="card pad"><div class="sec-t"><h3>${svg('download')} Datensicherung</h3></div><p class="muted" style="margin-top:0">Alle Daten liegen nur auf diesem Gerät – auch Dokumente und Scans. Speichere regelmäßig eine Sicherung. Sie enthält Mandantengeheimnisse: nur verschlüsselt aufbewahren (z. B. verschlüsselter USB-Stick, BitLocker).</p><p>${backupLabel()}</p>
+  return `<div class="grid g2">${konfliktCard()}<div class="card pad"><div class="sec-t"><h3>${svg('download')} Datensicherung</h3></div><p class="muted" style="margin-top:0">Alle Daten liegen nur auf diesem Gerät – auch Dokumente und Scans. Speichere regelmäßig eine Sicherung. Sie enthält Mandantengeheimnisse: nur verschlüsselt aufbewahren (z. B. verschlüsselter USB-Stick, BitLocker).</p><p>${backupLabel()}</p><p class="small muted">Prüfwert des Änderungsprotokolls: <b>${esc(logPruefwert())}</b> – steht auch in jeder Sicherung. Wer ihn notiert, erkennt später, ob Einträge fehlen.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" data-act="backup">${svg('download')} Sicherung speichern</button><button class="btn" data-act="restore">${svg('upload')} Sicherung laden</button></div>
     <p class="muted small" style="margin-bottom:0">Speicher: ${store.mode === 'idb' ? 'Browser-Datenbank ✓' : 'Notfallspeicher (begrenzt) – bitte oft sichern'} · <a href="#" data-act="persist">Speicher dauerhaft schützen</a></p></div>
   <div class="card pad"><div class="sec-t"><h3>${svg('sync')} Abgleich per Datei (z. B. Laptop für Termine)</h3></div><p class="muted" style="margin-top:0">Für mehrere PCs im Kanzlei-Netz gibt es das Netz im Windows-Programm. Ohne Netz: auf einem Gerät eine Abgleich-Datei erstellen, auf dem anderen einlesen. Der neuere Eintrag gewinnt.</p>
@@ -2943,33 +3106,131 @@ function aboutTab() { return `<div class="card pad" style="max-width:760px"><div
 ACTS.persist = async () => { try { const ok = await navigator.storage?.persist?.(); toast(ok ? 'Der Browser löscht die Daten jetzt nicht mehr von selbst.' : 'Der Browser hat abgelehnt. Bitte regelmäßig sichern.'); } catch (e) { toast('Geht in diesem Browser nicht.'); } };
 ACTS.saveDevice = () => { const c = ($('#dvC').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); data.meta.device = { name: $('#dvN').value.trim(), code: c }; save(); toast('Gerät gespeichert.'); };
 
+/* ---------- Konflikte: derselbe Eintrag wurde auf zwei Geräten geändert ----------
+   Die neuere Fassung gilt. Die andere wird hier aufgehoben und lässt sich mit einem Klick zurückholen. */
+const KONFLIKT_COLS = ['akten', 'docs', 'fristen', 'contacts'];
+/** Stand der anderen Seite beim letzten Abgleich (Prüfsumme je Eintrag) – nur so lässt sich erkennen, wer seitdem was geändert hat */
+const syncBaseOf = d => { const B = {}; KONFLIKT_COLS.forEach(c => (d[c] || []).forEach(x => { B[c + '|' + x.id] = hashStr(JSON.stringify(x)); })); return B; };
+const KONFLIKT_ART = { akten: 'Akte', docs: 'Rechnung', fristen: 'Frist', contacts: 'Kontakt' };
+const konfliktName = (col, v) => { try { return col === 'docs' ? `${docTitle(v)} ${v.no || '(Entwurf)'}` : col === 'akten' ? `Akte ${v.az || ''} – ${rubrum(v)}` : col === 'fristen' ? `${FRIST_KINDS[v.kind] || 'Frist'} „${v.title}“ (${fmtDate(v.end)})` : col === 'contacts' ? `Kontakt ${cName(v)}` : col; } catch (e) { return KONFLIKT_ART[col] || col; } };
+let konfliktToastT = null;
+function konfliktMerken(col, id, verloren, gilt, quelle, d = data) {
+  const L = (d.meta.konflikte ||= []), name = konfliktName(col, gilt || verloren);
+  L.push({ id: newId(), at: new Date().toISOString(), col, rid: String(id), name, quelle, v: verloren });
+  if (L.length > 50) L.splice(0, L.length - 50);
+  if (d === data) logEvent('abgleich', `Konflikt: ${name} wurde auf zwei Geräten geändert – die neuere Fassung gilt, die andere ist aufgehoben`, String(id));
+  clearTimeout(konfliktToastT); konfliktToastT = setTimeout(() => toast(`Achtung: ${plural(L.length, 'Eintrag wurde', 'Einträge wurden')} gleichzeitig auf zwei Geräten geändert. Die neuere Fassung gilt – bitte unter Einstellungen → Sicherung & Abgleich prüfen.`, { err: true, ms: 10000 }), 300);
+}
+const konfliktInfo = k => { const now = byId(k.col, k.rid); if (k.col !== 'docs') return now ? '' : ' · der Eintrag ist inzwischen gelöscht'; const a = docTotals(k.v), b = now && docTotals(now); return ` · andere Fassung: ${money(a.gross)}, bezahlt ${money(a.paid)}${b ? ` · gültig: ${money(b.gross)}, bezahlt ${money(b.paid)}` : ''}`; };
+function konfliktCard() { const L = data.meta.konflikte || []; if (!L.length) return '';
+  const auf = { docs: 'editDoc', akten: 'openAkte', fristen: 'openFrist' };
+  return `<div class="card pad" style="grid-column:1/-1;border-color:var(--red)"><div class="sec-t"><h3 class="neg">${svg('alert')} Gleichzeitig geändert (${L.length})</h3></div><p class="muted" style="margin-top:0">Diese Einträge wurden auf zwei Geräten geändert, bevor sie abgeglichen waren. Die neuere Fassung gilt. Prüft, ob in der anderen Fassung etwas Wichtiges stand (z. B. eine Zahlung oder ein anderes Fristende).</p><div class="list">${L.slice().reverse().map(k => `<div class="li"><div class="av">${svg('alert')}</div><div class="grow"><b>${esc(k.name)}</b><div class="small muted">${fmtDT(k.at)} · andere Fassung von ${esc(k.quelle || '–')}${esc(konfliktInfo(k))}</div></div>${byId(k.col, k.rid) && auf[k.col] ? `<button class="btn btn-sm" data-act="${auf[k.col]}:${k.rid}">Öffnen</button>` : ''}<button class="btn btn-sm" data-act="konfliktZurueck:${k.id}">Andere Fassung zurückholen</button><button class="btn btn-sm btn-p" data-act="konfliktOk:${k.id}">Passt so</button></div>`).join('')}</div></div>`; }
+ACTS.konfliktOk = id => { data.meta.konflikte = (data.meta.konflikte || []).filter(k => k.id !== id); save(); render(); };
+ACTS.konfliktZurueck = async id => { const k = (data.meta.konflikte || []).find(x => x.id === id); if (!k) return;
+  if (k.col === 'docs' && belegFest(byId('docs', k.rid))) return toast('Die Rechnung ist festgeschrieben – Nummer, Empfänger und Positionen bleiben. Fehlende Zahlungen bitte von Hand nachtragen.', { err: true, ms: 9000 });
+  if (!await confirmBox(`Für „${esc(k.name)}“ die andere Fassung zurückholen? Die jetzt gültige Fassung wird dafür als Konflikt aufgehoben.`, 'Zurückholen')) return;
+  const L = data[k.col], i = L.findIndex(x => String(x.id) === k.rid), jetzt = i >= 0 ? L[i] : null, v = touch(JSON.parse(JSON.stringify(k.v)));
+  if (i >= 0) L[i] = v; else L.push(v);
+  data.meta.konflikte = data.meta.konflikte.filter(x => x.id !== id); if (jetzt) data.meta.konflikte.push({ id: newId(), at: new Date().toISOString(), col: k.col, rid: k.rid, name: k.name, quelle: 'vorher gültig', v: jetzt });
+  logEvent('abgleich', `Konflikt: andere Fassung von ${k.name} zurückgeholt`, k.rid); save(); render(); toast('Andere Fassung zurückgeholt.'); };
+
+/* ---------- Sicherungsdatei prüfen (vor dem Laden und vor dem Abgleich) ----------
+   fehler: die Datei wird abgewiesen, es ändert sich nichts. warn: wird in der Rückfrage genannt, Laden bleibt möglich. */
+const SICH_NAMEN = { contacts: 'Kontakte', akten: 'Akten', fristen: 'Fristen', times: 'Zeiten', docs: 'Rechnungen', konto: 'Aktenkonto', files: 'Dokumente', post: 'Posteingang', notes: 'Notizen', tasks: 'Aufgaben', kolls: 'Kollisionsprüfungen', staff: 'Team', vorlagen: 'Vorlagen', log: 'Protokoll' };
+const vNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
+const vNeuer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+const istDatum = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return false; const d = new Date(v + 'T12:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
+const istZahl = v => v === undefined || v === null || v === '' || (typeof v === 'number' ? isFinite(v) : typeof v === 'string' && /^-?\d+([.,]\d+)?$/.test(v.trim()));
+function sicherungPruefen(s) {
+  const fehler = [], warn = [], F = t => { if (fehler.length < 8) fehler.push(t); };
+  if (!s || typeof s !== 'object') return { fehler: ['Die Datei ist keine gültige Sicherung.'], warn };
+  if (!String(s.app || '').startsWith('ZackAnwalt')) return { fehler: ['Das ist keine ZackAnwalt-Sicherung.'], warn };
+  if (s.version && vNeuer(s.version, VERSION)) F(`Die Sicherung stammt aus ZackAnwalt ${s.version} – neuer als diese Version ${VERSION}. Bitte zuerst ZackAnwalt aktualisieren.`);
+  const d = s.data;
+  if (!d || typeof d !== 'object' || Array.isArray(d)) { F('Die Sicherung ist beschädigt: Der Datenteil fehlt.'); return { fehler, warn }; }
+  ['meta', 'owner', 'settings', 'counters'].forEach(k => { if (k in d && (typeof d[k] !== 'object' || Array.isArray(d[k]) || d[k] === null)) F(`Die Sicherung ist beschädigt: „${k}“ hat einen falschen Datentyp.`); });
+  ['akten', 'contacts', 'fristen', 'docs'].forEach(c => { if (!(c in d)) F(`Der Bereich „${SICH_NAMEN[c]}“ fehlt – die Sicherung ist unvollständig.`); });
+  COLLECTIONS.forEach(c => {
+    if (!(c in d)) return; if (!Array.isArray(d[c])) { F(`Der Bereich „${SICH_NAMEN[c]}“ hat einen falschen Datentyp (keine Liste) – die Sicherung ist beschädigt.`); return; }
+    const ids = new Set(), doppelt = new Set();
+    d[c].forEach((x, i) => { if (!x || typeof x !== 'object' || Array.isArray(x)) { F(`${SICH_NAMEN[c]}: Eintrag ${i + 1} ist beschädigt (falscher Datentyp).`); return; }
+      const id = x.id; if (id === undefined || id === null || id === '') { if (c !== 'log') F(`${SICH_NAMEN[c]}: Eintrag ${i + 1} hat keine Kennung (ID).`); return; }
+      if (ids.has(String(id))) doppelt.add(String(id)); ids.add(String(id)); });
+    if (doppelt.size) F(`${SICH_NAMEN[c]}: doppelte Kennung (ID) ${[...doppelt].slice(0, 3).join(', ')} – die Sicherung ist beschädigt.`);
+  });
+  if (fehler.length) return { fehler, warn };
+  const L = c => (d[c] || []).filter(x => x && typeof x === 'object');
+  L('akten').forEach(a => { ['parties', 'journal', 'anlagen'].forEach(k => { if (k in a && a[k] != null && !Array.isArray(a[k])) F(`Akte ${a.az || a.id}: „${k === 'parties' ? 'Beteiligte' : k}“ hat einen falschen Datentyp.`); }); if (a.created && !istDatum(String(a.created).slice(0, 10))) F(`Akte ${a.az || a.id}: ungültiges Datum (${a.created}).`); });
+  L('fristen').forEach(f => { if (!istDatum(f.end)) F(`Frist „${f.title || f.id}“: ungültiges Datum für das Fristende (${f.end ?? 'leer'}).`); if (f.vor && !istDatum(f.vor)) F(`Frist „${f.title || f.id}“: ungültiges Datum für die Vorfrist (${f.vor}).`); });
+  L('docs').forEach(x => { const n = x.no || x.id;
+    ['items', 'payments', 'dunning', 'credits'].forEach(k => { if (k in x && x[k] != null && !Array.isArray(x[k])) F(`Rechnung ${n}: „${k}“ hat einen falschen Datentyp.`); });
+    if ((x.final || x.date) && !istDatum(x.date)) F(`Rechnung ${n}: ungültiges Datum (${x.date ?? 'leer'}).`);
+    (Array.isArray(x.items) ? x.items : []).forEach((it, i) => { if (!it || typeof it !== 'object') return F(`Rechnung ${n}, Position ${i + 1}: beschädigt.`); if (!istZahl(it.qty) || !istZahl(it.price)) F(`Rechnung ${n}, Position ${i + 1}: Menge oder Betrag ist keine Zahl (falscher Datentyp).`); });
+    (Array.isArray(x.payments) ? x.payments : []).forEach(p => { if (!p || !istZahl(p.amount)) F(`Rechnung ${n}: ein Zahlungsbetrag ist keine Zahl (falscher Datentyp).`); else if (p.date && !istDatum(p.date)) F(`Rechnung ${n}: ungültiges Zahlungsdatum (${p.date}).`); });
+  });
+  L('konto').forEach(k => { if (!istZahl(k.amount)) F(`Aktenkonto: ein Betrag ist keine Zahl (falscher Datentyp).`); });
+  // Hinweise: fehlende Verweise und Anhänge
+  const has = (c, id) => !id || L(c).some(x => String(x.id) === String(id)), lose = [];
+  L('fristen').forEach(f => { if (!has('akten', f.akte)) lose.push(`Frist „${f.title}“`); });
+  L('docs').forEach(x => { if (!has('akten', x.akte)) lose.push(`Rechnung ${x.no || '(Entwurf)'} (Akte)`); if (!has('contacts', x.customer)) lose.push(`Rechnung ${x.no || '(Entwurf)'} (Empfänger)`); });
+  L('akten').forEach(a => (Array.isArray(a.parties) ? a.parties : []).forEach(p => { if (p && !has('contacts', p.contact)) lose.push(`Akte ${a.az} (Beteiligte/r)`); }));
+  ['times', 'files', 'post', 'konto'].forEach(c => L(c).forEach(x => { if (!has('akten', x.akte)) lose.push(`${SICH_NAMEN[c]}-Eintrag`); }));
+  if (lose.length) warn.push(`${plural(lose.length, 'Eintrag verweist', 'Einträge verweisen')} auf eine fehlende Akte bzw. einen fehlenden Kontakt (z. B. ${esc(lose.slice(0, 3).join(', '))}). Sie werden geladen, sind aber keiner Akte zugeordnet.`);
+  const fotos = new Set(Object.keys(s.photos && typeof s.photos === 'object' ? s.photos : {})), refs = new Set(JSON.stringify(d).match(/ph_[\w-]+/g) || []), fehlen = [...refs].filter(k => !fotos.has(k)).length;
+  if (fehlen) warn.push(`<b>Achtung: ${plural(fehlen, 'Dokument/Bild fehlt', 'Dokumente/Bilder fehlen')} in der Sicherung.</b> Die Einträge bleiben, die Datei dazu ist dann nicht zu öffnen.`);
+  return { fehler, warn };
+}
+const sicherungAbweisen = (r, was = 'Die Sicherung') => toast(`${was} wurde nicht geladen: ${r.fehler.slice(0, 3).join(' ')}${r.fehler.length > 3 ? ` (und ${r.fehler.length - 3} weitere Fehler)` : ''} Es wurde nichts geändert.`, { err: true, ms: 12000 });
+
 /* ---------- Sicherung & Abgleich ---------- */
 const FILE_KEY = 'zackanwalt';
-async function snapshot() { await flushSave(); const photos = {}; for (const [k, v] of photoCache) photos[k] = v; return { app: APPNAME, version: VERSION, demo: IS_DEMO, created: new Date().toISOString(), data, photos }; }
+async function snapshot() { await flushSave(); const photos = {}; for (const [k, v] of photoCache) photos[k] = v; return { app: APPNAME, version: VERSION, demo: IS_DEMO, created: new Date().toISOString(), pruefwert: logPruefwert(), data, photos }; }
 ACTS.backup = async () => { const s = await snapshot(); downloadFile(`${FILE_KEY}_sicherung_${today()}.json`, JSON.stringify(s), 'application/json'); data.meta.lastBackup = new Date().toISOString(); save(); render(); toast('Sicherung gespeichert. Bitte verschlüsselt aufbewahren.'); };
 async function readJsonFile() { const f = await pickFile('.json,application/json'); if (!f) return null; try { return JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine gültige Sicherung.', { err: true }); return null; } }
 ACTS.restore = async () => {
-  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackAnwalt') || !s.data) return toast('Das ist keine ZackAnwalt-Sicherung.', { err: true, ms: 6000 });
-  if (!await confirmBox(`Sicherung vom ${fmtDate(String(s.created).slice(0, 10))} laden? Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
-  await store.clear(); photoCache.clear(); for (const [k, v] of Object.entries(s.photos || {})) { await store.set(k, v); photoCache.set(k, v); }
-  data = normalize(s.data); data.meta.setupDone = true; await flushSave(); applyTheme(); document.body.innerHTML = ''; render(); toast('Sicherung geladen.');
+  const s = await readJsonFile(); if (!s) return;
+  const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr);
+  const wann = /^\d{4}-\d\d-\d\d/.test(String(s.created || '')) ? 'vom ' + fmtDate(String(s.created).slice(0, 10)) : '(ohne Datum)';
+  let neu; try { neu = normalize(JSON.parse(JSON.stringify(s.data))); if (!neu || !COLLECTIONS.every(c => Array.isArray(neu[c])) || !neu.settings || !neu.meta) throw new Error('unvollständig'); }
+  catch (e) { return toast('Die Sicherung ist beschädigt oder unvollständig. Es wurde nichts geändert.', { err: true, ms: 8000 }); }
+  const fotos = Object.entries(s.photos && typeof s.photos === 'object' ? s.photos : {}).filter(([k, v]) => String(k).startsWith('ph_') && typeof v === 'string');
+  if (!await confirmBox(`Sicherung ${wann} laden?<br>Sie enthält ${plural(neu.akten.length, 'Akte', 'Akten')}, ${plural(neu.fristen.length, 'Frist/Termin', 'Fristen/Termine')}, ${plural(neu.docs.length, 'Rechnung', 'Rechnungen')}, ${plural(neu.contacts.length, 'Kontakt', 'Kontakte')} und ${plural(fotos.length, 'Dokument/Bild', 'Dokumente/Bilder')}.${pr.warn.map(w => '<br>' + w).join('')}${s.pruefwert ? `<br>Prüfwert des Protokolls: ${esc(s.pruefwert)}` : ''}<br><br>Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
+  await flushSave(); const altData = JSON.parse(JSON.stringify(data)), altKeys = new Set(await store.keys());
+  try {
+    for (const [k, v] of fotos) await store.set(k, v);          // 1. neue Dokumente/Bilder dazuschreiben (die alten bleiben noch)
+    await store.set('data', neu);                                // 2. neue Daten schreiben
+    const chk = await store.get('data');                         // 3. nachlesen und vergleichen
+    if (!chk || COLLECTIONS.some(c => (chk[c] || []).length !== neu[c].length)) throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');
+    for (const [k] of fotos) if (!(await store.get(k))) throw new Error('Dokument konnte nicht gespeichert werden');
+  } catch (e) {
+    console.warn('Sicherung laden abgebrochen:', e); try { await store.set('data', altData); } catch (e2) {}
+    for (const [k] of fotos) if (!altKeys.has(k)) { try { await store.del(k); } catch (e3) {} }
+    return toast(`Die Sicherung konnte nicht geladen werden (${e.name === 'QuotaExceededError' ? 'Speicher voll' : e.message}). Deine bisherigen Daten sind unverändert.`, { err: true, ms: 10000 });
+  }
+  const keep = new Set(fotos.map(([k]) => k)); for (const k of altKeys) if (k.startsWith('ph_') && !keep.has(k)) { try { await store.del(k); } catch (e) {} }   // 4. erst jetzt: alte Dateien aufräumen
+  photoCache.clear(); fotos.forEach(([k, v]) => photoCache.set(k, v));
+  data = neu; data.meta.setupDone = true; logEvent('sicherung', `Sicherung ${wann} geladen${s.pruefwert ? ' (Prüfwert ' + s.pruefwert + ')' : ''}`); await flushSave(); applyTheme(); document.body.innerHTML = ''; render(); toast('Sicherung geladen.');
 };
 ACTS.syncOut = async () => { if (!data.meta.device.code) { toast('Bitte zuerst Name und Kürzel für dieses Gerät eintragen und speichern.', { err: true }); return; } const s = await snapshot(); s.sync = true; s.device = data.meta.device; downloadFile(`${FILE_KEY}_abgleich_${data.meta.device.code}_${today()}.json`, JSON.stringify(s), 'application/json'); toast('Abgleich-Datei erstellt. Jetzt auf dem anderen Gerät einlesen.'); };
 ACTS.syncIn = async () => {
-  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackAnwalt') || !s.data) return toast('Das ist keine ZackAnwalt-Datei.', { err: true });
+  const s = await readJsonFile(); if (!s) return;
+  const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr, 'Die Abgleich-Datei');
   if (s.device?.code && s.device.code === data.meta.device.code) return toast('Diese Datei kommt von diesem Gerät selbst (gleiches Kürzel).', { err: true });
-  const r = mergeData(data, normalize(s.data)); for (const [k, v] of Object.entries(s.photos || {})) if (!photoCache.has(k)) { await store.set(k, v); photoCache.set(k, v); }
+  const code = s.device?.code || '?', neu = normalize(s.data), r = mergeData(data, neu, (data.meta.syncBase ||= {})[code], s.device?.name || 'anderes Gerät'); data.meta.syncBase[code] = syncBaseOf(neu); for (const [k, v] of Object.entries(s.photos || {})) if (!photoCache.has(k)) { await store.set(k, v); photoCache.set(k, v); }
   logEvent('abgleich', `Abgleich-Datei von ${s.device?.name || 'anderem Gerät'} eingelesen: ${r.added} neu, ${r.updated} aktualisiert`);
-  save(); render(); toast(`Abgleich fertig: ${r.added} neu, ${r.updated} aktualisiert, ${r.removed} gelöscht.`, { ms: 6000 });
+  save(); render(); toast(`Abgleich fertig: ${r.added} neu, ${r.updated} aktualisiert, ${r.removed} gelöscht.${r.konflikte ? ` ${r.konflikte} Einträge waren auf beiden Geräten geändert – bitte unter „Sicherung & Abgleich“ prüfen.` : ''}`, { ms: r.konflikte ? 10000 : 6000 });
 };
-function mergeData(mine, theirs) {
-  const res = { added: 0, updated: 0, removed: 0 }, delMine = mine.meta.deleted || [], delTheirs = theirs.meta.deleted || [], isDel = (list, col, id) => list.some(d => d.col === col && d.id === String(id));
+function mergeData(mine, theirs, basis, quelle = 'anderes Gerät') {
+  const res = { added: 0, updated: 0, removed: 0, konflikte: 0 }, delMine = mine.meta.deleted || [], delTheirs = theirs.meta.deleted || [], isDel = (list, col, id) => list.some(d => d.col === col && d.id === String(id));
   COLLECTIONS.filter(c => c !== 'log').forEach(col => { const map = new Map(mine[col].map(x => [String(x.id), x]));
-    theirs[col].forEach(x => { const id = String(x.id); if (isDel(delMine, col, id)) return; const cur = map.get(id); if (!cur) { mine[col].push(x); res.added++; } else if ((x.updatedAt || '') > (cur.updatedAt || '')) { if (col === 'docs' && cur.final && !x.final) return; Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, x); res.updated++; } });
+    theirs[col].forEach(x => { const id = String(x.id); if (isDel(delMine, col, id)) return; const cur = map.get(id); if (!cur) { mine[col].push(x); res.added++; return; }
+      const b = basis && KONFLIKT_COLS.includes(col) && basis[col + '|' + id], hc = b && hashStr(JSON.stringify(cur)), hx = b && hashStr(JSON.stringify(x)), beide = !!b && hc !== b && hx !== b && hc !== hx;
+      const neuer = (x.updatedAt || '') > (cur.updatedAt || ''), w = neuer ? x : cur, fix = col === 'docs' ? belegSchutz(cur, x, w, beide) : null;
+      if (beide) { konfliktMerken(col, id, JSON.parse(JSON.stringify(neuer ? cur : x)), w, neuer ? 'dieses Gerät' : quelle, mine); res.konflikte++; }
+      if (neuer || fix) { const nv = fix || x; Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, nv); if (fix) touch(cur); res.updated++; } });
     const before = mine[col].length; mine[col] = mine[col].filter(x => !isDel(delTheirs, col, String(x.id))); res.removed += before - mine[col].length; });
-  // Protokoll: fremde Einträge anhängen (jeder Eintrag kennt seinen Vorgänger)
   const seen = new Set(mine.log.map(e => e.id)), extra = theirs.log.filter(e => !seen.has(e.id));
-  if (extra.length) mine.log = [...mine.log, ...extra].sort((a, b) => a.at.localeCompare(b.at)); // Prüfsummen bleiben unverändert
+  if (extra.length) mine.log = logOrdnen([...mine.log, ...extra]);   // nach Abhängigkeit, nicht nach Uhrzeit
   mine.meta.deleted = [...delMine, ...delTheirs.filter(d => !isDel(delMine, d.col, d.id))];
   const ak = mine.counters.akten ||= {}; Object.entries(theirs.counters?.akten || {}).forEach(([y, n]) => { ak[y] = Math.max(ak[y] || 0, n); });
   const dc = mine.counters.docs ||= {}; Object.entries(theirs.counters?.docs || {}).forEach(([t, ys]) => { dc[t] ||= {}; Object.entries(ys || {}).forEach(([y, n]) => { dc[t][y] = Math.max(dc[t][y] || 0, n); }); });
@@ -3019,6 +3280,8 @@ const NZ_CFG = {
   counters: ['counters'],
   numbered: { docs: 'no', akten: 'az' },
   renum: { docs: r => nextDocNo(r.type, r.date), akten: r => { const x = nextAz(r.created || today()); r.n = x.n; r.year = x.year; return x.az; } },
+  konflikt: ['akten', 'docs', 'fristen', 'contacts'],
+  fest: { docs: r => belegFest(r) },
   blob: ['ph_']
 };
 /* =========================================================
@@ -3039,7 +3302,7 @@ const NZ_BLOB = NZ_CFG.blob || ['ph_'];
 let NZ = (() => { try { return JSON.parse(localStorage.getItem(NZ_LS) || '{}') || {}; } catch (e) { return {}; } })();
 const nzSave = () => { try { localStorage.setItem(NZ_LS, JSON.stringify(NZ)); } catch (e) {} };
 /* Abgleich-Stand dieses Geräts: t = Änderungszeit je Eintrag, del = Löschzeit, prev = Prüfsumme beim letzten Abgleich */
-let NZS = (() => { try { const x = JSON.parse(localStorage.getItem(NZ_SLS) || 'null'); if (x && x.t && x.del && x.prev) return x; } catch (e) {} return { t: {}, del: {}, prev: {}, hi: 0 }; })();
+let NZS = (() => { try { const x = JSON.parse(localStorage.getItem(NZ_SLS) || 'null'); if (x && x.t && x.del && x.prev) { x.base ||= {}; return x; } } catch (e) {} return { t: {}, del: {}, prev: {}, base: {}, hi: 0 }; })();
 const nzSaveS = () => { try { localStorage.setItem(NZ_SLS, JSON.stringify(NZS)); } catch (e) { console.warn('Netz-Stand nicht gespeichert', e); } };
 const net = { on: false, rev: 0, busy: false, gen: 0, pushedGen: 0, ok: null, err: '', last: 0, timer: null, pending: false, photoQ: new Set(), info: null, started: false, photoTry: 0, missing: 0 };
 const nzActive = () => !IS_DEMO && (NZ_SERVED || NZ.mode === 'host' || NZ.mode === 'client');
@@ -3055,7 +3318,8 @@ function nzBase() {
 }
 const nzInv = (c, a) => window.__TAURI_INTERNALS__.invoke(c, a || {}).catch(e => { throw e instanceof Error ? e : new Error(String(e)); });
 function nzLicKey() { try { const a = (window.__ZL_CFG__ && window.__ZL_CFG__.app) || APPNAME; return localStorage.getItem('zacklic_' + a.replace(/[^A-Za-z0-9]/g, '') + '_key') || ''; } catch (e) { return ''; } }
-const nzNewCode = () => String(Math.floor(100000 + Math.random() * 900000));
+/** Zugangscode: 6 Ziffern aus dem sicheren Zufallsgenerator (gleichverteilt) */
+const nzNewCode = () => { const b = new Uint32Array(1), lim = 4294967296 - (4294967296 % 900000); do { crypto.getRandomValues(b); } while (b[0] >= lim); return String(100000 + (b[0] % 900000)); };
 const nzToast = (m, o = {}) => toast(m, { err: !!o.error, ms: o.ms || 3800 });
 const nzConfirm = async (t, ok) => typeof confirmBox === 'function' ? confirmBox(t, ok || 'Ja') : confirm(t);
 
@@ -3067,6 +3331,7 @@ async function nzFetch(path, opt = {}) {
       headers: { 'Content-Type': 'text/plain;charset=utf-8', 'X-Zack-Code': String(NZ.code || ''), 'X-Zack-Geraet': encodeURIComponent(nzName()) }
     });
     if (r.status === 403) { const e = new Error('Der Zugangscode stimmt nicht.'); e.code = 'code'; throw e; }
+    if (r.status === 429) { const e = new Error('Zu viele falsche Zugangscodes – der Haupt-PC sperrt dieses Gerät kurz. Bitte etwas warten und den Code genau prüfen.'); e.code = 'code'; throw e; }
     return r;
   } catch (e) {
     if (e.code === 'code') throw e;
@@ -3121,6 +3386,10 @@ function nzMergeDoc(rd, replace) {
   const T = {}, D = {}, val = new Map(); let push = false, hi = NZS.hi || 0;
   const remoteIds = {};
   RE.forEach((v, k) => { if (k[0] === 'r') { const [, c, id] = k.split('|'); (remoteIds[c] ||= new Set()).add(id); } });
+  /* Konflikt-Erkennung (nur wenn die App sie einschaltet: NZ_CFG.konflikt + konfliktMerken):
+     base = Stand des Haupt-PCs beim letzten Abgleich. Haben beide Seiten denselben Eintrag seitdem verschieden geändert,
+     gilt weiter die neuere Fassung – die andere bekommt die App zum Aufheben. */
+  const KF = !replace && Array.isArray(NZ_CFG.konflikt) && typeof konfliktMerken === 'function', kfl = [], hv = v => nzHash(JSON.stringify(v) ?? 'u');
   keys.forEach(k => {
     if (k[0] === 'c') return;
     const inL = LE.has(k), inR = RE.has(k);
@@ -3134,6 +3403,13 @@ function nzMergeDoc(rd, replace) {
       if (JSON.stringify(m) !== JSON.stringify(RE.get(k))) push = true;
       return;
     }
+    let istK = false;
+    if (KF && inL && inR && k[0] === 'r' && NZS.base && NZS.base[k]) { const [, c, id] = k.split('|'), b = NZS.base[k], hl = hv(LE.get(k)), hr = hv(RE.get(k));
+      if (NZ_CFG.konflikt.includes(c) && hl !== hr && hl !== b && hr !== b) istK = kfl.push([c, id, nzClone(take === 'L' ? RE.get(k) : LE.get(k)), nzClone(take === 'L' ? LE.get(k) : RE.get(k)), take === 'L' ? (rd.by || 'Haupt-PC') : 'dieses Gerät']); }
+    if (inL && inR && k[0] === 'r' && typeof nzSchutz === 'function') {
+      const [, c] = k.split('|'), w = take === 'L' ? LE.get(k) : RE.get(k), fix = nzSchutz(c, LE.get(k), RE.get(k), w, istK);
+      if (fix) { val.set(k, fix); T[k] = nzNow(); hi = Math.max(hi, T[k]); push = true; return; }
+    }
     const side = take === 'L' ? { has: inL, t: tl, v: LE.get(k) } : { has: inR, t: tr, v: RE.get(k) };
     if (side.has) { val.set(k, side.v); T[k] = Math.max(side.t, 0); }
     else if (side.t > 0) D[k] = side.t;
@@ -3145,9 +3421,11 @@ function nzMergeDoc(rd, replace) {
   NZS.t = T; NZS.del = D; NZS.hi = hi;
   if (typeof normalize === 'function') { const n = normalize(data); if (n && n !== data) data = n; }
   NZS.prev = nzIndex(data);
+  if (KF || NZS.base) { const B = {}; RE.forEach((v, k) => { if (k[0] === 'r') B[k] = hv(v); }); NZS.base = B; }
+  if (KF) kfl.forEach(([c, id, lost, keep, von]) => { try { konfliktMerken(c, id, lost, keep, von); } catch (e) { console.warn('Konflikt nicht gemerkt', e); } });
   if (nzRenumber(remoteIds)) { nzStamp(); push = true; }
   nzSaveS();
-  return { push, remoteIds };
+  return { push, remoteIds, konflikte: kfl.length };
 }
 /** Zusammengeführte Werte in `data` schreiben – vorhandene Objekte bleiben erhalten (offene Fenster arbeiten weiter) */
 function nzApply(val, RE) {
@@ -3186,8 +3464,11 @@ function nzRenumber(remoteIds) {
   Object.entries(NZ_CFG.numbered || {}).forEach(([c, f]) => {
     const list = Array.isArray(data[c]) ? data[c] : [], onSrv = remoteIds[c] || new Set();
     const taken = new Set(list.filter(r => onSrv.has(String(r.id)) && r[f]).map(r => String(r[f])));
+    const fest = NZ_CFG.fest && NZ_CFG.fest[c], offen = new Set(NZS.offen || []);
     list.filter(r => r[f] && !onSrv.has(String(r.id)) && taken.has(String(r[f]))).forEach(r => {
       const old = r[f], all = new Set(list.map(x => String(x[f] || '')));
+      // Festgeschrieben und vom Haupt-PC schon bestätigt: Nummer bleibt. (Kommt nur vor, wenn ohne Verbindung festgeschrieben wurde.)
+      if (fest && fest(r) && !offen.has(String(r.id))) { nzToast(`Achtung: Die Nummer ${old} gibt es zweimal (anderer PC). Festgeschriebene Nummern ändert die App nicht – bitte einen der beiden Belege stornieren und neu schreiben.`, { error: true, ms: 15000 }); return; }
       let nr = '', tries = 0;
       const gen = NZ_CFG.renum && NZ_CFG.renum[c];
       if (gen) { do { try { nr = String(gen(r) || ''); } catch (e) { nr = ''; } } while (nr && all.has(nr) && ++tries < 60); }
@@ -3197,6 +3478,7 @@ function nzRenumber(remoteIds) {
       }
       r[f] = nr; taken.add(nr); n++;
       if (typeof touch === 'function') touch(r);
+      if (typeof nzUmnummeriert === 'function') try { nzUmnummeriert(c, r, old, nr); } catch (e) { console.warn(e); }
       nzToast(`Nummer ${old} war schon vergeben (anderer PC) – neu: ${nr}`, { ms: 9000 });
     });
   });
@@ -3234,6 +3516,24 @@ save = function (...a) { const r = nzSaveRaw.apply(this, a); nzEdited(500); retu
   if (ACTS.wipe) { const _w = ACTS.wipe; ACTS.wipe = (...a) => nzActive() ? nzToast(`Das ${NZ_T} ist eingeschaltet. Bitte zuerst unter Einstellungen → Sicherung das ${NZ_T} ausschalten bzw. die Verbindung trennen – sonst würden die Daten auf allen PCs gelöscht.`, { error: true, ms: 9000 }) : _w(...a); }
   if (ACTS.restore) { const _rs = ACTS.restore; ACTS.restore = async (...a) => { if (net.on && !await nzConfirm(`Das ${NZ_T} ist eingeschaltet: Die Sicherung ersetzt die Daten auf ALLEN verbundenen PCs. Trotzdem eine Sicherung laden?`, 'Weiter')) return; return _rs(...a); }; }
 }
+/** Nummer vergeben und festschreiben im Netz: erst den neuesten Stand vom Haupt-PC holen, dann tun(), dann sofort hochladen.
+ *  Wer zuerst beim Haupt-PC ist, behält die Nummer; der andere bekommt vor dem Anzeigen eine neue. Ohne Verbindung wird nicht festgeschrieben.
+ *  tun() liefert die festgeschriebenen Einträge (oder einen). Ergebnis: { ok, offen } – offen = Haupt-PC hat die Nummer noch nicht bestätigt. */
+async function nzFestschreiben(tun) {
+  if (IS_DEMO || !nzActive() || !NZ.joined) return { ok: true, r: tun(), offen: false };
+  if (!net.on || net.ok === false) throw new Error(`Der Haupt-PC ist gerade nicht erreichbar. Im ${NZ_T} wird nur mit Verbindung festgeschrieben – so gibt es keine Nummer doppelt. Der Beleg bleibt Entwurf.`);
+  while (net.busy) await new Promise(r => setTimeout(r, 120));
+  net.busy = true;
+  try {
+    try { nzStamp(); const s = await nzPull(); if (s.doc) await nzMergeIn(s.doc); net.rev = s.rev; }
+    catch (e) { throw new Error(`Der Haupt-PC antwortet nicht (${e.message}). Der Beleg bleibt Entwurf – bitte gleich noch einmal versuchen.`); }
+    const r = tun(), ids = [].concat(r || []).filter(Boolean).map(x => String(x.id));
+    NZS.offen = [...new Set([...(NZS.offen || []), ...ids])]; nzSaveS(); net.gen++;
+    try { await nzPush(); nzState(true); return { ok: true, r, offen: false }; }
+    catch (e) { nzState(false, e); return { ok: true, r, offen: true }; }
+  } finally { net.busy = false; }
+}
+const nzUnbestaetigt = id => (NZS.offen || []).includes(String(id));
 function nzSchedule(ms) { clearTimeout(net.timer); net.timer = setTimeout(nzTick, ms); }
 
 async function nzMergeIn(doc, replace) {
@@ -3253,7 +3553,7 @@ async function nzPush() {
     nzStamp();
     const gen = net.gen;
     const r = await nzFetch('/api/daten?basis=' + net.rev, { method: 'PUT', body: nzBody(), timeout: 60000 });
-    if (r.ok) { net.rev = (await r.json()).rev; net.pushedGen = gen; return true; }
+    if (r.ok) { net.rev = (await r.json()).rev; net.pushedGen = gen; NZS.base = Object.fromEntries(Object.entries(NZS.prev).filter(([k]) => k[0] === 'r')); NZS.offen = []; nzSaveS(); return true; }
     if (r.status !== 409) throw new Error('Haupt-PC: Speichern fehlgeschlagen (' + r.status + ')');
     const s = await nzPull();
     if (s.doc) await nzMergeIn(s.doc);
@@ -3780,7 +4080,7 @@ function ciiXML(d) {
   const addr = (zip, street, city) => `<ram:PostalTradeAddress><ram:PostcodeCode>${x(zip)}</ram:PostcodeCode><ram:LineOne>${x(street)}</ram:LineOne><ram:CityName>${x(city)}</ram:CityName><ram:CountryID>DE</ram:CountryID></ram:PostalTradeAddress>`;
   const lines = t.lines.map((l, i) => { const art = l.art && artById(l.art);
     return `<ram:IncludedSupplyChainTradeLineItem><ram:AssociatedDocumentLineDocument><ram:LineID>${i + 1}</ram:LineID></ram:AssociatedDocumentLineDocument><ram:SpecifiedTradeProduct>${art?.no ? `<ram:SellerAssignedID>${x(art.no)}</ram:SellerAssignedID>` : ''}<ram:Name>${x(String(l.text || 'Position ' + (i + 1)).split('\n')[0].slice(0, 250))}</ram:Name>${String(l.text || '').includes('\n') ? `<ram:Description>${x(l.text)}</ram:Description>` : ''}</ram:SpecifiedTradeProduct>
-<ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${m(l.up)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement><ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${UNIT_CODES[l.unit] || 'C62'}">${qty(l.qty)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+<ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${m(Math.abs(l.up))}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement><ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${UNIT_CODES[l.unit] || 'C62'}">${qty(l.up < 0 ? -num(l.qty) : l.qty)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
 <ram:SpecifiedLineTradeSettlement><ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${catOf(l.rate)}</ram:CategoryCode><ram:RateApplicablePercent>${small ? 0 : l.rate}</ram:RateApplicablePercent></ram:ApplicableTradeTax><ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${m(l.amount)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation></ram:SpecifiedLineTradeSettlement></ram:IncludedSupplyChainTradeLineItem>`; }).join('\n');
   const taxes = t.taxes.map(g => `<ram:ApplicableTradeTax><ram:CalculatedAmount>${m(g.tax)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>${small ? `<ram:ExemptionReason>${KU}</ram:ExemptionReason>` : d.rc ? '<ram:ExemptionReason>Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG)</ram:ExemptionReason>' : ''}<ram:BasisAmount>${m(g.net)}</ram:BasisAmount><ram:CategoryCode>${catOf(g.rate)}</ram:CategoryCode><ram:RateApplicablePercent>${small ? 0 : g.rate}</ram:RateApplicablePercent></ram:ApplicableTradeTax>`).join('');
   const due = r2(t.gross - t.paid), notes = [d.subject, small ? KU : '', d.rc ? 'Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG)' : ''].filter(Boolean);
@@ -3902,8 +4202,8 @@ ${o.vatId ? `<cac:PartyTaxScheme><cbc:CompanyID>${x(o.vatId)}</cbc:CompanyID><ca
 <cac:PaymentMeans><cbc:PaymentMeansCode>58</cbc:PaymentMeansCode><cbc:PaymentID>${x(d.no)}</cbc:PaymentID><cac:PayeeFinancialAccount><cbc:ID>${x(cleanIban(o.iban))}</cbc:ID><cbc:Name>${x(o.company || o.name)}</cbc:Name>${o.bic ? `<cac:FinancialInstitutionBranch><cbc:ID>${x(o.bic)}</cbc:ID></cac:FinancialInstitutionBranch>` : ''}</cac:PayeeFinancialAccount></cac:PaymentMeans>
 <cac:PaymentTerms><cbc:Note>Zahlbar bis ${fmtDate(d.due || d.date)} ohne Abzug.</cbc:Note></cac:PaymentTerms>
 <cac:TaxTotal><cbc:TaxAmount ${E}>${m(t.vat)}</cbc:TaxAmount>${t.taxes.map(g => `<cac:TaxSubtotal><cbc:TaxableAmount ${E}>${m(g.net)}</cbc:TaxableAmount><cbc:TaxAmount ${E}>${m(g.tax)}</cbc:TaxAmount><cac:TaxCategory><cbc:ID>${cat(g.rate)}</cbc:ID><cbc:Percent>${g.rate}</cbc:Percent>${exr}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>`).join('')}</cac:TaxTotal>
-<cac:LegalMonetaryTotal><cbc:LineExtensionAmount ${E}>${m(t.net)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount ${E}>${m(t.net)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount ${E}>${m(t.gross)}</cbc:TaxInclusiveAmount>${t.paid > 0 ? `<cbc:PrepaidAmount ${E}>${m(t.paid)}</cbc:PrepaidAmount>` : ''}<cbc:PayableAmount ${E}>${m(t.gross - t.paid)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
-${t.lines.map((l, i) => `<cac:InvoiceLine><cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="${unitCode(l.unit)}">${num(l.qty)}</cbc:InvoicedQuantity><cbc:LineExtensionAmount ${E}>${m(l.amount)}</cbc:LineExtensionAmount><cac:Item><cbc:Name>${x(l.text)}</cbc:Name>${l.art && artById(l.art)?.no ? `<cac:SellersItemIdentification><cbc:ID>${x(artById(l.art).no)}</cbc:ID></cac:SellersItemIdentification>` : ''}<cac:ClassifiedTaxCategory><cbc:ID>${cat(l.rate)}</cbc:ID><cbc:Percent>${l.rate}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount ${E}>${m(l.up)}</cbc:PriceAmount></cac:Price></cac:InvoiceLine>`).join('\n')}
+<cac:LegalMonetaryTotal><cbc:LineExtensionAmount ${E}>${m(t.net)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount ${E}>${m(t.net)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount ${E}>${m(t.gross)}</cbc:TaxInclusiveAmount>${Math.abs(t.paid) > 0.004 ? `<cbc:PrepaidAmount ${E}>${m(t.paid)}</cbc:PrepaidAmount>` : ''}<cbc:PayableAmount ${E}>${m(t.gross - t.paid)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
+${t.lines.map((l, i) => `<cac:InvoiceLine><cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="${unitCode(l.unit)}">${l.up < 0 ? -num(l.qty) : num(l.qty)}</cbc:InvoicedQuantity><cbc:LineExtensionAmount ${E}>${m(l.amount)}</cbc:LineExtensionAmount><cac:Item><cbc:Name>${x(l.text)}</cbc:Name>${l.art && artById(l.art)?.no ? `<cac:SellersItemIdentification><cbc:ID>${x(artById(l.art).no)}</cbc:ID></cac:SellersItemIdentification>` : ''}<cac:ClassifiedTaxCategory><cbc:ID>${cat(l.rate)}</cbc:ID><cbc:Percent>${l.rate}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount ${E}>${m(Math.abs(l.up))}</cbc:PriceAmount></cac:Price></cac:InvoiceLine>`).join('\n')}
 </ubl:Invoice>`;
   downloadFile(`XRechnung_${d.no}.xml`, xml, 'application/xml'); window.__lastXml = xml;
   toast('XRechnung gespeichert. Diese Datei schickst du dem Kunden per E-Mail (zusätzlich gern das PDF).', { ms: 6000 });
