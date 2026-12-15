@@ -99,7 +99,7 @@ filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
 .shelf-ic{display:grid;place-items:center;width:50px;height:50px;border-radius:13px;background:var(--wc);color:#fff;flex:none;box-shadow:0 4px 0 color-mix(in srgb,var(--wc) 60%,#000)}
 .shelf-head h3{font-size:30px}.shelf-head p{margin:4px 0 0;color:var(--mut);max-width:680px;font-size:15.5px}
 .shelf-more{margin-left:auto;display:inline-flex;gap:6px;align-items:center;font-weight:700;text-decoration:none;white-space:nowrap}
-.shelf-body{position:relative;max-width:1640px;margin:0 auto}
+.shelf-body{position:relative;max-width:1640px;margin:0 auto}.shelf-body+.shelf-body{margin-top:8px}
 .row{display:flex;gap:40px;padding:56px 64px 0;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;perspective:1700px;justify-content:safe center}
 .row::-webkit-scrollbar{display:none}.row>.box{scroll-snap-align:center;margin-bottom:-4px}
 .row::after{content:"";flex:0 0 1px}

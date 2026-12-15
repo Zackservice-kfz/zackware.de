@@ -57,7 +57,7 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 10  # nach Stil-Änderungen hochzählen
+CSSV = 11  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
@@ -157,12 +157,16 @@ def shelf(w):
     key, name, short, desc, c1, c2, ico, apps = w
     pro = key == 'profi'
     extra = (f'<a class="shelf-more" href="profi.html">Zum Profi-Bereich {I("arrow", "i s")}</a>' if pro else '')
+    # mehr als 6 Schachteln: auf zwei Regalböden verteilen (oben die größere Hälfte), damit man nicht seitlich scrollen muss
+    h = (len(apps) + 1) // 2
+    parts = [apps[:h], apps[h:]] if len(apps) > 6 else [apps]
+    label = f'<span class="plabel">{e(name)} · {len(apps)} {"App" if len(apps) == 1 else "Apps"}</span>'
     return (f'<div class="shelf{" dark" if pro else ""}" id="welt-{key}" style="--wc:{c1};--wc2:{c2}">'
             f'<div class="shelf-head"><span class="shelf-ic">{I(ico)}</span><div><h3>{e(name)}</h3><p>{e(desc)}</p></div>{extra}</div>'
-            f'<div class="shelf-body"><button class="sarr l" aria-label="Zurück" hidden>{I("arrow")}</button>'
-            f'<div class="row">{"".join(box(s) for s in apps)}</div>'
+            + ''.join(f'<div class="shelf-body"><button class="sarr l" aria-label="Zurück" hidden>{I("arrow")}</button>'
+            f'<div class="row">{"".join(box(s) for s in part)}</div>'
             f'<button class="sarr r" aria-label="Weiter" hidden>{I("arrow")}</button>'
-            f'<div class="plank"><span class="plabel">{e(name)} · {len(apps)} {"App" if len(apps) == 1 else "Apps"}</span></div></div></div>')
+            f'<div class="plank">{label if i == len(parts) - 1 else ""}</div></div>' for i, part in enumerate(parts)) + '</div>')
 
 def plist():
     out = ''
