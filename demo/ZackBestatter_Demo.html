@@ -562,7 +562,7 @@ body:has(.modal-bg) .zl-b{display:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZBS_DEMO__;
 const APPNAME = 'ZackBestatter';
-const VERSION = '1.2';
+const VERSION = '1.3';
 const DB_NAME = 'zackbestatter' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zbs' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -908,13 +908,50 @@ function fmtLeft(ms) { const neg = ms < 0, m = Math.floor(Math.abs(ms) / 60000),
 
 /* ---------- Änderungsprotokoll (verkettet: jeder Eintrag enthält die Prüfsumme des vorherigen) ---------- */
 const hashStr = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); };
+/** SHA-256 (synchron, ohne Netz) – für die Prüfkette des Protokolls */
+const sha256 = (() => {
+  const K = new Uint32Array([0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+  const rot = (x, n) => (x >>> n) | (x << (32 - n));
+  return str => {
+    const b = new TextEncoder().encode(String(str)), l = b.length, n = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(n); m.set(b); m[l] = 0x80;
+    const dv = new DataView(m.buffer); dv.setUint32(n - 4, (l * 8) >>> 0); dv.setUint32(n - 8, Math.floor(l / 0x20000000));
+    const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19], w = new Uint32Array(64);
+    for (let o = 0; o < n; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) { const x = w[i - 15], y = w[i - 2]; w[i] = (w[i - 16] + (rot(x, 7) ^ rot(x, 18) ^ (x >>> 3)) + w[i - 7] + (rot(y, 17) ^ rot(y, 19) ^ (y >>> 10))) | 0; }
+      let [a, bb, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) { const t1 = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0; h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0; }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + bb) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  };
+})();
+const LOG_START = '00000000';
+/** Prüfsumme eines Eintrags: neue Einträge SHA-256 (64 Zeichen), ältere Einträge (bis 1.2) der kurze Hash */
+const logHash = (p, e, alt) => (alt ? hashStr : sha256)(p + JSON.stringify([e.at, e.by, e.kind, e.text, e.ref]));
 function logEvent(kind, text, ref = '') {
-  const prev = data.log.length ? data.log[data.log.length - 1].h : '00000000';
+  const prev = data.log.length ? data.log[data.log.length - 1].h : LOG_START;
   const e = { id: newId(), at: new Date().toISOString(), by: meName(), kind, text, ref, p: prev };
-  e.h = hashStr(prev + JSON.stringify([e.at, e.by, e.kind, e.text, e.ref]));
+  e.h = logHash(prev, e);
   data.log.push(e); save(); return e;
 }
-function logOk() { const hs = new Set(data.log.map(e => e.h)); let prev = '00000000'; for (const e of data.log) { const p = e.p ?? prev; if (hashStr(p + JSON.stringify([e.at, e.by, e.kind, e.text, e.ref])) !== e.h) return false; if (p !== '00000000' && !hs.has(p)) return false; prev = e.h; } return true; }
+/** Prüft die ganze Kette: jede Prüfsumme stimmt, und jeder Eintrag verweist auf einen Eintrag, der vor ihm steht
+ *  (normal der direkte Vorgänger; nach einem Abgleich zweier Geräte auch ein früherer). Liefert { ok, n, at, why, kopf }. */
+function logCheck() {
+  const pos = new Map(); let prev = LOG_START, branch = 0;
+  for (let i = 0; i < data.log.length; i++) {
+    const e = data.log[i], p = e.p ?? prev;
+    if (!e.h || logHash(p, e, String(e.h).length !== 64) !== e.h) return { ok: false, n: data.log.length, at: i, why: 'Eintrag verändert', e };
+    if (p !== LOG_START && !(pos.has(p) && pos.get(p) < i)) return { ok: false, n: data.log.length, at: i, why: 'Vorgänger fehlt – ein Eintrag wurde gelöscht', e };
+    if (p !== prev) branch++;
+    if (pos.has(e.h)) return { ok: false, n: data.log.length, at: i, why: 'Eintrag doppelt', e };
+    pos.set(e.h, i); prev = e.h;
+  }
+  return { ok: true, n: data.log.length, branch, kopf: data.log.length ? data.log[data.log.length - 1].h : '' };
+}
+const logOk = () => logCheck().ok;
+/** Prüfwert zum Aufschreiben: Anzahl Einträge + Anfang der letzten Prüfsumme */
+const logPruefwert = () => { const c = logCheck(); return c.n ? `${c.n}-${String(c.kopf || '').slice(0, 12)}` : '0'; };
 
 /* ---------- Nummern ---------- */
 function nextAz(date = today()) {
@@ -1026,6 +1063,7 @@ function stornoDoc(d, reason) {
   finalizeDoc(s); data.docs.push(touch(s)); d.cancelled = s.id; touch(d);
   const cash = r2(sum(d.payments, p => num(p.amount))); if (cash > 0.004) addPayment(s, -cash, d.payments.at(-1)?.method || 'ueberweisung', today(), 'Erstattung');
   lagerBuchen(d, +1, 'Storno ' + d.no);
+  logEvent('beleg', `${docTitle(d)} ${d.no} storniert durch ${s.no} (${money(docTotals(s).gross)})${reason ? ' – ' + reason : ''}`, s.id);
   save(); return s;
 }
 const itemNet = it => r2(num(it.qty) * num(it.price) * (1 - num(it.disc) / 100));
@@ -2504,6 +2542,18 @@ function docHTML(d) {
   ${d.type === 'rechnung' && !d.cancelled && t.open > 0.004 && !d.raten?.length ? `<div class="box">Bitte überweisen Sie den Betrag bis zum <b>${fmtDate(d.due || addDays(d.date, num(c?.payDays) || num(S().payDays) || 14))}</b>${iban ? ` auf das Konto IBAN ${esc(fmtIban(iban))}${F ? ' (' + esc(S().factoring.name) + ')' : o.bank ? ' (' + esc(o.bank) + ')' : ''}` : ''}. Verwendungszweck: ${esc(d.no || '')}</div>` : d.type === 'rechnung' && t.gross > 0 && t.open <= 0.004 && t.open > -0.004 && !F ? '<p><b>Betrag dankend erhalten.</b></p>' : d.type === 'rechnung' && t.open < -0.004 ? `<p><b>Das Guthaben von ${money(-t.open)} überweisen wir Ihnen.</b></p>` : d.type === 'storno' && t.paid < -0.004 ? `<p><b>Den bereits gezahlten Betrag von ${money(-t.paid)} erstatten wir Ihnen.</b></p>` : ''}
   ${d.type !== 'storno' && d.text ? `<p>${esc(d.text).replace(/\n/g, '<br>')}</p>` : ''}${ownerFoot()}`;
 }
+/** Steuer-Aufteilung für die E-Rechnung (ZUGFeRD/XRechnung): Normalsatz S, echte 0 % Z,
+ *  durchlaufende Posten eigene Gruppe E mit Grund (nicht Teil des Entgelts, § 10 Abs. 1 UStG) – nie als Nullsatz Z. */
+const EINV_DP = 'Durchlaufender Posten: in fremdem Namen und für fremde Rechnung verauslagt, nicht Teil des Entgelts (§ 10 Abs. 1 UStG)';
+const EINV_KU = 'Kein Ausweis von Umsatzsteuer, da Kleinunternehmer gemäß § 19 UStG';
+const einvCat = (l, small) => small ? 'E' : l.vat === 'frei' ? 'E' : l.rate > 0 ? 'S' : 'Z';
+function einvGroups(t, small) {
+  if (small) return t.taxes.length ? [{ rate: 0, net: r2(sum(t.taxes, g => g.net)), tax: 0, cat: 'E', reason: EINV_KU }] : [];
+  const frei = r2(sum(t.lines.filter(l => l.vat === 'frei'), l => l.amount)), out = [];
+  t.taxes.forEach(g => { if (g.rate > 0) out.push({ rate: g.rate, net: g.net, tax: g.tax, cat: 'S', reason: '' }); else { const z = r2(g.net - frei); if (Math.abs(z) > 0.004) out.push({ rate: 0, net: z, tax: 0, cat: 'Z', reason: '' }); } });
+  if (Math.abs(frei) > 0.004) out.push({ rate: 0, net: frei, tax: 0, cat: 'E', reason: EINV_DP });
+  return out;
+}
 ACTS.printDoc = id => { const d = docById(id); printHTML(`${docTitle(d)} ${d.no || 'Entwurf'}`, docHTML(d)); };
 
 /* =========================================================
@@ -2642,12 +2692,13 @@ function statsLager() {
   ${W.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Artikel</th><th class="r">Bestand</th><th class="r">Mindest</th><th class="r">Verkauft ${curYear()}</th><th class="r">Wert</th></tr></thead><tbody>${W.map(a => `<tr class="click" data-open="editArtikel:${a.id}"><td><b>${esc(a.name)}</b><span class="sub">${esc(a.group)}</span></td><td class="r ${num(a.min) && bestand(a.id) < num(a.min) ? 'neg' : ''}"><b>${fmtNum(bestand(a.id))}</b></td><td class="r">${fmtNum(a.min || 0)}</td><td class="r">${fmtNum(-sum(data.lager.filter(l => l.aid === a.id && l.doc && l.date.startsWith(String(curYear()))), l => num(l.qty)))}</td><td class="r">${money(Math.max(0, bestand(a.id)) * num(a.ek))}</td></tr>`).join('')}</tbody></table></div>` : emptyBox('Keine Lagerware', 'Särge und Urnen mit „Bestand führen“ erscheinen hier.')}`;
 }
 function statsLog() {
-  const ok = logOk(), q = viewState.q || '', l = data.log.filter(e => matchQ(q, e.text, e.by, e.kind)).slice().reverse().slice(0, 400);
-  return `<div class="note ${ok ? 'g' : 'red'}" style="margin-bottom:12px">${svg(ok ? 'check' : 'alert')} ${ok ? `Protokoll vollständig: ${plural(data.log.length, 'Eintrag', 'Einträge')}, Prüfkette lückenlos.` : 'Achtung: Die Prüfkette ist unterbrochen – ein Eintrag wurde verändert oder gelöscht.'} Jeder Eintrag enthält die Prüfsumme des vorherigen. So fällt nachträgliches Ändern auf.</div>
+  const ck = logCheck(), ok = ck.ok, q = viewState.q || '', l = data.log.filter(e => matchQ(q, e.text, e.by, e.kind)).slice().reverse().slice(0, 400);
+  return `<div class="note ${ok ? 'g' : 'red'}" style="margin-bottom:12px">${svg(ok ? 'check' : 'alert')} ${ok ? `Protokoll vollständig: ${plural(data.log.length, 'Eintrag', 'Einträge')}, Prüfkette lückenlos.` : `Achtung: Die Prüfkette ist unterbrochen (${esc(ck.why)}, Eintrag ${ck.at + 1}${ck.e?.at ? ' vom ' + fmtDT(ck.e.at) : ''}).`} Jeder Eintrag enthält die SHA-256-Prüfsumme des vorherigen. So fällt nachträgliches Ändern oder Löschen auf.</div>
+  ${data.log.length ? `<div class="card pad" style="margin-bottom:12px"><b>Prüfwert heute: <span style="font-family:monospace">${esc(logPruefwert())}</span></b><div class="small muted">Diesen Wert z. B. monatlich auf den Kassenbericht oder in die Mail ans Steuerbüro schreiben. Wird das Protokoll später samt allen Prüfsummen neu berechnet, passt der alte Prüfwert nicht mehr – so lässt sich nachweisen, dass nichts verändert wurde. Er steht auch in jeder Sicherung.</div></div>` : ''}
   <div class="tools">${searchBox(q, 'Protokoll durchsuchen …')}<button class="btn btn-sm" data-act="logCSV">${svg('table')} CSV</button></div>
   ${l.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Zeit</th><th>Wer</th><th>Art</th><th>Was</th></tr></thead><tbody>${l.map(e => `<tr><td style="white-space:nowrap">${fmtDT(e.at)}</td><td>${esc(e.by)}</td><td>${esc(e.kind)}</td><td>${esc(e.text)}</td></tr>`).join('')}</tbody></table></div>` : emptyBox('Leer', 'Sterbefälle, Rechnungen, Zahlungen und Löschungen werden hier protokolliert.')}`;
 }
-ACTS.logCSV = () => downloadCSV(`Protokoll_${today()}.csv`, [['Zeit', 'Wer', 'Art', 'Was', 'Prüfsumme'], ...data.log.map(e => [e.at, e.by, e.kind, e.text, e.h])]);
+ACTS.logCSV = () => downloadCSV(`Protokoll_${today()}.csv`, [['Zeit', 'Wer', 'Art', 'Was', 'Prüfsumme'], ...data.log.map(e => [fmtDT(e.at), e.by, e.kind, e.text, e.h]), [], ['Prüfwert', logPruefwert(), logOk() ? 'Prüfkette lückenlos' : 'Prüfkette unterbrochen', '', '']]);
 
 /* ---------- Daten rein & raus ---------- */
 const COLMAP = { contacts: { company: /firma|unternehmen|company|gesellschaft|friedhof|amt|beh(ö|oe)rde|kirche|pfarr/i, title: /^titel/i, first: /vorname/i, last: /^(nach)?name|ansprech/i, street: /stra(ß|ss)e|adresse/i, zip: /plz|postleitzahl/i, city: /^ort|stadt/i, phone: /telefon|tel\b|handy|mobil/i, email: /e-?mail/i, birth: /geburt/i } };
@@ -2808,7 +2859,7 @@ document.addEventListener('change', e => { if (e.target.id === 'blSel') { viewSt
 ACTS.saveLand = () => { const st = viewState.bl || S().state, f = $('#blF'), o = {}; LAND_FELDER.forEach(([k]) => { const v = f.elements[k].value.trim(); o[k] = v === '' ? '' : Math.max(0, Math.floor(num(v))); }); S().landFristen[st] = o; syncAll(); logEvent('einstellung', `Fristen für ${landName(st)} gespeichert`); save(); render(); toast(`Fristen für ${landName(st)} gespeichert. Alle Sterbefälle sind neu berechnet.`); };
 function dataTab() {
   const d = data.meta.device;
-  return `<div class="grid g2"><div class="card pad"><div class="sec-t"><h3>${svg('download')} Datensicherung</h3></div><p class="muted" style="margin-top:0">Alle Daten liegen nur auf diesem Gerät – auch Fotos, Scans und Unterschriften. Speichert regelmäßig eine Sicherung und bewahrt sie sicher auf (z. B. verschlüsselter USB-Stick).</p><p>${backupLabel()}</p>
+  return `<div class="grid g2">${konfliktCard()}<div class="card pad"><div class="sec-t"><h3>${svg('download')} Datensicherung</h3></div><p class="muted" style="margin-top:0">Alle Daten liegen nur auf diesem Gerät – auch Fotos, Scans und Unterschriften. Speichert regelmäßig eine Sicherung und bewahrt sie sicher auf (z. B. verschlüsselter USB-Stick).</p><p>${backupLabel()}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" data-act="backup">${svg('download')} Sicherung speichern</button><button class="btn" data-act="restore">${svg('upload')} Sicherung laden</button></div>
     <p class="muted small" style="margin-bottom:0">Speicher: ${store.mode === 'idb' ? 'Browser-Datenbank ✓' : 'Notfallspeicher (begrenzt) – bitte oft sichern'} · <a href="#" data-act="persist">Speicher dauerhaft schützen</a></p></div>
   <div class="card pad"><div class="sec-t"><h3>${svg('sync')} Abgleich per Datei (z. B. Tablet für die Beratung)</h3></div><p class="muted" style="margin-top:0">Für mehrere PCs im Betrieb gibt es das Netz im Windows-Programm. Ohne Netz: auf einem Gerät eine Abgleich-Datei erstellen, auf dem anderen einlesen. Der neuere Eintrag gewinnt.</p>
@@ -2824,29 +2875,78 @@ function aboutTab() { return `<div class="card pad" style="max-width:760px"><div
 ACTS.persist = async () => { try { const ok = await navigator.storage?.persist?.(); toast(ok ? 'Der Browser löscht die Daten jetzt nicht mehr von selbst.' : 'Der Browser hat abgelehnt. Bitte regelmäßig sichern.'); } catch (e) { toast('Geht in diesem Browser nicht.'); } };
 ACTS.saveDevice = () => { const c = ($('#dvC').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); data.meta.device = { name: $('#dvN').value.trim(), code: c }; save(); toast('Gerät gespeichert.'); };
 
+/* ---------- Konflikte: derselbe Eintrag wurde auf zwei Geräten geändert ----------
+   Die neuere Fassung gilt. Die andere wird hier aufgehoben und lässt sich mit einem Klick zurückholen. */
+const KONFLIKT_COLS = ['akten', 'docs', 'vorsorge', 'contacts'];
+/** Stand der anderen Seite beim letzten Abgleich (Prüfsumme je Eintrag) – nur so lässt sich erkennen, wer seitdem was geändert hat */
+const syncBaseOf = d => { const B = {}; KONFLIKT_COLS.forEach(c => (d[c] || []).forEach(x => { B[c + '|' + x.id] = hashStr(JSON.stringify(x)); })); return B; };
+const KONFLIKT_ART = { akten: 'Sterbefall', docs: 'Beleg', vorsorge: 'Vorsorge', contacts: 'Kontakt' };
+const konfliktName = (col, v) => { try { return col === 'docs' ? `${DOC_TYPES[v.type]?.[0] || 'Beleg'} ${v.no || '(Entwurf)'}` : col === 'akten' ? `Sterbefall ${v.az || ''} – ${vstName(v)}` : col === 'vorsorge' ? `Vorsorge ${cName(contactById(v.contact))}` : col === 'contacts' ? `Kontakt ${cName(v)}` : col; } catch (e) { return KONFLIKT_ART[col] || col; } };
+let konfliktToastT = null;
+function konfliktMerken(col, id, verloren, gilt, quelle, d = data) {
+  const L = (d.meta.konflikte ||= []), name = konfliktName(col, gilt || verloren);
+  L.push({ id: newId(), at: new Date().toISOString(), col, rid: String(id), name, quelle, v: verloren });
+  if (L.length > 50) L.splice(0, L.length - 50);
+  if (d === data) logEvent('abgleich', `Konflikt: ${name} wurde auf zwei Geräten geändert – die neuere Fassung gilt, die andere ist aufgehoben`, String(id));
+  clearTimeout(konfliktToastT); konfliktToastT = setTimeout(() => toast(`Achtung: ${plural(L.length, 'Eintrag wurde', 'Einträge wurden')} gleichzeitig auf zwei Geräten geändert. Die neuere Fassung gilt – bitte unter Einstellungen → Sicherung & Abgleich prüfen.`, { err: true, ms: 10000 }), 300);
+}
+const konfliktInfo = k => { const now = byId(k.col, k.rid); if (k.col !== 'docs') return now ? '' : ' · der Eintrag ist inzwischen gelöscht'; const a = docTotals(k.v), b = now && docTotals(now); return ` · andere Fassung: ${money(a.gross)}, bezahlt ${money(a.paid)}${b ? ` · gültig: ${money(b.gross)}, bezahlt ${money(b.paid)}` : ''}`; };
+function konfliktCard() { const L = data.meta.konflikte || []; if (!L.length) return '';
+  return `<div class="card pad" style="grid-column:1/-1;border-color:var(--red)"><div class="sec-t"><h3 class="neg">${svg('alert')} Gleichzeitig geändert (${L.length})</h3></div><p class="muted" style="margin-top:0">Diese Einträge wurden auf zwei Geräten geändert, bevor sie abgeglichen waren. Die neuere Fassung gilt. Prüft, ob in der anderen Fassung etwas Wichtiges stand (z. B. eine Zahlung).</p><div class="list">${L.slice().reverse().map(k => `<div class="li"><div class="av">${svg('alert')}</div><div class="grow"><b>${esc(k.name)}</b><div class="small muted">${fmtDT(k.at)} · andere Fassung von ${esc(k.quelle || '–')}${esc(konfliktInfo(k))}</div></div>${byId(k.col, k.rid) && k.col !== 'contacts' ? `<button class="btn btn-sm" data-act="${k.col === 'docs' ? 'editDoc' : k.col === 'akten' ? 'openAkte' : 'editVorsorge'}:${k.rid}">Öffnen</button>` : ''}<button class="btn btn-sm" data-act="konfliktZurueck:${k.id}">Andere Fassung zurückholen</button><button class="btn btn-sm btn-p" data-act="konfliktOk:${k.id}">Passt so</button></div>`).join('')}</div></div>`; }
+ACTS.konfliktOk = id => { data.meta.konflikte = (data.meta.konflikte || []).filter(k => k.id !== id); save(); render(); };
+ACTS.konfliktZurueck = async id => { const k = (data.meta.konflikte || []).find(x => x.id === id); if (!k) return;
+  if (!await confirmBox(`Für „${esc(k.name)}“ die andere Fassung zurückholen? Die jetzt gültige Fassung wird dafür als Konflikt aufgehoben.`, 'Zurückholen')) return;
+  const L = data[k.col], i = L.findIndex(x => String(x.id) === k.rid), jetzt = i >= 0 ? L[i] : null, v = touch(JSON.parse(JSON.stringify(k.v)));
+  if (i >= 0) L[i] = v; else L.push(v);
+  data.meta.konflikte = data.meta.konflikte.filter(x => x.id !== id); if (jetzt) data.meta.konflikte.push({ id: newId(), at: new Date().toISOString(), col: k.col, rid: k.rid, name: k.name, quelle: 'vorher gültig', v: jetzt });
+  logEvent('abgleich', `Konflikt: andere Fassung von ${k.name} zurückgeholt`, k.rid); syncAll(); save(); render(); toast('Andere Fassung zurückgeholt.'); };
+
 /* ---------- Sicherung & Abgleich ---------- */
 const FILE_KEY = 'zackbestatter';
-async function snapshot() { await flushSave(); const photos = {}; for (const [k, v] of photoCache) photos[k] = v; return { app: APPNAME, version: VERSION, demo: IS_DEMO, created: new Date().toISOString(), data, photos }; }
+async function snapshot() { await flushSave(); const photos = {}; for (const [k, v] of photoCache) photos[k] = v; return { app: APPNAME, version: VERSION, demo: IS_DEMO, created: new Date().toISOString(), pruefwert: logPruefwert(), data, photos }; }
 ACTS.backup = async () => { const s = await snapshot(); downloadFile(`${FILE_KEY}_sicherung_${today()}.json`, JSON.stringify(s), 'application/json'); data.meta.lastBackup = new Date().toISOString(); save(); render(); toast('Sicherung gespeichert. Bitte sicher aufbewahren.'); };
 async function readJsonFile() { const f = await pickFile('.json,application/json'); if (!f) return null; try { return JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine gültige Sicherung.', { err: true }); return null; } }
+/** Sicherung laden – sicher: erst alles prüfen und schreiben, dann den alten Stand ersetzen. Geht etwas schief, bleibt der alte Stand. */
 ACTS.restore = async () => {
-  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackBestatter') || !s.data) return toast('Das ist keine ZackBestatter-Sicherung.', { err: true, ms: 6000 });
-  if (!await confirmBox(`Sicherung vom ${fmtDate(String(s.created).slice(0, 10))} laden? Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
-  await store.clear(); photoCache.clear(); for (const [k, v] of Object.entries(s.photos || {})) { await store.set(k, v); photoCache.set(k, v); }
-  data = normalize(s.data); data.meta.setupDone = true; await flushSave(); applyTheme(); document.body.innerHTML = ''; render(); toast('Sicherung geladen.');
+  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackBestatter') || !s.data || typeof s.data !== 'object') return toast('Das ist keine ZackBestatter-Sicherung.', { err: true, ms: 6000 });
+  const roh = s.data, wann = /^\d{4}-\d\d-\d\d/.test(String(s.created || '')) ? 'vom ' + fmtDate(String(s.created).slice(0, 10)) : '(ohne Datum)';
+  if (!['akten', 'contacts', 'docs'].every(c => Array.isArray(roh[c])) || COLLECTIONS.some(c => c in roh && !Array.isArray(roh[c])) || (roh.meta && typeof roh.meta !== 'object')) return toast('Die Sicherung ist beschädigt oder unvollständig. Es wurde nichts geändert.', { err: true, ms: 8000 });
+  let neu; try { neu = normalize(JSON.parse(JSON.stringify(s.data))); if (!neu || !COLLECTIONS.every(c => Array.isArray(neu[c])) || !neu.settings || !neu.meta) throw new Error('unvollständig'); }
+  catch (e) { return toast('Die Sicherung ist beschädigt oder unvollständig. Es wurde nichts geändert.', { err: true, ms: 8000 }); }
+  const fotos = Object.entries(s.photos || {}).filter(([k, v]) => String(k).startsWith('ph_') && typeof v === 'string');
+  const refs = new Set(JSON.stringify(neu).match(/ph_[\w-]+/g) || []), fehlen = [...refs].filter(k => !fotos.some(([f]) => f === k)).length;
+  if (!await confirmBox(`Sicherung ${wann} laden?<br>Sie enthält ${plural(neu.akten.length, 'Sterbefall', 'Sterbefälle')}, ${plural(neu.docs.length, 'Beleg', 'Belege')}, ${plural(neu.contacts.length, 'Kontakt', 'Kontakte')} und ${plural(fotos.length, 'Foto/Datei', 'Fotos/Dateien')}.${fehlen ? `<br><b>Achtung: ${fehlen} Fotos/Dateien fehlen in der Sicherung.</b>` : ''}${s.pruefwert ? `<br>Prüfwert des Protokolls: ${esc(s.pruefwert)}` : ''}<br><br>Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
+  await flushSave(); const altData = JSON.parse(JSON.stringify(data)), altKeys = new Set(await store.keys());
+  try {
+    for (const [k, v] of fotos) await store.set(k, v);          // 1. neue Fotos dazuschreiben (die alten bleiben noch)
+    await store.set('data', neu);                                // 2. neue Daten schreiben
+    const chk = await store.get('data');                         // 3. nachlesen und vergleichen
+    if (!chk || COLLECTIONS.some(c => (chk[c] || []).length !== neu[c].length)) throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');
+    for (const [k] of fotos) if (!(await store.get(k))) throw new Error('Foto konnte nicht gespeichert werden');
+  } catch (e) {
+    console.error(e); try { await store.set('data', altData); } catch (e2) {}
+    for (const [k] of fotos) if (!altKeys.has(k)) { try { await store.del(k); } catch (e3) {} }
+    return toast(`Die Sicherung konnte nicht geladen werden (${e.message}). Deine bisherigen Daten sind unverändert.`, { err: true, ms: 9000 });
+  }
+  const keep = new Set(fotos.map(([k]) => k)); for (const k of altKeys) if (k.startsWith('ph_') && !keep.has(k)) { try { await store.del(k); } catch (e) {} }   // 4. erst jetzt: alte Fotos aufräumen
+  photoCache.clear(); fotos.forEach(([k, v]) => photoCache.set(k, v));
+  data = neu; data.meta.setupDone = true; logEvent('sicherung', `Sicherung ${wann} geladen${s.pruefwert ? ' (Prüfwert ' + s.pruefwert + ')' : ''}`); await flushSave(); applyTheme(); document.body.innerHTML = ''; render(); toast('Sicherung geladen.');
 };
 ACTS.syncOut = async () => { if (!data.meta.device.code) { toast('Bitte zuerst Name und Kürzel für dieses Gerät eintragen und speichern.', { err: true }); return; } const s = await snapshot(); s.sync = true; s.device = data.meta.device; downloadFile(`${FILE_KEY}_abgleich_${data.meta.device.code}_${today()}.json`, JSON.stringify(s), 'application/json'); toast('Abgleich-Datei erstellt. Jetzt auf dem anderen Gerät einlesen.'); };
 ACTS.syncIn = async () => {
   const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackBestatter') || !s.data) return toast('Das ist keine ZackBestatter-Datei.', { err: true });
   if (s.device?.code && s.device.code === data.meta.device.code) return toast('Diese Datei kommt von diesem Gerät selbst (gleiches Kürzel).', { err: true });
-  const r = mergeData(data, normalize(s.data)); for (const [k, v] of Object.entries(s.photos || {})) if (!photoCache.has(k)) { await store.set(k, v); photoCache.set(k, v); }
+  const code = s.device?.code || '?', neu = normalize(s.data), r = mergeData(data, neu, (data.meta.syncBase ||= {})[code], s.device?.name || 'anderes Gerät'); data.meta.syncBase[code] = syncBaseOf(neu); delete data.meta.syncSeen; for (const [k, v] of Object.entries(s.photos || {})) if (!photoCache.has(k)) { await store.set(k, v); photoCache.set(k, v); }
   logEvent('abgleich', `Abgleich-Datei von ${s.device?.name || 'anderem Gerät'} eingelesen: ${r.added} neu, ${r.updated} aktualisiert`);
-  syncAll(); save(); render(); toast(`Abgleich fertig: ${r.added} neu, ${r.updated} aktualisiert, ${r.removed} gelöscht.`, { ms: 6000 });
+  syncAll(); save(); render(); toast(`Abgleich fertig: ${r.added} neu, ${r.updated} aktualisiert, ${r.removed} gelöscht.${r.konflikte ? ` ${r.konflikte} Einträge waren auf beiden Geräten geändert – bitte unter „Sicherung & Abgleich“ prüfen.` : ''}`, { ms: r.konflikte ? 10000 : 6000 });
 };
-function mergeData(mine, theirs) {
-  const res = { added: 0, updated: 0, removed: 0 }, delMine = mine.meta.deleted || [], delTheirs = theirs.meta.deleted || [], isDel = (list, col, id) => list.some(d => d.col === col && d.id === String(id));
+function mergeData(mine, theirs, basis, quelle = 'anderes Gerät') {
+  const res = { added: 0, updated: 0, removed: 0, konflikte: 0 }, delMine = mine.meta.deleted || [], delTheirs = theirs.meta.deleted || [], isDel = (list, col, id) => list.some(d => d.col === col && d.id === String(id));
   COLLECTIONS.filter(c => c !== 'log').forEach(col => { const map = new Map(mine[col].map(x => [String(x.id), x]));
-    theirs[col].forEach(x => { const id = String(x.id); if (isDel(delMine, col, id)) return; const cur = map.get(id); if (!cur) { mine[col].push(x); res.added++; } else if ((x.updatedAt || '') > (cur.updatedAt || '')) { if (col === 'docs' && cur.final && !x.final) return; Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, x); res.updated++; } });
+    theirs[col].forEach(x => { const id = String(x.id); if (isDel(delMine, col, id)) return; const cur = map.get(id); if (!cur) { mine[col].push(x); res.added++; return; }
+      const b = basis && KONFLIKT_COLS.includes(col) && basis[col + '|' + id], hc = b && hashStr(JSON.stringify(cur)), hx = b && hashStr(JSON.stringify(x)), beide = !!b && hc !== b && hx !== b && hc !== hx;
+      if ((x.updatedAt || '') > (cur.updatedAt || '') && !(col === 'docs' && cur.final && !x.final)) { if (beide) { konfliktMerken(col, id, JSON.parse(JSON.stringify(cur)), x, 'dieses Gerät', mine); res.konflikte++; } Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, x); res.updated++; }
+      else if (beide) { konfliktMerken(col, id, JSON.parse(JSON.stringify(x)), cur, quelle, mine); res.konflikte++; } });
     const before = mine[col].length; mine[col] = mine[col].filter(x => !isDel(delTheirs, col, String(x.id))); res.removed += before - mine[col].length; });
   const seen = new Set(mine.log.map(e => e.id)), extra = theirs.log.filter(e => !seen.has(e.id));
   if (extra.length) mine.log = [...mine.log, ...extra].sort((a, b) => a.at.localeCompare(b.at));
@@ -2901,7 +3001,8 @@ const NZ_CFG = {
   counters: ['counters'],
   numbered: { docs: 'no', akten: 'az' },
   renum: { docs: r => nextDocNo(r.type, r.date), akten: r => { const x = nextAz(r.created || today()); r.n = x.n; r.year = x.year; return x.az; } },
-  blob: ['ph_']
+  blob: ['ph_'],
+  konflikt: ['akten', 'docs', 'vorsorge', 'contacts']
 };
 /* =========================================================
    Netz (mehrere PCs) – ZackWare, für Apps der ZackBüro-Bauart (data / save / store / ACTS).
@@ -2921,7 +3022,7 @@ const NZ_BLOB = NZ_CFG.blob || ['ph_'];
 let NZ = (() => { try { return JSON.parse(localStorage.getItem(NZ_LS) || '{}') || {}; } catch (e) { return {}; } })();
 const nzSave = () => { try { localStorage.setItem(NZ_LS, JSON.stringify(NZ)); } catch (e) {} };
 /* Abgleich-Stand dieses Geräts: t = Änderungszeit je Eintrag, del = Löschzeit, prev = Prüfsumme beim letzten Abgleich */
-let NZS = (() => { try { const x = JSON.parse(localStorage.getItem(NZ_SLS) || 'null'); if (x && x.t && x.del && x.prev) return x; } catch (e) {} return { t: {}, del: {}, prev: {}, hi: 0 }; })();
+let NZS = (() => { try { const x = JSON.parse(localStorage.getItem(NZ_SLS) || 'null'); if (x && x.t && x.del && x.prev) { x.base ||= {}; return x; } } catch (e) {} return { t: {}, del: {}, prev: {}, base: {}, hi: 0 }; })();
 const nzSaveS = () => { try { localStorage.setItem(NZ_SLS, JSON.stringify(NZS)); } catch (e) { console.warn('Netz-Stand nicht gespeichert', e); } };
 const net = { on: false, rev: 0, busy: false, gen: 0, pushedGen: 0, ok: null, err: '', last: 0, timer: null, pending: false, photoQ: new Set(), info: null, started: false, photoTry: 0, missing: 0 };
 const nzActive = () => !IS_DEMO && (NZ_SERVED || NZ.mode === 'host' || NZ.mode === 'client');
@@ -3003,6 +3104,10 @@ function nzMergeDoc(rd, replace) {
   const T = {}, D = {}, val = new Map(); let push = false, hi = NZS.hi || 0;
   const remoteIds = {};
   RE.forEach((v, k) => { if (k[0] === 'r') { const [, c, id] = k.split('|'); (remoteIds[c] ||= new Set()).add(id); } });
+  /* Konflikt-Erkennung (nur wenn die App sie einschaltet: NZ_CFG.konflikt + konfliktMerken):
+     base = Stand des Haupt-PCs beim letzten Abgleich. Haben beide Seiten denselben Eintrag seitdem verschieden geändert,
+     gilt weiter die neuere Fassung – die andere bekommt die App zum Aufheben. */
+  const KF = !replace && Array.isArray(NZ_CFG.konflikt) && typeof konfliktMerken === 'function', kfl = [], hv = v => nzHash(JSON.stringify(v) ?? 'u');
   keys.forEach(k => {
     if (k[0] === 'c') return;
     const inL = LE.has(k), inR = RE.has(k);
@@ -3016,6 +3121,8 @@ function nzMergeDoc(rd, replace) {
       if (JSON.stringify(m) !== JSON.stringify(RE.get(k))) push = true;
       return;
     }
+    if (KF && inL && inR && k[0] === 'r' && NZS.base && NZS.base[k]) { const [, c, id] = k.split('|'), b = NZS.base[k], hl = hv(LE.get(k)), hr = hv(RE.get(k));
+      if (NZ_CFG.konflikt.includes(c) && hl !== hr && hl !== b && hr !== b) kfl.push([c, id, nzClone(take === 'L' ? RE.get(k) : LE.get(k)), nzClone(take === 'L' ? LE.get(k) : RE.get(k)), take === 'L' ? (rd.by || 'Haupt-PC') : 'dieses Gerät']); }
     const side = take === 'L' ? { has: inL, t: tl, v: LE.get(k) } : { has: inR, t: tr, v: RE.get(k) };
     if (side.has) { val.set(k, side.v); T[k] = Math.max(side.t, 0); }
     else if (side.t > 0) D[k] = side.t;
@@ -3027,9 +3134,11 @@ function nzMergeDoc(rd, replace) {
   NZS.t = T; NZS.del = D; NZS.hi = hi;
   if (typeof normalize === 'function') { const n = normalize(data); if (n && n !== data) data = n; }
   NZS.prev = nzIndex(data);
+  if (KF || NZS.base) { const B = {}; RE.forEach((v, k) => { if (k[0] === 'r') B[k] = hv(v); }); NZS.base = B; }
+  if (KF) kfl.forEach(([c, id, lost, keep, von]) => { try { konfliktMerken(c, id, lost, keep, von); } catch (e) { console.warn('Konflikt nicht gemerkt', e); } });
   if (nzRenumber(remoteIds)) { nzStamp(); push = true; }
   nzSaveS();
-  return { push, remoteIds };
+  return { push, remoteIds, konflikte: kfl.length };
 }
 /** Zusammengeführte Werte in `data` schreiben – vorhandene Objekte bleiben erhalten (offene Fenster arbeiten weiter) */
 function nzApply(val, RE) {
@@ -3135,7 +3244,7 @@ async function nzPush() {
     nzStamp();
     const gen = net.gen;
     const r = await nzFetch('/api/daten?basis=' + net.rev, { method: 'PUT', body: nzBody(), timeout: 60000 });
-    if (r.ok) { net.rev = (await r.json()).rev; net.pushedGen = gen; return true; }
+    if (r.ok) { net.rev = (await r.json()).rev; net.pushedGen = gen; NZS.base = Object.fromEntries(Object.entries(NZS.prev).filter(([k]) => k[0] === 'r')); nzSaveS(); return true; }
     if (r.status !== 409) throw new Error('Haupt-PC: Speichern fehlgeschlagen (' + r.status + ')');
     const s = await nzPull();
     if (s.doc) await nzMergeIn(s.doc);
@@ -3709,8 +3818,8 @@ function ciiXML(d) {
   const lines = t.lines.map((l, i) => { const art = l.art && artById(l.art);
     return `<ram:IncludedSupplyChainTradeLineItem><ram:AssociatedDocumentLineDocument><ram:LineID>${i + 1}</ram:LineID></ram:AssociatedDocumentLineDocument><ram:SpecifiedTradeProduct>${art?.no ? `<ram:SellerAssignedID>${x(art.no)}</ram:SellerAssignedID>` : ''}<ram:Name>${x(String(l.text || 'Position ' + (i + 1)).split('\n')[0].slice(0, 250))}</ram:Name>${String(l.text || '').includes('\n') ? `<ram:Description>${x(l.text)}</ram:Description>` : ''}</ram:SpecifiedTradeProduct>
 <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${m(l.up)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement><ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${UNIT_CODES[l.unit] || 'C62'}">${qty(l.qty)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
-<ram:SpecifiedLineTradeSettlement><ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${catOf(l.rate)}</ram:CategoryCode><ram:RateApplicablePercent>${small ? 0 : l.rate}</ram:RateApplicablePercent></ram:ApplicableTradeTax><ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${m(l.amount)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation></ram:SpecifiedLineTradeSettlement></ram:IncludedSupplyChainTradeLineItem>`; }).join('\n');
-  const taxes = t.taxes.map(g => `<ram:ApplicableTradeTax><ram:CalculatedAmount>${m(g.tax)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>${small ? `<ram:ExemptionReason>${KU}</ram:ExemptionReason>` : ''}<ram:BasisAmount>${m(g.net)}</ram:BasisAmount><ram:CategoryCode>${catOf(g.rate)}</ram:CategoryCode><ram:RateApplicablePercent>${small ? 0 : g.rate}</ram:RateApplicablePercent></ram:ApplicableTradeTax>`).join('');
+<ram:SpecifiedLineTradeSettlement><ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${einvCat(l, small)}</ram:CategoryCode><ram:RateApplicablePercent>${small ? 0 : l.rate}</ram:RateApplicablePercent></ram:ApplicableTradeTax><ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${m(l.amount)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation></ram:SpecifiedLineTradeSettlement></ram:IncludedSupplyChainTradeLineItem>`; }).join('\n');
+  const taxes = einvGroups(t, small).map(g => `<ram:ApplicableTradeTax><ram:CalculatedAmount>${m(g.tax)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>${g.reason ? `<ram:ExemptionReason>${x(g.reason)}</ram:ExemptionReason>` : ''}<ram:BasisAmount>${m(g.net)}</ram:BasisAmount><ram:CategoryCode>${g.cat}</ram:CategoryCode><ram:RateApplicablePercent>${small ? 0 : g.rate}</ram:RateApplicablePercent></ram:ApplicableTradeTax>`).join('');
   const due = r2(t.gross - t.paid), notes = [d.subject, small ? KU : ''].filter(Boolean);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:qdt="urn:un:unece:uncefact:data:standard:QualifiedDataType:100" xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
@@ -3829,9 +3938,9 @@ ${o.vatId ? `<cac:PartyTaxScheme><cbc:CompanyID>${x(o.vatId)}</cbc:CompanyID><ca
 <cac:AccountingCustomerParty><cac:Party><cbc:EndpointID schemeID="EM">${x(c.email)}</cbc:EndpointID><cac:PartyName><cbc:Name>${x(custName(c))}</cbc:Name></cac:PartyName>${addr(c.street, c.city, c.zip)}${c.vatId ? `<cac:PartyTaxScheme><cbc:CompanyID>${x(c.vatId)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ''}<cac:PartyLegalEntity><cbc:RegistrationName>${x(custName(c))}</cbc:RegistrationName></cac:PartyLegalEntity></cac:Party></cac:AccountingCustomerParty>
 <cac:PaymentMeans><cbc:PaymentMeansCode>58</cbc:PaymentMeansCode><cbc:PaymentID>${x(d.no)}</cbc:PaymentID><cac:PayeeFinancialAccount><cbc:ID>${x(cleanIban(o.iban))}</cbc:ID><cbc:Name>${x(o.company || o.name)}</cbc:Name>${o.bic ? `<cac:FinancialInstitutionBranch><cbc:ID>${x(o.bic)}</cbc:ID></cac:FinancialInstitutionBranch>` : ''}</cac:PayeeFinancialAccount></cac:PaymentMeans>
 <cac:PaymentTerms><cbc:Note>Zahlbar bis ${fmtDate(d.due || d.date)} ohne Abzug.</cbc:Note></cac:PaymentTerms>
-<cac:TaxTotal><cbc:TaxAmount ${E}>${m(t.vat)}</cbc:TaxAmount>${t.taxes.map(g => `<cac:TaxSubtotal><cbc:TaxableAmount ${E}>${m(g.net)}</cbc:TaxableAmount><cbc:TaxAmount ${E}>${m(g.tax)}</cbc:TaxAmount><cac:TaxCategory><cbc:ID>${cat(g.rate)}</cbc:ID><cbc:Percent>${g.rate}</cbc:Percent>${exr}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>`).join('')}</cac:TaxTotal>
+<cac:TaxTotal><cbc:TaxAmount ${E}>${m(t.vat)}</cbc:TaxAmount>${einvGroups(t, d.smallBiz).map(g => `<cac:TaxSubtotal><cbc:TaxableAmount ${E}>${m(g.net)}</cbc:TaxableAmount><cbc:TaxAmount ${E}>${m(g.tax)}</cbc:TaxAmount><cac:TaxCategory><cbc:ID>${g.cat}</cbc:ID><cbc:Percent>${g.rate}</cbc:Percent>${g.reason ? `<cbc:TaxExemptionReason>${x(g.reason)}</cbc:TaxExemptionReason>` : ''}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>`).join('')}</cac:TaxTotal>
 <cac:LegalMonetaryTotal><cbc:LineExtensionAmount ${E}>${m(t.net)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount ${E}>${m(t.net)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount ${E}>${m(t.gross)}</cbc:TaxInclusiveAmount>${t.paid > 0 ? `<cbc:PrepaidAmount ${E}>${m(t.paid)}</cbc:PrepaidAmount>` : ''}<cbc:PayableAmount ${E}>${m(t.gross - t.paid)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
-${t.lines.map((l, i) => `<cac:InvoiceLine><cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="${unitCode(l.unit)}">${num(l.qty)}</cbc:InvoicedQuantity><cbc:LineExtensionAmount ${E}>${m(l.amount)}</cbc:LineExtensionAmount><cac:Item><cbc:Name>${x(l.text)}</cbc:Name>${l.art && artById(l.art)?.no ? `<cac:SellersItemIdentification><cbc:ID>${x(artById(l.art).no)}</cbc:ID></cac:SellersItemIdentification>` : ''}<cac:ClassifiedTaxCategory><cbc:ID>${cat(l.rate)}</cbc:ID><cbc:Percent>${l.rate}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount ${E}>${m(l.up)}</cbc:PriceAmount></cac:Price></cac:InvoiceLine>`).join('\n')}
+${t.lines.map((l, i) => `<cac:InvoiceLine><cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="${unitCode(l.unit)}">${num(l.qty)}</cbc:InvoicedQuantity><cbc:LineExtensionAmount ${E}>${m(l.amount)}</cbc:LineExtensionAmount><cac:Item><cbc:Name>${x(l.text)}</cbc:Name>${l.art && artById(l.art)?.no ? `<cac:SellersItemIdentification><cbc:ID>${x(artById(l.art).no)}</cbc:ID></cac:SellersItemIdentification>` : ''}<cac:ClassifiedTaxCategory><cbc:ID>${einvCat(l, d.smallBiz)}</cbc:ID><cbc:Percent>${l.rate}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount ${E}>${m(l.up)}</cbc:PriceAmount></cac:Price></cac:InvoiceLine>`).join('\n')}
 </ubl:Invoice>`;
   downloadFile(`XRechnung_${d.no}.xml`, xml, 'application/xml'); window.__lastXml = xml;
   toast('XRechnung gespeichert. Diese Datei schickst du dem Kunden per E-Mail (zusätzlich gern das PDF).', { ms: 6000 });
