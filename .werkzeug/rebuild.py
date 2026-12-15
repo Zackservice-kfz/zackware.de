@@ -57,7 +57,7 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 11  # nach Stil-Änderungen hochzählen
+CSSV = 12  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
@@ -87,6 +87,11 @@ d.querySelectorAll('.shelf-body').forEach(function(b){var r=b.querySelector('.ro
  l.onclick=function(){r.scrollBy({left:-r.clientWidth*.7,behavior:'smooth'})};g.onclick=function(){r.scrollBy({left:r.clientWidth*.7,behavior:'smooth'})};
  r.addEventListener('scroll',up,{passive:true});addEventListener('resize',up);up();
  r.querySelectorAll('.box').forEach(function(x,i){x.style.setProperty('--dl',(i*0.07)+'s')})});
+// Karteikasten: Reiter anklicken zieht die Karte
+d.querySelectorAll('[data-kk]').forEach(function(k){var ts=[].slice.call(k.querySelectorAll('.kk-t')),ks=k.querySelectorAll('.kk-k'),c=0;k.classList.add('kk-on');
+ function go(i,f){i=(i+ts.length)%ts.length;if(i===c)return;c=i;ts.forEach(function(t,j){var o=j===i;t.classList.toggle('on',o);t.setAttribute('aria-selected',o);t.tabIndex=o?0:-1;ks[j].classList.toggle('on',o)});if(f)ts[i].focus()}
+ ts.forEach(function(t,i){t.onclick=function(){go(i)};t.onkeydown=function(ev){var m={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[ev.key];if(m){ev.preventDefault();go(c+m,true)}}});
+ k.querySelectorAll('.kk-nav button').forEach(function(b){b.onclick=function(){go(c+ +b.dataset.d)}})});
 if(rm)return;
 // Hereinscrollen
 if('IntersectionObserver' in window){h.classList.add('js');
@@ -209,6 +214,24 @@ FAQ = [('Brauche ich Internet?', 'Nein. Die Apps laufen komplett auf deinem Ger�
        ('Mehrere PCs im Betrieb?', 'Bei den Apps mit Netz-Funktion (z. B. ZackBüro, ZackService Kfz, ZackElektro) kostet das nichts extra: Eine Lizenz gilt für den ganzen Betrieb. Ein PC mit dem Windows-Programm ist der Haupt-PC, alle anderen PCs, Tablets und Handys im eigenen Netz öffnen ihn im Browser. Ohne Cloud.'),
        ('Mehrere Apps?', 'Für zwei oder mehr Apps mache ich dir gern einen fairen Paketpreis.')]
 
+# Karteikasten "Gut zu wissen"
+def kartei():
+    n = len(FAQ)
+    tabs = ''.join(f'<button class="kk-t{" on" if i == 0 else ""}" role="tab" id="kk-t{i}" aria-controls="kk-k{i}" aria-selected="{"true" if i == 0 else "false"}" tabindex="{0 if i == 0 else -1}" style="--p:{i % 3}">'
+                   f'<span class="kk-r">{i + 1:02d}</span><span class="kk-q">{e(q)}</span></button>' for i, (q, a) in enumerate(FAQ))
+    tabs += (f'<button class="kk-t kk-neu" role="tab" id="kk-t{n}" aria-controls="kk-k{n}" aria-selected="false" tabindex="-1" style="--p:{n % 3}">'
+             f'<span class="kk-r">+</span><span class="kk-q">Deine Frage fehlt?</span></button>')
+    karten = ''.join(f'<article class="kk-k{" on" if i == 0 else ""}" id="kk-k{i}" role="tabpanel" aria-labelledby="kk-t{i}"><span class="kk-nr">Karte {i + 1:02d} / {n:02d}</span>'
+                     f'<h3>{e(q)}</h3><p>{e(a)}</p><span class="kk-sig">– Michael</span></article>' for i, (q, a) in enumerate(FAQ))
+    karten += (f'<article class="kk-k kk-neu" id="kk-k{n}" role="tabpanel" aria-labelledby="kk-t{n}"><span class="kk-nr">leere Karte</span>'
+               f'<h3>Deine Frage ist nicht dabei?</h3><p>Dann schreib sie mir einfach – per WhatsApp an @zacksoftware oder an service@zackware.de. '
+               f'Ich antworte dir persönlich. Gute Fragen kommen danach mit in den Kasten.</p>'
+               f'<a class="btn sm" href="#kontakt">{I("mail")} Frage stellen</a></article>')
+    return (f'<div class="kk" data-kk><div class="kk-box"><div class="kk-reg" role="tablist" aria-label="Fragen">{tabs}</div>'
+            f'<div class="kk-front" aria-hidden="true"><span class="kk-schild">Fragen an Michael</span></div></div>'
+            f'<div class="kk-stapel">{karten}<div class="kk-nav"><button type="button" data-d="-1">{I("arrow", "i s")} Vorige</button>'
+            f'<button type="button" data-d="1">Nächste Karte {I("arrow", "i s")}</button></div></div></div>')
+
 # "Kennst du das?" – Alltagsprobleme mit passender Lösung (Ziel: App-Slug oder Anker auf der Startseite)
 PAINS = [('Abends noch Rechnungen in Word zusammenbasteln?', 'Angebot, Auftrag und Rechnung in einem Rutsch – mit E-Rechnung und DATEV-Export.', 'zackbuero'),
          ('Aufträge auf Zetteln – und keiner weiß, wo welches Auto steht?', 'Kennzeichen eintippen, schon sind Kunde und Auto da. Vom Kostenvoranschlag bis zur Abholung.', 'zackservice-kfz'),
@@ -286,8 +309,8 @@ def index():
           f'<p>Ich weiß, wie es ist, wenn abends noch der Papierkram wartet. Darum sind meine Apps so gemacht, wie man wirklich arbeitet. Und wenn du eine Frage hast, schreibst du mir direkt – per WhatsApp oder E-Mail. Kein Callcenter, keine Warteschleife.</p>'
           f'<div class="facts"><span>Kfz-Mechaniker</span><span>10 Jahre PC-Reparatur</span><span>{n} eigene Apps</span><span>Ostfriesland</span></div>'
           f'<span class="sig">Michael</span></div></div></section>')
-    faq = (f'<section class="sec alt" id="fragen"><div class="wrap"><div class="kicker-c rv"><span class="over">Häufige Fragen</span><h2>Gut zu wissen</h2></div><div class="faq">'
-           + ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in FAQ) + '</div></div></section>')
+    faq = (f'<section class="sec alt" id="fragen"><div class="wrap"><div class="kicker-c rv"><span class="over">Gut zu wissen</span><h2>Das werde ich oft gefragt.</h2>'
+           f'<p class="lead">Die Antworten stehen in meinem Karteikasten. Zieh einfach eine Karte.</p></div>{kartei()}</div></section>')
     kontakt = (f'<section class="sec contact" id="kontakt"><div class="wrap"><div class="rv"><span class="over">Kontakt</span><h2>Erst testen,<br>dann entscheiden.</h2>'
                f'<p class="lead">Schreib mir per WhatsApp oder E-Mail. Ich zeige dir die App gern persönlich – auch bei dir vor Ort in Ostfriesland.</p>'
                f'<div class="cta"><a class="btn" href="bestellen.html">{I("cart")} Testen &amp; bestellen</a><a class="btn dk" href="mailto:service@zackware.de">{I("mail")} E-Mail schreiben</a></div></div>'

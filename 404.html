@@ -18,6 +18,11 @@ d.querySelectorAll('.shelf-body').forEach(function(b){var r=b.querySelector('.ro
  l.onclick=function(){r.scrollBy({left:-r.clientWidth*.7,behavior:'smooth'})};g.onclick=function(){r.scrollBy({left:r.clientWidth*.7,behavior:'smooth'})};
  r.addEventListener('scroll',up,{passive:true});addEventListener('resize',up);up();
  r.querySelectorAll('.box').forEach(function(x,i){x.style.setProperty('--dl',(i*0.07)+'s')})});
+// Karteikasten: Reiter anklicken zieht die Karte
+d.querySelectorAll('[data-kk]').forEach(function(k){var ts=[].slice.call(k.querySelectorAll('.kk-t')),ks=k.querySelectorAll('.kk-k'),c=0;k.classList.add('kk-on');
+ function go(i,f){i=(i+ts.length)%ts.length;if(i===c)return;c=i;ts.forEach(function(t,j){var o=j===i;t.classList.toggle('on',o);t.setAttribute('aria-selected',o);t.tabIndex=o?0:-1;ks[j].classList.toggle('on',o)});if(f)ts[i].focus()}
+ ts.forEach(function(t,i){t.onclick=function(){go(i)};t.onkeydown=function(ev){var m={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[ev.key];if(m){ev.preventDefault();go(c+m,true)}}});
+ k.querySelectorAll('.kk-nav button').forEach(function(b){b.onclick=function(){go(c+ +b.dataset.d)}})});
 if(rm)return;
 // Hereinscrollen
 if('IntersectionObserver' in window){h.classList.add('js');
