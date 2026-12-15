@@ -497,7 +497,7 @@ code{font-size:12.5px;background:var(--gll);padding:1px 5px;border-radius:5px}
    ========================================================= */
 const IS_DEMO = !!window.__ZAW_DEMO__;
 const APPNAME = 'ZackAnwalt';
-const VERSION = '1.4';
+const VERSION = '1.5';
 const DB_NAME = 'zackanwalt' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zaw' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -1081,6 +1081,11 @@ async function festImNetz(tun) {
   } catch (e) { toast(e.message, { err: true, ms: 9000 }); return null; }
 }
 /** Netz: eine noch nicht bestätigte Nummer wurde wegen eines anderen Geräts geändert – im Protokoll festhalten */
+/** Netz: Nummer festgeschrieben, aber vom Haupt-PC noch nicht bestätigt (bleibt auch nach Neustart gemerkt, bis die Übertragung klappt) */
+const nummerOffen = d => !!(d && d.final && typeof nzUnbestaetigt === 'function' && nzUnbestaetigt(d.id));
+/** Drucken, E-Rechnung, Mail, Mahnung: bei unbestätigter Nummer sperren. Liefert true = gesperrt (Meldung wurde gezeigt). */
+function belegGesperrt(d, was = 'Drucken und Versenden') { if (!nummerOffen(d)) return false; toast(`${docTitle(d)} ${d.no}: Die Nummer ist vom Haupt-PC noch nicht bestätigt. ${was} geht erst, wenn oben wieder „verbunden“ steht – so wird keine Nummer doppelt verschickt.`, { err: true, ms: 10000 }); return true; }
+const offenHinweis = d => nummerOffen(d) ? `<div class="note red" style="margin-bottom:14px">${svg('alert')} <b>Festgeschrieben, Nummer noch nicht bestätigt.</b> Der Haupt-PC war beim Festschreiben nicht erreichbar. Bitte noch nicht drucken oder versenden – die Nummer kann sich noch ändern. Sobald oben wieder „verbunden“ steht, ist alles freigegeben.</div>` : '';
 function nzUmnummeriert(col, r, alt, neu) { if (col === 'docs') logEvent('beleg', `${docTitle(r)} ${alt} → ${neu}: Nummer war auf einem anderen Gerät schon vergeben (vom Haupt-PC noch nicht bestätigt)`, r.id); }
 const itemNet = it => r2(num(it.qty) * num(it.price) * (1 - num(it.disc) / 100));
 
@@ -2760,7 +2765,7 @@ VIEWS.docs = () => {
     `<div class="tools">${searchBox(q, 'Nummer, Mandant, Az. …')}${chips('f', [['alle', 'Alle'], ['open', 'Offen'], ['over', 'Überfällig'], ['vorschuss', 'Vorschüsse'], ['entwurf', 'Entwürfe']], f)}${chips('y', years.map(v => [v, v]), y)}</div>` +
     (list.length ? docTable(list) : emptyBox('Keine Rechnungen', 'Rechnungen entstehen am einfachsten in der Akte: „RVG-Abrechnung“ oder „Zeiten abrechnen“.'));
 };
-const docTable = list => `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Beleg</th><th class="hm">Mandant / Akte</th><th>Datum</th><th class="r">Brutto</th><th class="r hm">Offen</th><th>Stand</th></tr></thead><tbody>${list.map(d => { const t = docTotals(d), st = docStatus(d); return `<tr class="click" data-open="editDoc:${d.id}"><td><b>${esc(docTitle(d))} ${esc(d.no || '')}</b><span class="sub">${esc(d.subject || '')}</span></td><td class="hm">${esc(cName(contactById(d.customer)))}<span class="sub">${esc(akteById(d.akte)?.az || '')}</span></td><td>${fmtDate(d.date)}</td><td class="r amt">${money(t.gross)}</td><td class="r hm">${d.type === 'rechnung' && d.final && !d.cancelled && t.open > 0.004 ? money(t.open) : ''}</td><td>${pill(st, DOC_CLS[st])}${d.dunning.length && st !== 'bezahlt' ? ' ' + pill(d.dunning.length + '. Mahnung', 'red') : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
+const docTable = list => `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Beleg</th><th class="hm">Mandant / Akte</th><th>Datum</th><th class="r">Brutto</th><th class="r hm">Offen</th><th>Stand</th></tr></thead><tbody>${list.map(d => { const t = docTotals(d), st = docStatus(d); return `<tr class="click" data-open="editDoc:${d.id}"><td><b>${esc(docTitle(d))} ${esc(d.no || '')}</b><span class="sub">${esc(d.subject || '')}</span></td><td class="hm">${esc(cName(contactById(d.customer)))}<span class="sub">${esc(akteById(d.akte)?.az || '')}</span></td><td>${fmtDate(d.date)}</td><td class="r amt">${money(t.gross)}</td><td class="r hm">${d.type === 'rechnung' && d.final && !d.cancelled && t.open > 0.004 ? money(t.open) : ''}</td><td>${pill(st, DOC_CLS[st])}${nummerOffen(d) ? ' ' + pill('Nummer nicht bestätigt', 'red') : ''}${d.dunning.length && st !== 'bezahlt' ? ' ' + pill(d.dunning.length + '. Mahnung', 'red') : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
 ACTS.newDoc = (type, aid) => { closeQuick(); while (modalStack.length) closeModal();
   const a = akteById(aid), d = newDocBase(type || 'rechnung', mandant(a)?.id || '', a?.id || '');
   if (a) d.subject = `${rubrum(a)} – Az. ${a.az}`; d.served = today();
@@ -2782,7 +2787,7 @@ VIEWS.doc = () => {
   const sel = (k, label, opts) => `<div class="f"><label>${label}</label><select data-dk="${k}" ${ro ? 'disabled' : ''}>${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(d[k] || '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
   const ref = d.ref && docById(d.ref);
   return head(`${esc(docTitle(d))} ${esc(d.no || '– Entwurf')}`, `${esc(cName(c))}${a ? ' · ' + esc(a.az) : ''} · ${pill(st, DOC_CLS[st])}${ref ? ` · zu ${esc(ref.no)}` : ''}${d.cancelled ? ` · storniert durch ${esc(docById(d.cancelled)?.no || '')}` : ''}`, acts) +
-    (ro ? '' : `<div class="note gold" style="margin-bottom:14px">${svg('info')} Entwurf: Alles änderbar. „Festschreiben“ vergibt die Nummer – danach nicht mehr änderbar (GoBD), Korrektur nur per Storno. Kostenrechnungen nach § 10 RVG: Gebührentatbestand, VV-Nummer, Gegenstandswert und Vorschüsse angeben und unterschreiben.</div>`) +
+    offenHinweis(d) + (ro ? '' : `<div class="note gold" style="margin-bottom:14px">${svg('info')} Entwurf: Alles änderbar. „Festschreiben“ vergibt die Nummer – danach nicht mehr änderbar (GoBD), Korrektur nur per Storno. Kostenrechnungen nach § 10 RVG: Gebührentatbestand, VV-Nummer, Gegenstandswert und Vorschüsse angeben und unterschreiben.</div>`) +
     (vf > 0.004 ? `<div class="note sea" style="margin-bottom:14px">${svg('coins')} In dieser Akte sind <b>${money(vf)}</b> Vorschuss noch nicht verrechnet. <button class="btn btn-sm btn-p" data-act="vorschussAnrechnen:${d.id}">Vorschuss abziehen</button></div>` : '') +
     `<div class="card pad"><div class="fg c3">${sel('customer', 'Rechnungsempfänger', contactOpts())}${sel('akte', 'Akte', akteOpts('–'))}${fld('date', 'Datum', 'date')}
       ${fld('served', 'Leistungsdatum (bzw. Ende)', 'date')}${fld('period', 'Leistungszeitraum ab (optional)', 'date')}${d.sub === 'rvg' || d.wert ? fld('wert', 'Gegenstandswert (€)', 'text') : ''}
@@ -2851,12 +2856,12 @@ ACTS.payDoc = id => { const d = docById(id), t = docTotals(d);
   $('#pyGo', m).onclick = async () => { const a = num($('#pyA', m).value); if (!a) return toast('Bitte Betrag eingeben.', { err: true }); if (a > t.open + 0.004 && !await confirmBox('Der Betrag ist höher als offen. Trotzdem speichern?', 'Speichern')) return; addPayment(d, a, $('#pyM', m).value, $('#pyD', m).value || today(), $('#pyN', m).value.trim()); logEvent('zahlung', `Zahlung ${money(a)} auf ${docTitle(d)} ${d.no}`, d.id); closeModal(); render(); toast(docTotals(d).open <= 0.004 ? 'Bezahlt ✓' : 'Teilzahlung gespeichert.'); }; };
 ACTS.payDel = async (id, pid2) => { if (!await confirmBox('Zahlung löschen?', 'Löschen', true)) return; const d = docById(id), p = d.payments.find(x => x.id === pid2); d.payments = d.payments.filter(x => x.id !== pid2); logEvent('zahlung', `Zahlung ${money(p?.amount)} auf ${d.no} gelöscht`, d.id); touch(d); save(); render(); };
 ACTS.dunDoc = id => { const d = docById(id), lvl = d.dunning.length + 1; d.dunning.push({ date: today(), due: addDays(today(), lvl > 1 ? 7 : 10), level: lvl }); touch(d); save(); render(); ACTS.printDun(id, lvl - 1); };
-ACTS.printDun = (id, i) => { const d = docById(id), e = d.dunning[Number(i)], c = contactById(d.customer), t = docTotals(d);
+ACTS.printDun = (id, i) => { const d = docById(id); if (belegGesperrt(d, 'Die Mahnung')) return; const e = d.dunning[Number(i)], c = contactById(d.customer), t = docTotals(d);
   printHTML('Mahnung ' + d.no, `${letterhead()}${addressBlock([cName(c), c?.company && cPerson(c) ? cPerson(c) : '', ...cAddr(c)].filter(Boolean))}<p class="right">${placeDate(e.date)}</p><h1>${Number(i) ? Number(i) + 1 + '. Mahnung' : 'Zahlungserinnerung'}</h1><p><b>${esc(docTitle(d))} ${esc(d.no)} vom ${fmtDate(d.date)}</b>${d.subject ? ' – ' + esc(d.subject) : ''}</p>
   <p>${esc(salutation(c))},</p><p>${Number(i) ? 'leider ist die folgende Rechnung trotz unserer Erinnerung noch nicht ausgeglichen.' : 'für unsere folgende Rechnung konnten wir noch keinen Zahlungseingang feststellen.'}</p>
   <table style="width:70%"><tbody><tr><td>Rechnungsbetrag</td><td class="r">${money(t.gross)}</td></tr>${t.paid ? `<tr><td>bereits bezahlt / verrechnet</td><td class="r">– ${money(t.paid)}</td></tr>` : ''}<tr><td><b>Zu zahlen</b></td><td class="r"><b>${money(t.open)}</b></td></tr></tbody></table>
   <div class="box">Bitte überweisen Sie den Betrag bis zum <b>${fmtDate(e.due)}</b>${data.owner.iban ? ` auf das Konto IBAN ${esc(fmtIban(data.owner.iban))}` : ''}. Verwendungszweck: ${esc(d.no)}</div>${Number(i) ? '<p class="small">Mit Ablauf von 30 Tagen nach Zugang der Rechnung befinden Sie sich auch ohne Mahnung in Verzug (§ 286 Abs. 3 BGB).</p>' : ''}<p>Sollten Sie inzwischen bezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos.</p><p>Mit freundlichen Grüßen<br>${esc(data.owner.company || data.owner.name || '')}</p>${ownerFoot()}`); };
-ACTS.mailDoc = id => { const d = docById(id), c = contactById(d.customer), t = docTotals(d);
+ACTS.mailDoc = id => { const d = docById(id), c = contactById(d.customer), t = docTotals(d); if (belegGesperrt(d, 'Der Versand')) return;
   if (!c?.email) toast('Beim Empfänger ist keine E-Mail-Adresse eingetragen.', { err: true });
   const body = `${salutation(c)},\n\nanbei erhalten Sie unsere ${docTitle(d)} ${d.no} über ${money(t.gross)}${d.subject ? ' (' + d.subject + ')' : ''}.\nBitte überweisen Sie den offenen Betrag bis zum ${fmtDate(d.due)}.\n\nMit freundlichen Grüßen\n${data.owner.company || data.owner.name}`;
   location.href = `mailto:${encodeURIComponent(c?.email || '')}?subject=${encodeURIComponent(`${docTitle(d)} ${d.no}`)}&body=${encodeURIComponent(body)}`;
@@ -2874,7 +2879,7 @@ function docHTML(d) {
   ${d.type !== 'storno' && d.text ? `<p>${esc(d.text).replace(/\n/g, '<br>')}</p>` : ''}
   ${d.type === 'rechnung' && ['rvg', 'zeit', 'vorschuss'].includes(d.sub) || t.lines.some(l => l.kind === 'rvg') ? `<div style="margin-top:14mm;width:70mm;border-top:1px solid #333;padding-top:1mm" class="small">${esc(law?.name || o.name || '')}, ${esc(o.title || 'Rechtsanwalt')}</div>` : ''}${o.chamber ? `<p class="small muted">${esc(o.chamber)}${o.insurer ? ' · Berufshaftpflicht: ' + esc(o.insurer) : ''}</p>` : ''}${ownerFoot()}`;
 }
-ACTS.printDoc = id => { const d = docById(id); printHTML(`${docTitle(d)} ${d.no || 'Entwurf'}`, docHTML(d)); };
+ACTS.printDoc = id => { const d = docById(id); if (belegGesperrt(d, 'Drucken')) return; printHTML(`${docTitle(d)} ${d.no || 'Entwurf'}`, docHTML(d)); };
 
 /* =========================================================
    Kanzlei-Steuerung (Auswertung), Änderungsprotokoll, Daten rein & raus
@@ -3127,12 +3132,21 @@ function konfliktCard() { const L = data.meta.konflikte || []; if (!L.length) re
   return `<div class="card pad" style="grid-column:1/-1;border-color:var(--red)"><div class="sec-t"><h3 class="neg">${svg('alert')} Gleichzeitig geändert (${L.length})</h3></div><p class="muted" style="margin-top:0">Diese Einträge wurden auf zwei Geräten geändert, bevor sie abgeglichen waren. Die neuere Fassung gilt. Prüft, ob in der anderen Fassung etwas Wichtiges stand (z. B. eine Zahlung oder ein anderes Fristende).</p><div class="list">${L.slice().reverse().map(k => `<div class="li"><div class="av">${svg('alert')}</div><div class="grow"><b>${esc(k.name)}</b><div class="small muted">${fmtDT(k.at)} · andere Fassung von ${esc(k.quelle || '–')}${esc(konfliktInfo(k))}</div></div>${byId(k.col, k.rid) && auf[k.col] ? `<button class="btn btn-sm" data-act="${auf[k.col]}:${k.rid}">Öffnen</button>` : ''}<button class="btn btn-sm" data-act="konfliktZurueck:${k.id}">Andere Fassung zurückholen</button><button class="btn btn-sm btn-p" data-act="konfliktOk:${k.id}">Passt so</button></div>`).join('')}</div></div>`; }
 ACTS.konfliktOk = id => { data.meta.konflikte = (data.meta.konflikte || []).filter(k => k.id !== id); save(); render(); };
 ACTS.konfliktZurueck = async id => { const k = (data.meta.konflikte || []).find(x => x.id === id); if (!k) return;
-  if (k.col === 'docs' && belegFest(byId('docs', k.rid))) return toast('Die Rechnung ist festgeschrieben – Nummer, Empfänger und Positionen bleiben. Fehlende Zahlungen bitte von Hand nachtragen.', { err: true, ms: 9000 });
   if (!await confirmBox(`Für „${esc(k.name)}“ die andere Fassung zurückholen? Die jetzt gültige Fassung wird dafür als Konflikt aufgehoben.`, 'Zurückholen')) return;
-  const L = data[k.col], i = L.findIndex(x => String(x.id) === k.rid), jetzt = i >= 0 ? L[i] : null, v = touch(JSON.parse(JSON.stringify(k.v)));
+  const L = data[k.col], i = L.findIndex(x => String(x.id) === k.rid), jetzt = i >= 0 ? L[i] : null, schutz = k.col === 'docs' && !!jetzt && belegFest(jetzt), v = touch(schutz ? belegZurueck(jetzt, k.v) : JSON.parse(JSON.stringify(k.v)));
   if (i >= 0) L[i] = v; else L.push(v);
   data.meta.konflikte = data.meta.konflikte.filter(x => x.id !== id); if (jetzt) data.meta.konflikte.push({ id: newId(), at: new Date().toISOString(), col: k.col, rid: k.rid, name: k.name, quelle: 'vorher gültig', v: jetzt });
-  logEvent('abgleich', `Konflikt: andere Fassung von ${k.name} zurückgeholt`, k.rid); save(); render(); toast('Andere Fassung zurückgeholt.'); };
+  logEvent('abgleich', `Konflikt: andere Fassung von ${k.name} zurückgeholt${schutz ? ' (festgeschrieben: Nummer, Datum, Empfänger, Positionen und Steuer unverändert; Zahlungen und Mahnungen zusammengeführt)' : ''}`, k.rid); save(); render();
+  toast(schutz ? 'Zusammengeführt: Die Rechnung ist festgeschrieben – Nummer, Datum, Empfänger, Positionen und Steuer bleiben. Zahlungen und Mahnungen beider Fassungen sind jetzt darin (keine doppelt).' : 'Andere Fassung zurückgeholt.', { ms: schutz ? 9000 : 4000 }); };
+/** Konflikt zurückholen bei festgeschriebener Rechnung: die gültige Fassung bleibt (Nummer, Datum, Empfänger, Positionen, Steuer),
+ *  Zahlungen/Mahnungen/Gutschriften beider Fassungen werden zusammengeführt (keine doppelt), ein Storno-Vermerk bleibt */
+function belegZurueck(jetzt, alt) {
+  const v = JSON.parse(JSON.stringify(jetzt)), key = x => String(x?.id ?? JSON.stringify(x));
+  ['payments', 'dunning', 'credits'].forEach(k => { if (!Array.isArray(jetzt[k]) && !Array.isArray(alt[k])) return; const seen = new Set(), out = []; [...(jetzt[k] || []), ...(alt[k] || [])].forEach(x => { const id = key(x); if (!seen.has(id)) { seen.add(id); out.push(JSON.parse(JSON.stringify(x))); } }); v[k] = out; });
+  v.cancelled = jetzt.cancelled || alt.cancelled || undefined; if (!v.cancelled) delete v.cancelled;
+  return v;
+}
+
 
 /* ---------- Sicherungsdatei prüfen (vor dem Laden und vor dem Abgleich) ----------
    fehler: die Datei wird abgewiesen, es ändert sich nichts. warn: wird in der Rückfrage genannt, Laden bleibt möglich. */
@@ -4163,7 +4177,7 @@ async function invoicePDF(d, xml) {
 }
 ACTS.zugferd = async id => {
   const d = docById(id), c = custById(d.customer), t = docTotals(d), o = data.owner;
-  if (d.type !== 'rechnung' || !d.final) return toast('Eine ZUGFeRD-Rechnung gibt es nur für fertige Rechnungen.', { err: true });
+  if (belegGesperrt(d, 'Die ZUGFeRD-Rechnung')) return; if (d.type !== 'rechnung' || !d.final) return toast('Eine ZUGFeRD-Rechnung gibt es nur für fertige Rechnungen.', { err: true });
   if (d.gross) return toast('Diese Rechnung hat Bruttopreise (Privatkunde). Für die E-Rechnung bitte eine Rechnung mit Nettopreisen schreiben.', { err: true, ms: 7000 });
   if (t.diffSum) return toast('Rechnungen mit Differenzbesteuerung bitte als normales PDF senden.', { err: true });
   const miss = einvoiceMissing(d, c, o); if (miss.length) return toast('Für die ZUGFeRD-Rechnung fehlt noch: ' + miss.join(', ') + '.', { err: true, ms: 7000 });
@@ -4177,7 +4191,7 @@ ACTS.zugferd = async id => {
 /* ---------- XRechnung (UBL, EN 16931) ---------- */
 ACTS.xrechnung = id => {
   const d = docById(id), c = custById(d.customer), t = docTotals(d), o = data.owner;
-  const miss = []; if (!c) miss.push('Kunde'); if (!o.iban) miss.push('deine IBAN'); if (!o.vatId && !o.taxNo) miss.push('deine USt-IdNr. oder Steuernummer'); if (!o.email) miss.push('deine E-Mail'); if (c && !c.email) miss.push('E-Mail des Kunden'); if (c && !c.street) miss.push('Anschrift des Kunden');
+  if (belegGesperrt(d, 'Die XRechnung')) return; const miss = []; if (!c) miss.push('Kunde'); if (!o.iban) miss.push('deine IBAN'); if (!o.vatId && !o.taxNo) miss.push('deine USt-IdNr. oder Steuernummer'); if (!o.email) miss.push('deine E-Mail'); if (c && !c.email) miss.push('E-Mail des Kunden'); if (c && !c.street) miss.push('Anschrift des Kunden');
   if (miss.length) return toast('Für die XRechnung fehlt noch: ' + miss.join(', ') + '.', { err: true, ms: 7000 });
   if (t.diffSum) return toast('Rechnungen mit Differenzbesteuerung bitte als PDF senden.', { err: true });
   const x = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), m = n => (Math.round(n * 100) / 100).toFixed(2), E = 'currencyID="EUR"';
