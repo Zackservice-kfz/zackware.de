@@ -562,7 +562,7 @@ body:has(.modal-bg) .zl-b{display:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZBS_DEMO__;
 const APPNAME = 'ZackBestatter';
-const VERSION = '1.4';
+const VERSION = '1.5';
 const DB_NAME = 'zackbestatter' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zbs' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -898,6 +898,8 @@ const money0 = n => (Number(n) || 0).toLocaleString('de-DE', { style: 'currency'
 const fmtDT = s => { s = String(s || ''); if (!s) return ''; if (/(Z|[+-]\d\d:\d\d)$/.test(s)) { const d = new Date(s); if (!isNaN(d)) s = isoLocal(d); } return fmtDate(s.slice(0, 10)) + (s.length > 10 ? ', ' + s.slice(11, 16) + ' Uhr' : ''); };
 function relDays(s) { const d = daysBetween(today(), s.slice(0, 10)); if (d === 0) return 'heute'; if (d === 1) return 'morgen'; if (d === -1) return 'gestern'; if (d < 0) return `vor ${-d} Tagen`; if (d < 60) return `in ${d} Tagen`; return fmtDate(s); }
 const curYear = () => new Date().getFullYear();
+/** Zentrale Datumsprüfung: nur echte Kalendertage im Format JJJJ-MM-TT (2026-02-30 = ungültig). parseD/addDays bleiben unverändert. */
+const datumOk = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s ?? '')); if (!m) return false; const y = +m[1], mo = +m[2], d = +m[3], x = new Date(Date.UTC(y, mo - 1, d)); return x.getUTCFullYear() === y && x.getUTCMonth() === mo - 1 && x.getUTCDate() === d; };
 const wdIdx = s => (parseD(s).getDay() + 6) % 7;
 const mondayOf = s => addDays(s, -wdIdx(s));
 const isoWeek = s => { const d = parseD(s); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const w1 = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - w1) / 86400000 - 3 + (w1.getDay() + 6) % 7) / 7); };
@@ -1104,6 +1106,11 @@ async function festImNetz(tun) {
     return x;
   } catch (e) { toast(e.message, { err: true, ms: 9000 }); return null; }
 }
+/** Netz: Nummer festgeschrieben, aber vom Haupt-PC noch nicht bestätigt (bleibt auch nach Neustart gemerkt, bis die Übertragung klappt) */
+const nummerOffen = d => !!(d && d.final && typeof nzUnbestaetigt === 'function' && nzUnbestaetigt(d.id));
+/** Drucken, E-Rechnung, Mail, Mahnung: bei unbestätigter Nummer sperren. Liefert true = gesperrt (Meldung wurde gezeigt). */
+function belegGesperrt(d, was = 'Drucken und Versenden') { if (!nummerOffen(d)) return false; toast(`${docTitle(d)} ${d.no}: Die Nummer ist vom Haupt-PC noch nicht bestätigt. ${was} geht erst, wenn oben wieder „verbunden“ steht – so wird keine Nummer doppelt verschickt.`, { err: true, ms: 10000 }); return true; }
+const offenHinweis = d => nummerOffen(d) ? `<div class="note red" style="margin-bottom:14px">${svg('alert')} <b>Festgeschrieben, Nummer noch nicht bestätigt.</b> Der Haupt-PC war beim Festschreiben nicht erreichbar. Bitte noch nicht drucken oder versenden – die Nummer kann sich noch ändern. Sobald oben wieder „verbunden“ steht, ist alles freigegeben.</div>` : '';
 /** Netz: eine noch nicht bestätigte Nummer wurde wegen eines anderen Geräts geändert – im Protokoll festhalten */
 function nzUmnummeriert(col, r, alt, neu) { if (col === 'docs') logEvent('beleg', `${docTitle(r)} ${alt} → ${neu}: Nummer war auf einem anderen Gerät schon vergeben (vom Haupt-PC noch nicht bestätigt)`, r.id); }
 function stornoDoc(d, reason) {
@@ -2424,7 +2431,7 @@ VIEWS.docs = () => {
   return head('Rechnungen & Factoring', 'Rechnungen mit durchlaufenden Posten, Lagerabbuchung, Raten, Mahnungen, E-Rechnung – und auf Wunsch über eine Abrechnungsstelle (Factoring).', acts) + kpis +
     tabsBar([['rechnung', 'Rechnungen'], ['angebot', 'Kostenvoranschläge'], ['factoring', 'Factoring']], tab) + `<div style="margin-top:14px">${body}</div>`;
 };
-const docTable = list => `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Beleg</th><th class="hm">Empfänger / Sterbefall</th><th>Datum</th><th class="r">Brutto</th><th class="r hm">Offen</th><th>Stand</th></tr></thead><tbody>${list.map(d => { const t = docTotals(d), st = docStatus(d), a = akteById(d.akte); return `<tr class="click" data-open="editDoc:${d.id}"><td><b>${esc(docTitle(d))} ${esc(d.no || '')}</b><span class="sub">${esc(d.subject || '')}</span></td><td class="hm">${esc(cName(contactById(d.customer)))}<span class="sub">${a ? esc(a.az + ' · ' + vstName(a)) : ''}</span></td><td>${fmtDate(d.date)}</td><td class="r amt">${money(t.gross)}</td><td class="r hm">${d.type === 'rechnung' && d.final && !d.cancelled && t.open > 0.004 ? money(t.open) : ''}</td><td>${pill(st, DOC_CLS[st])}${d.factoring?.on ? ' ' + pill(FACT_STATES[d.factoring.status]?.[0] || 'Factoring', FACT_STATES[d.factoring.status]?.[1] || 'blue') : ''}${d.raten?.length ? ' ' + pill('Raten', 'blue') : ''}${d.dunning.length && st !== 'bezahlt' ? ' ' + pill(d.dunning.length + '. Mahnung', 'red') : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
+const docTable = list => `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Beleg</th><th class="hm">Empfänger / Sterbefall</th><th>Datum</th><th class="r">Brutto</th><th class="r hm">Offen</th><th>Stand</th></tr></thead><tbody>${list.map(d => { const t = docTotals(d), st = docStatus(d), a = akteById(d.akte); return `<tr class="click" data-open="editDoc:${d.id}"><td><b>${esc(docTitle(d))} ${esc(d.no || '')}</b><span class="sub">${esc(d.subject || '')}</span></td><td class="hm">${esc(cName(contactById(d.customer)))}<span class="sub">${a ? esc(a.az + ' · ' + vstName(a)) : ''}</span></td><td>${fmtDate(d.date)}</td><td class="r amt">${money(t.gross)}</td><td class="r hm">${d.type === 'rechnung' && d.final && !d.cancelled && t.open > 0.004 ? money(t.open) : ''}</td><td>${pill(st, DOC_CLS[st])}${nummerOffen(d) ? ' ' + pill('Nummer nicht bestätigt', 'red') : ''}${d.factoring?.on ? ' ' + pill(FACT_STATES[d.factoring.status]?.[0] || 'Factoring', FACT_STATES[d.factoring.status]?.[1] || 'blue') : ''}${d.raten?.length ? ' ' + pill('Raten', 'blue') : ''}${d.dunning.length && st !== 'bezahlt' ? ' ' + pill(d.dunning.length + '. Mahnung', 'red') : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
 
 /* ---------- Reiter „Auftrag & Geld“ im Sterbefall ---------- */
 function akteGeld(a) {
@@ -2463,7 +2470,7 @@ VIEWS.doc = () => {
   const sel = (k, label, opts) => `<div class="f"><label>${label}</label><select data-dk="${k}" ${ro ? 'disabled' : ''}>${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(d[k] || '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
   const ref = d.ref && docById(d.ref), low = !ro && d.type === 'rechnung' ? d.items.filter(it => it.aid && artById(it.aid)?.kind === 'ware' && artById(it.aid)?.track && lagerErfasst(it.aid) && bestand(it.aid) < num(it.qty)) : [];
   return head(`${esc(docTitle(d))} ${esc(d.no || '– Entwurf')}`, `${esc(cName(c))}${a ? ' · ' + esc(a.az + ' ' + vstName(a)) : ''} · ${pill(st, DOC_CLS[st])}${F?.on ? ' ' + pill('Factoring: ' + (FACT_STATES[F.status]?.[0] || ''), FACT_STATES[F.status]?.[1] || 'blue') : ''}${ref ? ` · zu ${esc(ref.no)}` : ''}${d.cancelled ? ` · storniert durch ${esc(docById(d.cancelled)?.no || '')}` : ''}`, acts) +
-    (ro ? '' : `<div class="note gold" style="margin-bottom:14px">${svg('info')} Entwurf: alles änderbar. „Festschreiben“ vergibt die Nummer${d.type === 'rechnung' ? ' und bucht Särge, Urnen und andere Lagerware ab' : ''}. Danach nur noch Storno (GoBD). Durchlaufende Posten nur, wenn der Bescheid auf den Auftraggeber lautet. ${lawBtn('durchlaufend')}</div>`) +
+    offenHinweis(d) + (ro ? '' : `<div class="note gold" style="margin-bottom:14px">${svg('info')} Entwurf: alles änderbar. „Festschreiben“ vergibt die Nummer${d.type === 'rechnung' ? ' und bucht Särge, Urnen und andere Lagerware ab' : ''}. Danach nur noch Storno (GoBD). Durchlaufende Posten nur, wenn der Bescheid auf den Auftraggeber lautet. ${lawBtn('durchlaufend')}</div>`) +
     (low.length ? `<div class="note red" style="margin-bottom:14px">${svg('alert')} Nicht genug auf Lager: ${low.map(it => esc(artById(it.aid).name) + ' (' + fmtNum(bestand(it.aid)) + ')').join(', ')}</div>` : '') +
     `<div class="card pad"><div class="fg c3">${sel('customer', 'Rechnungsempfänger', contactOpts())}${sel('akte', 'Sterbefall', akteOpts('–'))}${fld('date', 'Datum', 'date')}
       ${d.type === 'rechnung' ? fld('served', 'Leistungsdatum', 'date') + sel('pay', 'Wer zahlt?', [['', 'Auftraggeber/in selbst'], ['sterbegeld', 'Sterbegeldversicherung (Abtretung)'], ['treuhand', 'Treuhand-Vorsorge'], ['sozialamt', 'Sozialamt (§ 74 SGB XII)']]) : ''}
@@ -2561,17 +2568,17 @@ ACTS.ratenplan = id => { const d = docById(id), t = docTotals(d);
   openForm({ title: 'Ratenzahlung vereinbaren', intro: `Offen: <b>${money(t.open)}</b>. Die Raten erscheinen auf der Rechnung und im Mahnwesen.`, fields: () => [{ k: 'n', label: 'Anzahl Raten', type: 'number', step: '1', req: true }, { k: 'first', label: 'Erste Rate am', type: 'date', req: true }, { k: 'every', label: 'Abstand', type: 'select', opts: [['1', 'monatlich'], ['3', 'vierteljährlich']] }],
     validate: x => num(x.n) < 2 || num(x.n) > 36 ? 'Bitte 2 bis 36 Raten.' : '',
     save: x => { const n = Math.round(num(x.n)), base = Math.floor(t.open / n * 100) / 100; d.raten = Array.from({ length: n }, (_, i) => ({ due: addMonths(x.first, i * num(x.every)), amount: i === n - 1 ? r2(t.open - base * (n - 1)) : base })); ratenDue(d); const a = akteById(d.akte); if (a) journal(a, `Ratenzahlung vereinbart: ${n} Raten für ${d.no}`); save(); ACTS.printRaten(id); } }, { n: 3, first: addMonths(today(), 1).slice(0, 8) + '01', every: '1' }); };
-ACTS.printRaten = id => { const d = docById(id), c = contactById(d.customer);
+ACTS.printRaten = id => { const d = docById(id); if (belegGesperrt(d, 'Die Ratenvereinbarung')) return; const c = contactById(d.customer);
   printHTML('Ratenvereinbarung ' + d.no, `${letterhead()}${addressBlock([cName(c), ...cAddr(c)])}<p class="right">${placeDate()}</p><h1>Ratenvereinbarung</h1><p>zur ${esc(docTitle(d))} ${esc(d.no)} vom ${fmtDate(d.date)} über ${money(docTotals(d).gross)}</p><p>${esc(salutation(c))},</p><p>wie besprochen können Sie den offenen Betrag in Raten zahlen:</p><table style="width:70%"><thead><tr><th>Rate</th><th>fällig am</th><th class="r">Betrag</th></tr></thead><tbody>${d.raten.map((r, i) => `<tr><td>${i + 1}.</td><td>${fmtDate(r.due)}</td><td class="r">${money(r.amount)}</td></tr>`).join('')}</tbody></table><p>Bitte überweisen Sie jeweils auf IBAN ${esc(fmtIban(data.owner.iban || ''))}, Verwendungszweck ${esc(d.no)}. Wird eine Rate mehr als 14 Tage zu spät gezahlt, ist der ganze Restbetrag sofort fällig.</p><div class="sig"><div>Ort, Datum, Unterschrift ${esc(cName(c))}</div><div>für ${esc(data.owner.company || '')}</div></div>${ownerFoot()}`); };
 
 /* ---------- Mahnungen (mit Gefühl) ---------- */
 ACTS.dunDoc = id => { const d = docById(id), lvl = d.dunning.length + 1; d.dunning.push({ date: today(), due: addDays(today(), lvl > 1 ? 10 : 14), level: lvl }); touch(d); save(); render(); ACTS.printDun(id, lvl - 1); };
-ACTS.printDun = (id, i) => { const d = docById(id), e = d.dunning[Number(i)], c = contactById(d.customer), t = docTotals(d), first = !Number(i);
+ACTS.printDun = (id, i) => { const d = docById(id); if (belegGesperrt(d, 'Die Mahnung')) return; const e = d.dunning[Number(i)], c = contactById(d.customer), t = docTotals(d), first = !Number(i);
   printHTML('Erinnerung ' + d.no, `${letterhead()}${addressBlock([cName(c), c?.company && cPerson(c) ? cPerson(c) : '', ...cAddr(c)].filter(Boolean))}<p class="right">${placeDate(e.date)}</p><h1 style="font-size:14pt">${first ? 'Freundliche Erinnerung' : Number(i) + 1 + '. Mahnung'}</h1><p><b>${esc(docTitle(d))} ${esc(d.no)} vom ${fmtDate(d.date)}</b>${d.subject ? ' – ' + esc(d.subject) : ''}</p>
   <p>${esc(salutation(c))},</p><p>${first ? 'wir wissen, dass nach einem Abschied vieles zu regeln ist und manches liegen bleibt. Vielleicht ist Ihnen unsere Rechnung deshalb durchgerutscht. Wir möchten Sie daher freundlich daran erinnern.' : 'leider ist die folgende Rechnung trotz unserer Erinnerung noch nicht ausgeglichen.'}</p>
   <table style="width:70%"><tbody><tr><td>Rechnungsbetrag</td><td class="r">${money(t.gross)}</td></tr>${t.paid ? `<tr><td>bereits bezahlt</td><td class="r">– ${money(t.paid)}</td></tr>` : ''}<tr><td><b>Zu zahlen</b></td><td class="r"><b>${money(t.open)}</b></td></tr></tbody></table>
   <div class="box">Bitte überweisen Sie den Betrag bis zum <b>${fmtDate(e.due)}</b>${data.owner.iban ? ` auf das Konto IBAN ${esc(fmtIban(data.owner.iban))}` : ''}. Verwendungszweck: ${esc(d.no)}</div><p>${first ? 'Wenn Ihnen eine Zahlung in Raten leichter fällt oder eine Versicherung zahlen soll, sprechen Sie uns gern an – wir finden eine Lösung.' : 'Sollten Sie inzwischen bezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos.'}</p><p>Mit freundlichen Grüßen<br>${esc(data.owner.company || data.owner.name || '')}</p>${ownerFoot()}`); };
-ACTS.mailDoc = id => { const d = docById(id), c = contactById(d.customer), t = docTotals(d);
+ACTS.mailDoc = id => { const d = docById(id), c = contactById(d.customer), t = docTotals(d); if (belegGesperrt(d, 'Der Versand')) return;
   if (!c?.email) toast('Beim Empfänger ist keine E-Mail-Adresse eingetragen.', { err: true });
   const body = `${salutation(c)},\n\nanbei erhalten Sie unsere ${docTitle(d)} ${d.no} über ${money(t.gross)}${d.subject ? ' (' + d.subject + ')' : ''}.${d.type === 'rechnung' ? `\nBitte überweisen Sie den Betrag bis zum ${fmtDate(d.due)}${d.factoring?.on ? ' auf das in der Rechnung genannte Konto der Abrechnungsstelle' : ''}.` : ''}\n\nMit freundlichen Grüßen\n${data.owner.company || data.owner.name}`;
   location.href = `mailto:${encodeURIComponent(c?.email || '')}?subject=${encodeURIComponent(`${docTitle(d)} ${d.no}`)}&body=${encodeURIComponent(body)}`;
@@ -2605,7 +2612,7 @@ function einvGroups(t, small) {
   if (Math.abs(frei) > 0.004) out.push({ rate: 0, net: frei, tax: 0, cat: 'E', reason: EINV_DP });
   return out;
 }
-ACTS.printDoc = id => { const d = docById(id); printHTML(`${docTitle(d)} ${d.no || 'Entwurf'}`, docHTML(d)); };
+ACTS.printDoc = id => { const d = docById(id); if (belegGesperrt(d, 'Drucken')) return; printHTML(`${docTitle(d)} ${d.no || 'Entwurf'}`, docHTML(d)); };
 
 /* =========================================================
    Factoring / Abrechnungsstelle
@@ -2664,7 +2671,7 @@ function abtretungPDF(d) { const P = makePDF(), c = contactById(d.customer), a =
   y += 18; P.line(L, y, L + 70, y, .3, [60, 60, 60]); P.line(R - 70, y, R, y, .3, [60, 60, 60]); y += 4; P.text(L, y, `${o.city || ''}, ${fmtDate(today())} – Zedent`, { size: 8.5 }); P.text(R - 70, y, 'Zessionar', { size: 8.5 });
   return P.build(null, { title: `Abtretung ${d.no}`, author: o.company || o.name || APPNAME }); }
 ACTS.factPaket = async () => {
-  const L = data.docs.filter(d => d.type === 'rechnung' && d.final && d.factoring?.on && d.factoring.status === 'bereit'); if (!L.length) return toast('Keine Rechnung bereit zur Übergabe.', { err: true });
+  const alle = data.docs.filter(d => d.type === 'rechnung' && d.final && d.factoring?.on && d.factoring.status === 'bereit'), L = alle.filter(d => !nummerOffen(d)); if (!L.length) return toast(alle.length ? 'Die bereiten Rechnungen haben noch keine vom Haupt-PC bestätigte Nummer. Bitte warten, bis oben wieder „verbunden“ steht.' : 'Keine Rechnung bereit zur Übergabe.', { err: true, ms: 8000 });
   const Fs = S().factoring, cols = String(Fs.cols || FACT_COLS_DEF).split(/[;,\s]+/).filter(k => FACT_FIELDS[k]), paket = `${today().replace(/-/g, '')}-${String((S().factPaketNr = (num(S().factPaketNr) || 0) + 1)).padStart(3, '0')}`;
   const csv = '﻿' + [cols.map(k => FACT_FIELDS[k][0]), ...L.map(d => cols.map(k => FACT_FIELDS[k][1](d)))].map(r => r.map(csvCell).join(';')).join('\r\n');
   const files = [{ name: `Uebergabe_${paket}.csv`, data: csv }], fail = [], savedOwner = data.owner;
@@ -2710,7 +2717,7 @@ function ciiStorno(s) {
   return x;
 }
 ACTS.zugferdStorno = async id => {
-  const s = docById(id), c = s && custById(s.customer), o = data.owner;
+  const s = docById(id), c = s && custById(s.customer), o = data.owner; if (belegGesperrt(s, 'Die ZUGFeRD-Stornorechnung')) return;
   if (!s || s.type !== 'storno' || !s.final) return toast('Das geht nur für eine fertige Stornorechnung.', { err: true });
   const miss = einvoiceMissing(stornoPositiv(s), c, o); if (miss.length) return toast('Für die ZUGFeRD-Stornorechnung fehlt noch: ' + miss.join(', ') + '.', { err: true, ms: 7000 });
   try { const xml = ciiStorno(s), pdf = await invoicePDF(s, xml); window.__lastZugferd = { xml, size: pdf.length };
@@ -2802,8 +2809,9 @@ ACTS.importCSV = async () => {
   const nm = x => (x.company || [x.first, x.last].filter(Boolean).join(' ')).toLowerCase();
   const neu = items.filter(x => !data.contacts.some(c => cName(c).toLowerCase() === nm(x) || [c.first, c.last].filter(Boolean).join(' ').toLowerCase() === nm(x)));
   if (!await confirmBox(`${plural(items.length, 'Zeile', 'Zeilen')} gefunden, davon ${neu.length} neu. Erkannte Spalten: ${Object.keys(map).join(', ')}. Jetzt übernehmen?`, 'Übernehmen')) return;
-  neu.forEach(x => { x.id = newId(); x.kind = x.company ? (/friedhof|standesamt|amt\b|beh(ö|oe)rde|stadt|gemeinde/i.test(x.company) ? 'behoerde' : 'firma') : 'person'; if (x.birth && /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(x.birth)) x.birth = x.birth.split('.').reverse().map(s => s.padStart(2, '0')).join('-'); data.contacts.push(touch(x)); });
-  save(); render(); toast(`${neu.length} Kontakte übernommen.`, { ms: 6000 });
+  let badDate = 0;
+  neu.forEach(x => { x.id = newId(); x.kind = x.company ? (/friedhof|standesamt|amt\b|beh(ö|oe)rde|stadt|gemeinde/i.test(x.company) ? 'behoerde' : 'firma') : 'person'; if (x.birth && /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(x.birth)) x.birth = x.birth.split('.').reverse().map(s => s.padStart(2, '0')).join('-'); if (x.birth && !datumOk(x.birth)) { delete x.birth; badDate++; } data.contacts.push(touch(x)); });
+  save(); render(); toast(`${neu.length} Kontakte übernommen.${badDate ? ` Bei ${badDate} war das Geburtsdatum ungültig (z. B. 30.02.) und wurde weggelassen – bitte von Hand nachtragen.` : ''}`, { ms: badDate ? 9000 : 6000 });
 };
 ACTS.importArtikel = async () => {
   const rows = await readCSVFile(); if (!rows) return; if (rows.length < 2) return toast('Keine Daten gefunden.', { err: true });
@@ -2973,10 +2981,74 @@ function konfliktCard() { const L = data.meta.konflikte || []; if (!L.length) re
 ACTS.konfliktOk = id => { data.meta.konflikte = (data.meta.konflikte || []).filter(k => k.id !== id); save(); render(); };
 ACTS.konfliktZurueck = async id => { const k = (data.meta.konflikte || []).find(x => x.id === id); if (!k) return;
   if (!await confirmBox(`Für „${esc(k.name)}“ die andere Fassung zurückholen? Die jetzt gültige Fassung wird dafür als Konflikt aufgehoben.`, 'Zurückholen')) return;
-  const L = data[k.col], i = L.findIndex(x => String(x.id) === k.rid), jetzt = i >= 0 ? L[i] : null, v = touch(JSON.parse(JSON.stringify(k.v)));
-  if (i >= 0) L[i] = v; else L.push(v);
+  const L = data[k.col], i = L.findIndex(x => String(x.id) === k.rid), jetzt = i >= 0 ? L[i] : null; let v = JSON.parse(JSON.stringify(k.v)), schutz = false;
+  if (k.col === 'docs' && jetzt && belegFest(jetzt)) { v = belegZurueck(jetzt, v); schutz = true; }   // festgeschriebene Rechnung: nur Zahlungen, Mahnungen usw. kommen dazu
+  v = touch(v); if (i >= 0) L[i] = v; else L.push(v);
   data.meta.konflikte = data.meta.konflikte.filter(x => x.id !== id); if (jetzt) data.meta.konflikte.push({ id: newId(), at: new Date().toISOString(), col: k.col, rid: k.rid, name: k.name, quelle: 'vorher gültig', v: jetzt });
-  logEvent('abgleich', `Konflikt: andere Fassung von ${k.name} zurückgeholt`, k.rid); syncAll(); save(); render(); toast('Andere Fassung zurückgeholt.'); };
+  logEvent('abgleich', `Konflikt: andere Fassung von ${k.name} zurückgeholt${schutz ? ' (festgeschrieben: Nummer, Datum, Empfänger, Positionen und Steuer unverändert; Zahlungen und Mahnungen zusammengeführt)' : ''}`, k.rid); syncAll(); save(); render();
+  toast(schutz ? 'Zusammengeführt: Die Rechnung ist festgeschrieben – Nummer, Datum, Empfänger, Positionen und Steuer bleiben. Zahlungen und Mahnungen beider Fassungen sind jetzt darin (keine doppelt).' : 'Andere Fassung zurückgeholt.', { ms: schutz ? 9000 : 4000 }); };
+/** Konflikt zurückholen bei festgeschriebener Rechnung: festgeschriebene Felder der gültigen Fassung bleiben, Zahlungen/Mahnungen/Gutschriften beider Fassungen (ohne doppelte), Storno-Vermerk bleibt */
+function belegZurueck(jetzt, alt) {
+  const v = JSON.parse(JSON.stringify(jetzt));
+  const key = x => String(x?.id ?? JSON.stringify(x));
+  ['payments', 'dunning', 'credits'].forEach(k => { const seen = new Set(), out = []; [...(jetzt[k] || []), ...(alt[k] || [])].forEach(x => { const id = key(x); if (!seen.has(id)) { seen.add(id); out.push(JSON.parse(JSON.stringify(x))); } }); v[k] = out; });
+  v.cancelled = jetzt.cancelled || alt.cancelled || undefined; if (!v.cancelled) delete v.cancelled;
+  return v;
+}
+
+/* ---------- Sicherungsdatei prüfen (vor dem Laden und vor dem Abgleich) ----------
+   fehler: die Datei wird abgewiesen, es ändert sich nichts. warn: wird in der Rückfrage genannt, Laden bleibt möglich. */
+const SICH_NAMEN = { contacts: 'Kontakte', akten: 'Sterbefälle', fristen: 'Termine & Fristen', docs: 'Belege', files: 'Dokumente', notes: 'Notizen', tasks: 'Aufgaben', staff: 'Team', vorlagen: 'Vorlagen', log: 'Protokoll', vorsorge: 'Vorsorge', artikel: 'Leistungen & Lager', lager: 'Lagerbuchungen', belegung: 'Belegung', hygiene: 'Hygiene' };
+const vNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
+const vNeuer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+const istZahl = v => v === undefined || v === null || v === '' || (typeof v === 'number' ? isFinite(v) : typeof v === 'string' && /^-?\d+([.,]\d+)?$/.test(v.trim()));
+function sicherungPruefen(s) {
+  const fehler = [], warn = [], F = t => { if (fehler.length < 8) fehler.push(t); };
+  if (!s || typeof s !== 'object') return { fehler: ['Die Datei ist keine gültige Sicherung.'], warn };
+  if (!String(s.app || '').startsWith('ZackBestatter')) return { fehler: ['Das ist keine ZackBestatter-Sicherung.'], warn };
+  if (s.version && vNeuer(s.version, VERSION)) F(`Die Sicherung stammt aus ZackBestatter ${s.version} – neuer als diese Version ${VERSION}. Bitte zuerst ZackBestatter aktualisieren.`);
+  const d = s.data;
+  if (!d || typeof d !== 'object' || Array.isArray(d)) { F('Die Sicherung ist beschädigt: Der Datenteil fehlt.'); return { fehler, warn }; }
+  ['meta', 'owner', 'settings', 'counters'].forEach(k => { if (k in d && (typeof d[k] !== 'object' || Array.isArray(d[k]) || d[k] === null)) F(`Die Sicherung ist beschädigt: „${k}“ hat einen falschen Datentyp.`); });
+  ['akten', 'contacts', 'docs'].forEach(c => { if (!(c in d)) F(`Der Bereich „${SICH_NAMEN[c]}“ fehlt – die Sicherung ist unvollständig.`); });
+  COLLECTIONS.forEach(c => {
+    if (!(c in d)) return; if (!Array.isArray(d[c])) { F(`Der Bereich „${SICH_NAMEN[c] || c}“ hat einen falschen Datentyp (keine Liste) – die Sicherung ist beschädigt.`); return; }
+    const ids = new Set(), doppelt = new Set();
+    d[c].forEach((x, i) => { if (!x || typeof x !== 'object' || Array.isArray(x)) { F(`${SICH_NAMEN[c] || c}: Eintrag ${i + 1} ist beschädigt (falscher Datentyp).`); return; }
+      const id = x.id; if (id === undefined || id === null || id === '') { if (c !== 'log') F(`${SICH_NAMEN[c] || c}: Eintrag ${i + 1} hat keine Kennung (ID).`); return; }
+      if (ids.has(String(id))) doppelt.add(String(id)); ids.add(String(id)); });
+    if (doppelt.size) F(`${SICH_NAMEN[c] || c}: doppelte Kennung (ID) ${[...doppelt].slice(0, 3).join(', ')} – die Sicherung ist beschädigt.`);
+  });
+  if (fehler.length) return { fehler, warn };
+  const L = c => (d[c] || []).filter(x => x && typeof x === 'object'), OBJ = ['vst', 'erst', 'abholung', 'infekt', 'unterlagen', 'feier', 'beisetzung', 'krema', 'druck', 'sozial', 'ausland', 'nachsorge'];
+  L('akten').forEach(a => { const n = a.az || a.id;
+    ['parties', 'journal', 'kondolenz', 'abtretungen'].forEach(k => { if (k in a && a[k] != null && !Array.isArray(a[k])) F(`Sterbefall ${n}: „${k === 'parties' ? 'Beteiligte' : k}“ hat einen falschen Datentyp.`); });
+    OBJ.forEach(k => { if (k in a && a[k] != null && (typeof a[k] !== 'object' || Array.isArray(a[k]))) F(`Sterbefall ${n}: „${k}“ hat einen falschen Datentyp.`); });
+    if (a.vst && typeof a.vst === 'object') ['death', 'birth'].forEach(k => { if (a.vst[k] && !datumOk(a.vst[k])) F(`Sterbefall ${n}: ungültiges Datum (${a.vst[k]}).`); });
+  });
+  L('fristen').forEach(f => { if (f.end && !datumOk(f.end)) F(`Termin „${f.title || f.id}“: ungültiges Datum (${f.end}).`); });
+  L('docs').forEach(x => { const n = x.no || 'Entwurf';
+    ['items', 'payments', 'dunning', 'credits'].forEach(k => { if (k in x && x[k] != null && !Array.isArray(x[k])) F(`Beleg ${n}: „${k}“ hat einen falschen Datentyp.`); });
+    if ((x.final || x.date) && !datumOk(x.date)) F(`Beleg ${n}: ungültiges Datum (${x.date ?? 'leer'}).`);
+    if (x.due && !datumOk(x.due)) F(`Beleg ${n}: ungültiges Fälligkeitsdatum (${x.due}).`);
+    (Array.isArray(x.items) ? x.items : []).forEach((it, i) => { if (!it || typeof it !== 'object') return F(`Beleg ${n}, Position ${i + 1}: beschädigt.`); if (!istZahl(it.qty) || !istZahl(it.price)) F(`Beleg ${n}, Position ${i + 1}: Menge oder Betrag ist keine Zahl (falscher Datentyp).`); });
+    (Array.isArray(x.payments) ? x.payments : []).forEach(p => { if (!p || !istZahl(p.amount)) F(`Beleg ${n}: ein Zahlungsbetrag ist keine Zahl (falscher Datentyp).`); else if (p.date && !datumOk(p.date)) F(`Beleg ${n}: ungültiges Zahlungsdatum (${p.date}).`); });
+  });
+  L('vorsorge').forEach(v => { ['items', 'letters'].forEach(k => { if (k in v && v[k] != null && !Array.isArray(v[k])) F(`Vorsorge: „${k}“ hat einen falschen Datentyp.`); }); });
+  L('artikel').forEach(a => { if (!istZahl(a.price)) F(`Leistung „${a.name || a.id}“: Preis ist keine Zahl (falscher Datentyp).`); });
+  L('lager').forEach(m => { if (!istZahl(m.qty)) F('Lagerbuchung: Menge ist keine Zahl (falscher Datentyp).'); });
+  // Hinweise: fehlende Verweise und Fotos
+  const has = (c, id) => !id || L(c).some(x => String(x.id) === String(id)), lose = [];
+  L('docs').forEach(x => { if (!has('akten', x.akte)) lose.push(`Beleg ${x.no || '(Entwurf)'} (Sterbefall)`); if (!has('contacts', x.customer)) lose.push(`Beleg ${x.no || '(Entwurf)'} (Empfänger)`); });
+  L('fristen').forEach(f => { if (!has('akten', f.akte)) lose.push(`Termin „${f.title || ''}“`); });
+  L('akten').forEach(a => (Array.isArray(a.parties) ? a.parties : []).forEach(p => { if (p && !has('contacts', p.contact)) lose.push(`Sterbefall ${a.az || ''} (Beteiligte/r)`); }));
+  L('vorsorge').forEach(v => { if (!has('contacts', v.contact)) lose.push('Vorsorge (Kontakt)'); });
+  if (lose.length) warn.push(`${plural(lose.length, 'Eintrag verweist', 'Einträge verweisen')} auf einen fehlenden Sterbefall bzw. Kontakt (z. B. ${esc(lose.slice(0, 3).join(', '))}). Sie werden geladen, die Zuordnung fehlt dann.`);
+  const fotos = new Set(Object.keys(s.photos && typeof s.photos === 'object' ? s.photos : {})), refs = new Set(JSON.stringify(d).match(/ph_[\w-]+/g) || []), fehlen = [...refs].filter(k => !fotos.has(k)).length;
+  if (fehlen) warn.push(`<b>Achtung: ${plural(fehlen, 'Foto/Datei fehlt', 'Fotos/Dateien fehlen')} in der Sicherung.</b> Die Einträge bleiben, das Foto bzw. die Datei dazu ist dann nicht zu öffnen.`);
+  return { fehler, warn };
+}
+const sicherungAbweisen = (r, was = 'Die Sicherung') => toast(`${was} wurde nicht geladen: ${r.fehler.slice(0, 3).join(' ')}${r.fehler.length > 3 ? ` (und ${r.fehler.length - 3} weitere Fehler)` : ''} Es wurde nichts geändert.`, { err: true, ms: 12000 });
 
 /* ---------- Sicherung & Abgleich ---------- */
 const FILE_KEY = 'zackbestatter';
@@ -2985,14 +3057,14 @@ ACTS.backup = async () => { const s = await snapshot(); downloadFile(`${FILE_KEY
 async function readJsonFile() { const f = await pickFile('.json,application/json'); if (!f) return null; try { return JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine gültige Sicherung.', { err: true }); return null; } }
 /** Sicherung laden – sicher: erst alles prüfen und schreiben, dann den alten Stand ersetzen. Geht etwas schief, bleibt der alte Stand. */
 ACTS.restore = async () => {
-  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackBestatter') || !s.data || typeof s.data !== 'object') return toast('Das ist keine ZackBestatter-Sicherung.', { err: true, ms: 6000 });
+  const s = await readJsonFile(); if (!s) return;
+  const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr);
   const roh = s.data, wann = /^\d{4}-\d\d-\d\d/.test(String(s.created || '')) ? 'vom ' + fmtDate(String(s.created).slice(0, 10)) : '(ohne Datum)';
   if (!['akten', 'contacts', 'docs'].every(c => Array.isArray(roh[c])) || COLLECTIONS.some(c => c in roh && !Array.isArray(roh[c])) || (roh.meta && typeof roh.meta !== 'object')) return toast('Die Sicherung ist beschädigt oder unvollständig. Es wurde nichts geändert.', { err: true, ms: 8000 });
   let neu; try { neu = normalize(JSON.parse(JSON.stringify(s.data))); if (!neu || !COLLECTIONS.every(c => Array.isArray(neu[c])) || !neu.settings || !neu.meta) throw new Error('unvollständig'); }
   catch (e) { return toast('Die Sicherung ist beschädigt oder unvollständig. Es wurde nichts geändert.', { err: true, ms: 8000 }); }
   const fotos = Object.entries(s.photos || {}).filter(([k, v]) => String(k).startsWith('ph_') && typeof v === 'string');
-  const refs = new Set(JSON.stringify(neu).match(/ph_[\w-]+/g) || []), fehlen = [...refs].filter(k => !fotos.some(([f]) => f === k)).length;
-  if (!await confirmBox(`Sicherung ${wann} laden?<br>Sie enthält ${plural(neu.akten.length, 'Sterbefall', 'Sterbefälle')}, ${plural(neu.docs.length, 'Beleg', 'Belege')}, ${plural(neu.contacts.length, 'Kontakt', 'Kontakte')} und ${plural(fotos.length, 'Foto/Datei', 'Fotos/Dateien')}.${fehlen ? `<br><b>Achtung: ${fehlen} Fotos/Dateien fehlen in der Sicherung.</b>` : ''}${s.pruefwert ? `<br>Prüfwert des Protokolls: ${esc(s.pruefwert)}` : ''}<br><br>Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
+  if (!await confirmBox(`Sicherung ${wann} laden?<br>Sie enthält ${plural(neu.akten.length, 'Sterbefall', 'Sterbefälle')}, ${plural(neu.docs.length, 'Beleg', 'Belege')}, ${plural(neu.contacts.length, 'Kontakt', 'Kontakte')} und ${plural(fotos.length, 'Foto/Datei', 'Fotos/Dateien')}.${pr.warn.map(w => '<br>' + w).join('')}${s.pruefwert ? `<br>Prüfwert des Protokolls: ${esc(s.pruefwert)}` : ''}<br><br>Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
   await flushSave(); const altData = JSON.parse(JSON.stringify(data)), altKeys = new Set(await store.keys());
   try {
     for (const [k, v] of fotos) await store.set(k, v);          // 1. neue Fotos dazuschreiben (die alten bleiben noch)
@@ -3001,9 +3073,10 @@ ACTS.restore = async () => {
     if (!chk || COLLECTIONS.some(c => (chk[c] || []).length !== neu[c].length)) throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');
     for (const [k] of fotos) if (!(await store.get(k))) throw new Error('Foto konnte nicht gespeichert werden');
   } catch (e) {
-    console.error(e); try { await store.set('data', altData); } catch (e2) {}
+    console.error(e); let zurueck = true; try { await store.set('data', altData); } catch (e2) { zurueck = false; }
     for (const [k] of fotos) if (!altKeys.has(k)) { try { await store.del(k); } catch (e3) {} }
-    return toast(`Die Sicherung konnte nicht geladen werden (${e.message}). Deine bisherigen Daten sind unverändert.`, { err: true, ms: 9000 });
+    if (!zurueck) { save(); setTimeout(() => save(), 3000); return toast(`Die Sicherung konnte nicht geladen werden (${e.message}). Auch das Zurückschreiben des alten Stands hat beim ersten Versuch nicht geklappt – die App schreibt ihn jetzt erneut. Bitte die App erst schließen, wenn oben „gespeichert“ steht, und danach eine neue Sicherung machen.`, { err: true, ms: 15000 }); }
+    return toast(`Die Sicherung konnte nicht geladen werden (${e.name === 'QuotaExceededError' ? 'Speicher voll' : e.message}). Deine bisherigen Daten sind unverändert.`, { err: true, ms: 9000 });
   }
   const keep = new Set(fotos.map(([k]) => k)); for (const k of altKeys) if (k.startsWith('ph_') && !keep.has(k)) { try { await store.del(k); } catch (e) {} }   // 4. erst jetzt: alte Fotos aufräumen
   photoCache.clear(); fotos.forEach(([k, v]) => photoCache.set(k, v));
@@ -3011,7 +3084,8 @@ ACTS.restore = async () => {
 };
 ACTS.syncOut = async () => { if (!data.meta.device.code) { toast('Bitte zuerst Name und Kürzel für dieses Gerät eintragen und speichern.', { err: true }); return; } const s = await snapshot(); s.sync = true; s.device = data.meta.device; downloadFile(`${FILE_KEY}_abgleich_${data.meta.device.code}_${today()}.json`, JSON.stringify(s), 'application/json'); toast('Abgleich-Datei erstellt. Jetzt auf dem anderen Gerät einlesen.'); };
 ACTS.syncIn = async () => {
-  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackBestatter') || !s.data) return toast('Das ist keine ZackBestatter-Datei.', { err: true });
+  const s = await readJsonFile(); if (!s) return;
+  const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr, 'Die Abgleich-Datei');
   if (s.device?.code && s.device.code === data.meta.device.code) return toast('Diese Datei kommt von diesem Gerät selbst (gleiches Kürzel).', { err: true });
   const code = s.device?.code || '?', neu = normalize(s.data), r = mergeData(data, neu, (data.meta.syncBase ||= {})[code], s.device?.name || 'anderes Gerät'); data.meta.syncBase[code] = syncBaseOf(neu); delete data.meta.syncSeen; for (const [k, v] of Object.entries(s.photos || {})) if (!photoCache.has(k)) { await store.set(k, v); photoCache.set(k, v); }
   logEvent('abgleich', `Abgleich-Datei von ${s.device?.name || 'anderem Gerät'} eingelesen: ${r.added} neu, ${r.updated} aktualisiert`);
@@ -3925,7 +3999,7 @@ function ciiXML(d) {
   const addr = (zip, street, city) => `<ram:PostalTradeAddress><ram:PostcodeCode>${x(zip)}</ram:PostcodeCode><ram:LineOne>${x(street)}</ram:LineOne><ram:CityName>${x(city)}</ram:CityName><ram:CountryID>DE</ram:CountryID></ram:PostalTradeAddress>`;
   const lines = t.lines.map((l, i) => { const art = l.art && artById(l.art);
     return `<ram:IncludedSupplyChainTradeLineItem><ram:AssociatedDocumentLineDocument><ram:LineID>${i + 1}</ram:LineID></ram:AssociatedDocumentLineDocument><ram:SpecifiedTradeProduct>${art?.no ? `<ram:SellerAssignedID>${x(art.no)}</ram:SellerAssignedID>` : ''}<ram:Name>${x(String(l.text || 'Position ' + (i + 1)).split('\n')[0].slice(0, 250))}</ram:Name>${String(l.text || '').includes('\n') ? `<ram:Description>${x(l.text)}</ram:Description>` : ''}</ram:SpecifiedTradeProduct>
-<ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${m(l.up)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement><ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${UNIT_CODES[l.unit] || 'C62'}">${qty(l.qty)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+<ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${m(Math.abs(l.up))}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement><ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${UNIT_CODES[l.unit] || 'C62'}">${qty(l.up < 0 ? -num(l.qty) : l.qty)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
 <ram:SpecifiedLineTradeSettlement><ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${einvCat(l, small)}</ram:CategoryCode><ram:RateApplicablePercent>${small ? 0 : l.rate}</ram:RateApplicablePercent></ram:ApplicableTradeTax><ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${m(l.amount)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation></ram:SpecifiedLineTradeSettlement></ram:IncludedSupplyChainTradeLineItem>`; }).join('\n');
   const taxes = einvGroups(t, small).map(g => `<ram:ApplicableTradeTax><ram:CalculatedAmount>${m(g.tax)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>${g.reason ? `<ram:ExemptionReason>${x(g.reason)}</ram:ExemptionReason>` : ''}<ram:BasisAmount>${m(g.net)}</ram:BasisAmount><ram:CategoryCode>${g.cat}</ram:CategoryCode><ram:RateApplicablePercent>${small ? 0 : g.rate}</ram:RateApplicablePercent></ram:ApplicableTradeTax>`).join('');
   const due = r2(t.gross - t.paid), notes = [d.subject, small ? KU : ''].filter(Boolean);
@@ -4008,7 +4082,7 @@ async function invoicePDF(d, xml) {
 }
 ACTS.zugferd = async id => {
   const d = docById(id), c = custById(d.customer), t = docTotals(d), o = data.owner;
-  if (d.type !== 'rechnung' || !d.final) return toast('Eine ZUGFeRD-Rechnung gibt es nur für fertige Rechnungen.', { err: true });
+  if (belegGesperrt(d, 'Die ZUGFeRD-Rechnung')) return; if (d.type !== 'rechnung' || !d.final) return toast('Eine ZUGFeRD-Rechnung gibt es nur für fertige Rechnungen.', { err: true });
   if (d.gross) return toast('Diese Rechnung hat Bruttopreise (Privatkunde). Für die E-Rechnung bitte eine Rechnung mit Nettopreisen schreiben.', { err: true, ms: 7000 });
   if (t.diffSum) return toast('Rechnungen mit Differenzbesteuerung bitte als normales PDF senden.', { err: true });
   const miss = einvoiceMissing(d, c, o); if (miss.length) return toast('Für die ZUGFeRD-Rechnung fehlt noch: ' + miss.join(', ') + '.', { err: true, ms: 7000 });
@@ -4022,7 +4096,7 @@ ACTS.zugferd = async id => {
 /* ---------- XRechnung (UBL, EN 16931) ---------- */
 ACTS.xrechnung = id => {
   const d = docById(id), c = custById(d.customer), t = docTotals(d), o = data.owner;
-  const miss = []; if (!c) miss.push('Kunde'); if (!o.iban) miss.push('deine IBAN'); if (!o.vatId && !o.taxNo) miss.push('deine USt-IdNr. oder Steuernummer'); if (!o.email) miss.push('deine E-Mail'); if (c && !c.email) miss.push('E-Mail des Kunden'); if (c && !c.street) miss.push('Anschrift des Kunden');
+  if (belegGesperrt(d, 'Die XRechnung')) return; const miss = []; if (!c) miss.push('Kunde'); if (!o.iban) miss.push('deine IBAN'); if (!o.vatId && !o.taxNo) miss.push('deine USt-IdNr. oder Steuernummer'); if (!o.email) miss.push('deine E-Mail'); if (c && !c.email) miss.push('E-Mail des Kunden'); if (c && !c.street) miss.push('Anschrift des Kunden');
   if (miss.length) return toast('Für die XRechnung fehlt noch: ' + miss.join(', ') + '.', { err: true, ms: 7000 });
   if (t.diffSum) return toast('Rechnungen mit Differenzbesteuerung bitte als PDF senden.', { err: true });
   const x = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), m = n => (Math.round(n * 100) / 100).toFixed(2), E = 'currencyID="EUR"';
@@ -4047,8 +4121,8 @@ ${o.vatId ? `<cac:PartyTaxScheme><cbc:CompanyID>${x(o.vatId)}</cbc:CompanyID><ca
 <cac:PaymentMeans><cbc:PaymentMeansCode>58</cbc:PaymentMeansCode><cbc:PaymentID>${x(d.no)}</cbc:PaymentID><cac:PayeeFinancialAccount><cbc:ID>${x(cleanIban(o.iban))}</cbc:ID><cbc:Name>${x(o.company || o.name)}</cbc:Name>${o.bic ? `<cac:FinancialInstitutionBranch><cbc:ID>${x(o.bic)}</cbc:ID></cac:FinancialInstitutionBranch>` : ''}</cac:PayeeFinancialAccount></cac:PaymentMeans>
 <cac:PaymentTerms><cbc:Note>Zahlbar bis ${fmtDate(d.due || d.date)} ohne Abzug.</cbc:Note></cac:PaymentTerms>
 <cac:TaxTotal><cbc:TaxAmount ${E}>${m(t.vat)}</cbc:TaxAmount>${einvGroups(t, d.smallBiz).map(g => `<cac:TaxSubtotal><cbc:TaxableAmount ${E}>${m(g.net)}</cbc:TaxableAmount><cbc:TaxAmount ${E}>${m(g.tax)}</cbc:TaxAmount><cac:TaxCategory><cbc:ID>${g.cat}</cbc:ID><cbc:Percent>${g.rate}</cbc:Percent>${g.reason ? `<cbc:TaxExemptionReason>${x(g.reason)}</cbc:TaxExemptionReason>` : ''}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>`).join('')}</cac:TaxTotal>
-<cac:LegalMonetaryTotal><cbc:LineExtensionAmount ${E}>${m(t.net)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount ${E}>${m(t.net)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount ${E}>${m(t.gross)}</cbc:TaxInclusiveAmount>${t.paid > 0 ? `<cbc:PrepaidAmount ${E}>${m(t.paid)}</cbc:PrepaidAmount>` : ''}<cbc:PayableAmount ${E}>${m(t.gross - t.paid)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
-${t.lines.map((l, i) => `<cac:InvoiceLine><cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="${unitCode(l.unit)}">${num(l.qty)}</cbc:InvoicedQuantity><cbc:LineExtensionAmount ${E}>${m(l.amount)}</cbc:LineExtensionAmount><cac:Item><cbc:Name>${x(l.text)}</cbc:Name>${l.art && artById(l.art)?.no ? `<cac:SellersItemIdentification><cbc:ID>${x(artById(l.art).no)}</cbc:ID></cac:SellersItemIdentification>` : ''}<cac:ClassifiedTaxCategory><cbc:ID>${einvCat(l, d.smallBiz)}</cbc:ID><cbc:Percent>${l.rate}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount ${E}>${m(l.up)}</cbc:PriceAmount></cac:Price></cac:InvoiceLine>`).join('\n')}
+<cac:LegalMonetaryTotal><cbc:LineExtensionAmount ${E}>${m(t.net)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount ${E}>${m(t.net)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount ${E}>${m(t.gross)}</cbc:TaxInclusiveAmount>${Math.abs(t.paid) > 0.004 ? `<cbc:PrepaidAmount ${E}>${m(t.paid)}</cbc:PrepaidAmount>` : ''}<cbc:PayableAmount ${E}>${m(t.gross - t.paid)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
+${t.lines.map((l, i) => `<cac:InvoiceLine><cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="${unitCode(l.unit)}">${l.up < 0 ? -num(l.qty) : num(l.qty)}</cbc:InvoicedQuantity><cbc:LineExtensionAmount ${E}>${m(l.amount)}</cbc:LineExtensionAmount><cac:Item><cbc:Name>${x(l.text)}</cbc:Name>${l.art && artById(l.art)?.no ? `<cac:SellersItemIdentification><cbc:ID>${x(artById(l.art).no)}</cbc:ID></cac:SellersItemIdentification>` : ''}<cac:ClassifiedTaxCategory><cbc:ID>${einvCat(l, d.smallBiz)}</cbc:ID><cbc:Percent>${l.rate}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount ${E}>${m(Math.abs(l.up))}</cbc:PriceAmount></cac:Price></cac:InvoiceLine>`).join('\n')}
 </ubl:Invoice>`;
   downloadFile(`XRechnung_${d.no}.xml`, xml, 'application/xml'); window.__lastXml = xml;
   toast('XRechnung gespeichert. Diese Datei schickst du dem Kunden per E-Mail (zusätzlich gern das PDF).', { ms: 6000 });
