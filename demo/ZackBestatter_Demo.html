@@ -562,7 +562,7 @@ body:has(.modal-bg) .zl-b{display:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZBS_DEMO__;
 const APPNAME = 'ZackBestatter';
-const VERSION = '1.3';
+const VERSION = '1.4';
 const DB_NAME = 'zackbestatter' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zbs' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -878,6 +878,7 @@ function normalize(d) {
   d.docs.forEach(x => { x.items ||= []; x.payments ||= []; x.dunning ||= []; x.credits ||= []; });
   d.vorsorge.forEach(v => { v.items ||= []; v.letters ||= []; });
   d.contacts.forEach(x => { x.aliases ||= ''; });
+  d.log = logOrdnen(d.log);
   return d;
 }
 
@@ -950,8 +951,18 @@ function logCheck() {
   return { ok: true, n: data.log.length, branch, kopf: data.log.length ? data.log[data.log.length - 1].h : '' };
 }
 const logOk = () => logCheck().ok;
-/** Prüfwert zum Aufschreiben: Anzahl Einträge + Anfang der letzten Prüfsumme */
-const logPruefwert = () => { const c = logCheck(); return c.n ? `${c.n}-${String(c.kopf || '').slice(0, 12)}` : '0'; };
+/** Prüfwert zum Aufschreiben: Anzahl Einträge + SHA-256 über alle Prüfsummen (unabhängig von der Reihenfolge – auf allen Geräten gleich) */
+const logPruefwert = () => { const c = logCheck(); if (!c.ok) return `${c.n}-UNGÜLTIG`; return c.n ? `${c.n}-${sha256(data.log.map(e => String(e.h)).sort().join('|')).slice(0, 12)}` : '0'; };
+/** Protokoll nach Abhängigkeit ordnen (nach dem Zusammenführen mehrerer Geräte): jeder Eintrag steht hinter seinem Vorgänger.
+ *  Die Uhrzeit spielt keine Rolle. Eine schon gültige Reihenfolge bleibt genau so. Fehlt ein Vorgänger wirklich, bleibt der Eintrag hinten – logCheck meldet das. */
+function logOrdnen(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [], done = new Set([LOG_START]), wait = new Map(); let prev = LOG_START;
+  const put = e0 => { const st = [e0]; while (st.length) { const e = st.shift(); out.push(e); done.add(e.h); prev = e.h; const w = wait.get(e.h); if (w) { wait.delete(e.h); st.unshift(...w); } } };
+  list.forEach(e => { if (!e || typeof e !== 'object') return; const p = e.p ?? prev; if (e.p == null || done.has(p)) put(e); else { if (!wait.has(p)) wait.set(p, []); wait.get(p).push(e); } });
+  wait.forEach(w => w.forEach(e => out.push(e)));
+  return out;
+}
 
 /* ---------- Nummern ---------- */
 function nextAz(date = today()) {
@@ -1058,6 +1069,43 @@ function finalizeDoc(d) {
   return d;
 }
 function addPayment(d, amount, method, date = today(), note = '', extra = {}) { const p = { id: pid(), date, amount: r2(amount), method, note, ...extra }; d.payments.push(p); touch(d); save(); return p; }
+/* ---------- Schutz festgeschriebener Belege (Datei- und Netz-Abgleich, gleiche Regel) ----------
+   Nach dem Festschreiben bleiben Nummer, Datum, Empfänger, Positionen, Steuer und Text so, wie sie festgeschrieben wurden.
+   Zahlungen, Mahnungen, Storno-Vermerk usw. dürfen dazukommen. Bei einem echten Konflikt gehen keine Zahlungen verloren. */
+const BELEG_FEST = ['no', 'type', 'date', 'served', 'customer', 'akte', 'items', 'subject', 'text', 'smallBiz', 'final', 'finalAt', 'ref'];
+const belegFest = d => !!(d && d.final && d.type !== 'angebot');
+/** a, b = die beiden Fassungen, w = die gewinnende. Liefert eine korrigierte Fassung oder null (nichts zu tun). */
+function belegSchutz(a, b, w, konflikt) {
+  if (!a || !b || !w || !(a.final || b.final)) return null;
+  const lose = w === a ? b : a;
+  let quelle = null;   // Fassung, deren festgeschriebene Felder gelten
+  if (a.final && b.final) {
+    const same = BELEG_FEST.every(k => k === 'no' || JSON.stringify(a[k]) === JSON.stringify(b[k]));
+    if (!same) quelle = String(a.finalAt || '9') <= String(b.finalAt || '9') ? a : b;   // zuerst festgeschrieben gilt
+  } else quelle = a.final ? a : b;                                                      // festgeschrieben schlägt Entwurf
+  if (quelle && quelle !== w && !w.final) return JSON.parse(JSON.stringify(quelle));   // Entwurf ersetzt nie einen festgeschriebenen Beleg
+  const fix = JSON.parse(JSON.stringify(w)); let ch = false;
+  if (quelle && quelle !== w) BELEG_FEST.forEach(k => { if (k === 'no' && a.final && b.final) return; if (JSON.stringify(fix[k]) !== JSON.stringify(quelle[k])) { if (quelle[k] === undefined) delete fix[k]; else fix[k] = JSON.parse(JSON.stringify(quelle[k])); ch = true; } });
+  if (konflikt && fix.final) {   // gleichzeitig erfasste Zahlungen/Mahnungen der anderen Fassung nicht verlieren
+    ['payments', 'dunning'].forEach(k => { const have = new Set((fix[k] || []).map(x => String(x.id ?? JSON.stringify(x))));
+      (lose[k] || []).forEach(x => { const id = String(x.id ?? JSON.stringify(x)); if (!have.has(id)) { (fix[k] ||= []).push(JSON.parse(JSON.stringify(x))); have.add(id); ch = true; } }); });
+    if (lose.cancelled && !fix.cancelled) { fix.cancelled = lose.cancelled; ch = true; }
+  }
+  return ch ? fix : null;
+}
+/** Für den Netz-Baustein: gleiche Regel */
+const nzSchutz = (col, L, R, w, konflikt) => col === 'docs' ? belegSchutz(L, R, w, konflikt) : null;
+/** Festschreiben mit Nummer: im Netz erst den Haupt-PC fragen (keine doppelten Nummern). tun() schreibt fest und liefert den/die Belege oder null. */
+async function festImNetz(tun) {
+  if (typeof nzFestschreiben !== 'function') return { ok: true, r: tun() };
+  try {
+    const x = await nzFestschreiben(tun);
+    if (x.offen && x.r) toast('Festgeschrieben – der Haupt-PC hat die Nummer aber noch nicht bestätigt. Bitte erst drucken oder versenden, wenn oben wieder „verbunden“ steht.', { err: true, ms: 10000 });
+    return x;
+  } catch (e) { toast(e.message, { err: true, ms: 9000 }); return null; }
+}
+/** Netz: eine noch nicht bestätigte Nummer wurde wegen eines anderen Geräts geändert – im Protokoll festhalten */
+function nzUmnummeriert(col, r, alt, neu) { if (col === 'docs') logEvent('beleg', `${docTitle(r)} ${alt} → ${neu}: Nummer war auf einem anderen Gerät schon vergeben (vom Haupt-PC noch nicht bestätigt)`, r.id); }
 function stornoDoc(d, reason) {
   const s = { id: newId(), type: 'storno', date: today(), customer: d.customer, akte: d.akte, items: d.items.map(it => ({ ...it, qty: -num(it.qty) })), payments: [], dunning: [], credits: [], ref: d.id, text: `Stornorechnung zu ${docTitle(d)} ${d.no} vom ${fmtDate(d.date)}${reason ? '. Grund: ' + reason : ''}` };
   finalizeDoc(s); data.docs.push(touch(s)); d.cancelled = s.id; touch(d);
@@ -2478,20 +2526,23 @@ ACTS.finalDoc = async id => {
   const est = d.type === 'rechnung' ? d.items.filter(it => it.vat === 'frei' && it.aid && num(artById(it.aid)?.price) && num(it.price) === num(artById(it.aid).price)) : [];
   const low = d.type === 'rechnung' ? d.items.filter(it => it.aid && artById(it.aid)?.kind === 'ware' && artById(it.aid)?.track && lagerErfasst(it.aid) && bestand(it.aid) < num(it.qty)) : [];
   if (!await confirmBox(`${docTitle(d)} über ${money(t.gross)} festschreiben? Danach bekommt sie eine Nummer und kann nicht mehr geändert werden.${low.length ? '<br><br><b>Achtung:</b> Lagerbestand reicht nicht für ' + low.map(it => esc(artById(it.aid).name)).join(', ') + ' – der Bestand wird negativ.' : ''}${est.length ? '<br><br><b>Bitte prüfen:</b> ' + est.map(it => esc(String(it.text).split("\n")[0])).join(', ') + ' – steht noch auf dem Schätzwert aus dem Katalog. Stimmt der Betrag mit dem Bescheid überein?' : ''}`, 'Festschreiben')) return;
-  if (!d.served) d.served = d.date;
-  finalizeDoc(d); if (d.type === 'rechnung') lagerBuchen(d, -1, 'Rechnung ' + d.no);
+  const gross0 = t.gross, ok = await festImNetz(() => { const x = docById(id); if (!x || x.final || docTotals(x).gross !== gross0) return null; if (!x.served) x.served = x.date; finalizeDoc(x); return touch(x); });
+  if (!ok) return; if (!ok.r) { render(); return toast('Der Beleg wurde inzwischen auf einem anderen Gerät geändert oder festgeschrieben. Bitte noch einmal prüfen.', { err: true, ms: 8000 }); }
+  if (d.type === 'rechnung') lagerBuchen(d, -1, 'Rechnung ' + d.no);
   if (d.raten?.length) ratenDue(d);
   touch(d); const a = akteById(d.akte); if (a) { journal(a, `${docTitle(d)} ${d.no} über ${money(t.gross)}`); if (d.type === 'rechnung' && a.status !== 'abgelegt' && a.beisetzung.done) a.status = 'abgeschlossen'; }
   save(); render(); toast(`${docTitle(d)} ${d.no} ist fertig.${d.factoring?.on ? ' Sie liegt jetzt unter „Factoring“ bereit zur Übergabe.' : ''}`, { ms: 5000 });
 };
 ACTS.docMenu = id => { const d = docById(id), t = docTotals(d);
-  const it = d.type === 'rechnung' ? [!d.cancelled && t.open > 0.004 && !d.factoring?.on && ['payDoc:' + id, 'Zahlung erfassen'], ['zugferd:' + id, 'ZUGFeRD-Rechnung (PDF mit E-Rechnung)'], ['xrechnung:' + id, 'XRechnung (XML für Behörden)'], ['copyDoc:' + id, 'Kopieren als neue Rechnung'], !d.cancelled && ['stornoAsk:' + id, 'Stornieren …', 'danger']] : [['invFromKv:' + id, 'Rechnung daraus erstellen'], ['copyDoc:' + id, 'Kopieren']];
+  const it = d.type === 'rechnung' ? [!d.cancelled && t.open > 0.004 && !d.factoring?.on && ['payDoc:' + id, 'Zahlung erfassen'], ['zugferd:' + id, 'ZUGFeRD-Rechnung (PDF mit E-Rechnung)'], ['xrechnung:' + id, 'XRechnung (XML für Behörden)'], ['copyDoc:' + id, 'Kopieren als neue Rechnung'], !d.cancelled && ['stornoAsk:' + id, 'Stornieren …', 'danger']]
+    : d.type === 'storno' ? [['zugferdStorno:' + id, 'ZUGFeRD-Stornorechnung (PDF mit E-Rechnung)'], ['copyDoc:' + id, 'Als neue Rechnung kopieren (z. B. an den richtigen Empfänger)']]
+    : [['invFromKv:' + id, 'Rechnung daraus erstellen'], ['copyDoc:' + id, 'Kopieren']];
   openMenu(window.__actEl, it.filter(Boolean)); };
 ACTS.copyDoc = id => { const o = docById(id), d = newDocBase(o.type === 'storno' ? 'rechnung' : o.type, o.customer, o.akte); Object.assign(d, { subject: o.subject, text: o.text, items: o.items.map(it => ({ ...it, qty: Math.abs(num(it.qty)) })) }); d.served = today(); data.docs.push(touch(d)); save(); editDoc(d.id); toast('Kopie als Entwurf angelegt.'); };
 ACTS.stornoAsk = async id => { const d = docById(id);
   if (d.factoring?.on && ['uebergeben', 'ausgezahlt', 'inkasso'].includes(d.factoring.status)) return toast('Diese Rechnung liegt bei der Abrechnungsstelle. Bitte erst dort zurückholen (Factoring → Zurückbelastung), dann stornieren.', { err: true, ms: 8000 });
   const m = openModal({ title: 'Rechnung stornieren', body: `<p style="margin-top:0">Es wird eine Stornorechnung mit negativen Beträgen erstellt. Lagerware wird zurückgebucht. ${docTotals(d).paid ? '<b>Bereits gezahlte Beträge werden als Erstattung vermerkt.</b>' : ''}</p><div class="f"><label>Grund</label><input id="stR" placeholder="z. B. falscher Empfänger"></div>`, foot: `<button class="btn" data-close>Abbrechen</button><button class="btn btn-red" id="stGo">Stornieren</button>` });
-  $('#stGo', m).onclick = () => { const s = stornoDoc(d, $('#stR', m).value.trim()); if (d.factoring) d.factoring.on = false; const a = akteById(d.akte); if (a) journal(a, `${docTitle(d)} ${d.no} storniert (${s.no})`); closeModal(); editDoc(s.id); toast('Storniert. Bitte die Stornorechnung drucken und versenden.', { ms: 6000 }); }; };
+  $('#stGo', m).onclick = async () => { const why = $('#stR', m).value.trim(), x = await festImNetz(() => { const o = docById(id); return o && o.final && !o.cancelled ? stornoDoc(o, why) : null; }); if (!x) return; if (!x.r) { closeModal(); render(); return toast('Die Rechnung wurde inzwischen auf einem anderen Gerät storniert.', { err: true }); } const s = x.r; if (d.factoring) d.factoring.on = false; const a = akteById(d.akte); if (a) journal(a, `${docTitle(d)} ${d.no} storniert (${s.no})`); closeModal(); editDoc(s.id); toast('Storniert. Bitte die Stornorechnung drucken und versenden.', { ms: 6000 }); }; };
 ACTS.payDoc = id => { const d = docById(id), t = docTotals(d);
   const m = openModal({ title: 'Zahlung erfassen', body: `<div class="fg"><div class="f"><label>Betrag</label><input id="pyA" inputmode="decimal" value="${fmtNum(d.raten?.length ? Math.min(t.open, nextRate(d)?.amount || t.open) : t.open, 2)}"></div><div class="f"><label>Datum</label><input id="pyD" type="date" value="${today()}"></div><div class="f"><label>Zahlungsart</label><select id="pyM">${Object.entries(PAY).filter(([k]) => k !== 'factoring').map(([k, l]) => `<option value="${k}" ${k === (d.pay || 'ueberweisung') ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div class="f"><label>Notiz</label><input id="pyN"></div></div>`, foot: `<button class="btn" data-close>Abbrechen</button><button class="btn btn-p" id="pyGo">Speichern</button>` });
   $('#pyGo', m).onclick = async () => { const a = num($('#pyA', m).value); if (!(a > 0)) return toast('Bitte einen Betrag über 0 eingeben.', { err: true }); if (a > t.open + 0.004 && !await confirmBox('Der Betrag ist höher als offen. Trotzdem speichern?', 'Speichern')) return; const meth = $('#pyM', m).value;
@@ -2641,6 +2692,32 @@ ACTS.factBack = id => { const d = docById(id), pay = d.payments.filter(p => p.me
     validate: x => pay > 0.004 && (num(x.back) < 0 || num(x.back) > pay + 0.004) ? `Bitte einen Betrag zwischen 0 und ${money(pay)} eintragen.` : '',
     save: x => { if (pay > 0.004) { const back = num(x.back); addPayment(d, -pay, 'factoring', x.date, 'Zurückbelastung' + (x.note ? ': ' + x.note : ''), { fee: r2(-(pay - back)) }); }
       d.factoring.status = 'zurueck'; d.factoring.note = x.note || ''; d.factoring.on = true; touch(d); const a = akteById(d.akte); if (a) journal(a, `Rechnung ${d.no} von ${S().factoring.name} zurückbelastet`); save(); toast('Die Rechnung ist wieder bei euch offen. Zahlungen dann wie gewohnt erfassen.', { ms: 6000 }); } }, { date: today(), back: r2(pay - fee) }); };
+
+/* ---------- Stornorechnung als E-Rechnung ----------
+   ZUGFeRD/EN 16931: Storno = Gutschrift (Typ 381) mit positiven Beträgen und Bezug auf die ursprüngliche Rechnung (BG-3). */
+function stornoPositiv(s) {
+  const p = JSON.parse(JSON.stringify(s)); p.type = 'rechnung';
+  p.items = p.items.map(it => ({ ...it, qty: -num(it.qty) })); p.payments = []; p.credits = [];   // Gutschrift verrechnet sich voll mit der Rechnung; Erstattungen stehen nicht als „bezahlt“ darin
+  return p;
+}
+function ciiStorno(s) {
+  const o = docById(s.ref), xe = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let x = ciiXML(stornoPositiv(s));
+  if (x.split('<ram:TypeCode>380</ram:TypeCode>').length !== 2) throw new Error('Rechnungstyp nicht gefunden');
+  x = x.replace('<ram:TypeCode>380</ram:TypeCode>', '<ram:TypeCode>381</ram:TypeCode>')
+    .replace(/Zahlbar bis [^<]*ohne Abzug\./, 'Gutschrift (Storno) – der Betrag wird erstattet oder verrechnet.');
+  if (o && o.no) x = x.replace('</ram:SpecifiedTradeSettlementHeaderMonetarySummation>', `</ram:SpecifiedTradeSettlementHeaderMonetarySummation><ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${xe(o.no)}</ram:IssuerAssignedID><ram:FormattedIssueDateTime><qdt:DateTimeString format="102">${String(o.date || '').replace(/-/g, '')}</qdt:DateTimeString></ram:FormattedIssueDateTime></ram:InvoiceReferencedDocument>`);
+  return x;
+}
+ACTS.zugferdStorno = async id => {
+  const s = docById(id), c = s && custById(s.customer), o = data.owner;
+  if (!s || s.type !== 'storno' || !s.final) return toast('Das geht nur für eine fertige Stornorechnung.', { err: true });
+  const miss = einvoiceMissing(stornoPositiv(s), c, o); if (miss.length) return toast('Für die ZUGFeRD-Stornorechnung fehlt noch: ' + miss.join(', ') + '.', { err: true, ms: 7000 });
+  try { const xml = ciiStorno(s), pdf = await invoicePDF(s, xml); window.__lastZugferd = { xml, size: pdf.length };
+    downloadFile(`Stornorechnung_${String(s.no).replace(/[^\w.-]+/g, '_')}_ZUGFeRD.pdf`, new Blob([pdf], { type: 'application/pdf' }));
+    toast('ZUGFeRD-Stornorechnung gespeichert – mit Bezug auf die ursprüngliche Rechnung. Einfach per E-Mail an den Kunden schicken.', { ms: 7000 });
+  } catch (e) { console.error(e); toast('Die ZUGFeRD-Stornorechnung konnte nicht erstellt werden: ' + e.message, { err: true, ms: 7000 }); }
+};
 
 /* =========================================================
    Auswertung, Änderungsprotokoll, Daten rein & raus
@@ -2945,11 +3022,12 @@ function mergeData(mine, theirs, basis, quelle = 'anderes Gerät') {
   COLLECTIONS.filter(c => c !== 'log').forEach(col => { const map = new Map(mine[col].map(x => [String(x.id), x]));
     theirs[col].forEach(x => { const id = String(x.id); if (isDel(delMine, col, id)) return; const cur = map.get(id); if (!cur) { mine[col].push(x); res.added++; return; }
       const b = basis && KONFLIKT_COLS.includes(col) && basis[col + '|' + id], hc = b && hashStr(JSON.stringify(cur)), hx = b && hashStr(JSON.stringify(x)), beide = !!b && hc !== b && hx !== b && hc !== hx;
-      if ((x.updatedAt || '') > (cur.updatedAt || '') && !(col === 'docs' && cur.final && !x.final)) { if (beide) { konfliktMerken(col, id, JSON.parse(JSON.stringify(cur)), x, 'dieses Gerät', mine); res.konflikte++; } Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, x); res.updated++; }
-      else if (beide) { konfliktMerken(col, id, JSON.parse(JSON.stringify(x)), cur, quelle, mine); res.konflikte++; } });
+      const neuer = (x.updatedAt || '') > (cur.updatedAt || ''), w = neuer ? x : cur, fix = col === 'docs' ? belegSchutz(cur, x, w, beide) : null;
+      if (beide) { konfliktMerken(col, id, JSON.parse(JSON.stringify(neuer ? cur : x)), w, neuer ? 'dieses Gerät' : quelle, mine); res.konflikte++; }
+      if (neuer || fix) { const nv = fix || x; Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, nv); if (fix) touch(cur); res.updated++; } });
     const before = mine[col].length; mine[col] = mine[col].filter(x => !isDel(delTheirs, col, String(x.id))); res.removed += before - mine[col].length; });
   const seen = new Set(mine.log.map(e => e.id)), extra = theirs.log.filter(e => !seen.has(e.id));
-  if (extra.length) mine.log = [...mine.log, ...extra].sort((a, b) => a.at.localeCompare(b.at));
+  if (extra.length) mine.log = logOrdnen([...mine.log, ...extra]);   // nach Abhängigkeit, nicht nach Uhrzeit
   mine.meta.deleted = [...delMine, ...delTheirs.filter(d => !isDel(delMine, d.col, d.id))];
   const ak = mine.counters.akten ||= {}; Object.entries(theirs.counters?.akten || {}).forEach(([y, n]) => { ak[y] = Math.max(ak[y] || 0, n); });
   const dc = mine.counters.docs ||= {}; Object.entries(theirs.counters?.docs || {}).forEach(([t, ys]) => { dc[t] ||= {}; Object.entries(ys || {}).forEach(([y, n]) => { dc[t][y] = Math.max(dc[t][y] || 0, n); }); });
@@ -3002,7 +3080,8 @@ const NZ_CFG = {
   numbered: { docs: 'no', akten: 'az' },
   renum: { docs: r => nextDocNo(r.type, r.date), akten: r => { const x = nextAz(r.created || today()); r.n = x.n; r.year = x.year; return x.az; } },
   blob: ['ph_'],
-  konflikt: ['akten', 'docs', 'vorsorge', 'contacts']
+  konflikt: ['akten', 'docs', 'vorsorge', 'contacts'],
+  fest: { docs: r => belegFest(r) }
 };
 /* =========================================================
    Netz (mehrere PCs) – ZackWare, für Apps der ZackBüro-Bauart (data / save / store / ACTS).
@@ -3038,7 +3117,8 @@ function nzBase() {
 }
 const nzInv = (c, a) => window.__TAURI_INTERNALS__.invoke(c, a || {}).catch(e => { throw e instanceof Error ? e : new Error(String(e)); });
 function nzLicKey() { try { const a = (window.__ZL_CFG__ && window.__ZL_CFG__.app) || APPNAME; return localStorage.getItem('zacklic_' + a.replace(/[^A-Za-z0-9]/g, '') + '_key') || ''; } catch (e) { return ''; } }
-const nzNewCode = () => String(Math.floor(100000 + Math.random() * 900000));
+/** Zugangscode: 6 Ziffern aus dem sicheren Zufallsgenerator (gleichverteilt) */
+const nzNewCode = () => { const b = new Uint32Array(1), lim = 4294967296 - (4294967296 % 900000); do { crypto.getRandomValues(b); } while (b[0] >= lim); return String(100000 + (b[0] % 900000)); };
 const nzToast = (m, o = {}) => toast(m, { err: !!o.error, ms: o.ms || 3800 });
 const nzConfirm = async (t, ok) => typeof confirmBox === 'function' ? confirmBox(t, ok || 'Ja') : confirm(t);
 
@@ -3050,6 +3130,7 @@ async function nzFetch(path, opt = {}) {
       headers: { 'Content-Type': 'text/plain;charset=utf-8', 'X-Zack-Code': String(NZ.code || ''), 'X-Zack-Geraet': encodeURIComponent(nzName()) }
     });
     if (r.status === 403) { const e = new Error('Der Zugangscode stimmt nicht.'); e.code = 'code'; throw e; }
+    if (r.status === 429) { const e = new Error('Zu viele falsche Zugangscodes – der Haupt-PC sperrt dieses Gerät kurz. Bitte etwas warten und den Code genau prüfen.'); e.code = 'code'; throw e; }
     return r;
   } catch (e) {
     if (e.code === 'code') throw e;
@@ -3121,8 +3202,13 @@ function nzMergeDoc(rd, replace) {
       if (JSON.stringify(m) !== JSON.stringify(RE.get(k))) push = true;
       return;
     }
+    let istK = false;
     if (KF && inL && inR && k[0] === 'r' && NZS.base && NZS.base[k]) { const [, c, id] = k.split('|'), b = NZS.base[k], hl = hv(LE.get(k)), hr = hv(RE.get(k));
-      if (NZ_CFG.konflikt.includes(c) && hl !== hr && hl !== b && hr !== b) kfl.push([c, id, nzClone(take === 'L' ? RE.get(k) : LE.get(k)), nzClone(take === 'L' ? LE.get(k) : RE.get(k)), take === 'L' ? (rd.by || 'Haupt-PC') : 'dieses Gerät']); }
+      if (NZ_CFG.konflikt.includes(c) && hl !== hr && hl !== b && hr !== b) istK = kfl.push([c, id, nzClone(take === 'L' ? RE.get(k) : LE.get(k)), nzClone(take === 'L' ? LE.get(k) : RE.get(k)), take === 'L' ? (rd.by || 'Haupt-PC') : 'dieses Gerät']); }
+    if (inL && inR && k[0] === 'r' && typeof nzSchutz === 'function') {
+      const [, c] = k.split('|'), w = take === 'L' ? LE.get(k) : RE.get(k), fix = nzSchutz(c, LE.get(k), RE.get(k), w, istK);
+      if (fix) { val.set(k, fix); T[k] = nzNow(); hi = Math.max(hi, T[k]); push = true; return; }
+    }
     const side = take === 'L' ? { has: inL, t: tl, v: LE.get(k) } : { has: inR, t: tr, v: RE.get(k) };
     if (side.has) { val.set(k, side.v); T[k] = Math.max(side.t, 0); }
     else if (side.t > 0) D[k] = side.t;
@@ -3177,8 +3263,11 @@ function nzRenumber(remoteIds) {
   Object.entries(NZ_CFG.numbered || {}).forEach(([c, f]) => {
     const list = Array.isArray(data[c]) ? data[c] : [], onSrv = remoteIds[c] || new Set();
     const taken = new Set(list.filter(r => onSrv.has(String(r.id)) && r[f]).map(r => String(r[f])));
+    const fest = NZ_CFG.fest && NZ_CFG.fest[c], offen = new Set(NZS.offen || []);
     list.filter(r => r[f] && !onSrv.has(String(r.id)) && taken.has(String(r[f]))).forEach(r => {
       const old = r[f], all = new Set(list.map(x => String(x[f] || '')));
+      // Festgeschrieben und vom Haupt-PC schon bestätigt: Nummer bleibt. (Kommt nur vor, wenn ohne Verbindung festgeschrieben wurde.)
+      if (fest && fest(r) && !offen.has(String(r.id))) { nzToast(`Achtung: Die Nummer ${old} gibt es zweimal (anderer PC). Festgeschriebene Nummern ändert die App nicht – bitte einen der beiden Belege stornieren und neu schreiben.`, { error: true, ms: 15000 }); return; }
       let nr = '', tries = 0;
       const gen = NZ_CFG.renum && NZ_CFG.renum[c];
       if (gen) { do { try { nr = String(gen(r) || ''); } catch (e) { nr = ''; } } while (nr && all.has(nr) && ++tries < 60); }
@@ -3188,6 +3277,7 @@ function nzRenumber(remoteIds) {
       }
       r[f] = nr; taken.add(nr); n++;
       if (typeof touch === 'function') touch(r);
+      if (typeof nzUmnummeriert === 'function') try { nzUmnummeriert(c, r, old, nr); } catch (e) { console.warn(e); }
       nzToast(`Nummer ${old} war schon vergeben (anderer PC) – neu: ${nr}`, { ms: 9000 });
     });
   });
@@ -3225,6 +3315,24 @@ save = function (...a) { const r = nzSaveRaw.apply(this, a); nzEdited(500); retu
   if (ACTS.wipe) { const _w = ACTS.wipe; ACTS.wipe = (...a) => nzActive() ? nzToast(`Das ${NZ_T} ist eingeschaltet. Bitte zuerst unter Einstellungen → Sicherung das ${NZ_T} ausschalten bzw. die Verbindung trennen – sonst würden die Daten auf allen PCs gelöscht.`, { error: true, ms: 9000 }) : _w(...a); }
   if (ACTS.restore) { const _rs = ACTS.restore; ACTS.restore = async (...a) => { if (net.on && !await nzConfirm(`Das ${NZ_T} ist eingeschaltet: Die Sicherung ersetzt die Daten auf ALLEN verbundenen PCs. Trotzdem eine Sicherung laden?`, 'Weiter')) return; return _rs(...a); }; }
 }
+/** Nummer vergeben und festschreiben im Netz: erst den neuesten Stand vom Haupt-PC holen, dann tun(), dann sofort hochladen.
+ *  Wer zuerst beim Haupt-PC ist, behält die Nummer; der andere bekommt vor dem Anzeigen eine neue. Ohne Verbindung wird nicht festgeschrieben.
+ *  tun() liefert die festgeschriebenen Einträge (oder einen). Ergebnis: { ok, offen } – offen = Haupt-PC hat die Nummer noch nicht bestätigt. */
+async function nzFestschreiben(tun) {
+  if (IS_DEMO || !nzActive() || !NZ.joined) return { ok: true, r: tun(), offen: false };
+  if (!net.on || net.ok === false) throw new Error(`Der Haupt-PC ist gerade nicht erreichbar. Im ${NZ_T} wird nur mit Verbindung festgeschrieben – so gibt es keine Nummer doppelt. Der Beleg bleibt Entwurf.`);
+  while (net.busy) await new Promise(r => setTimeout(r, 120));
+  net.busy = true;
+  try {
+    try { nzStamp(); const s = await nzPull(); if (s.doc) await nzMergeIn(s.doc); net.rev = s.rev; }
+    catch (e) { throw new Error(`Der Haupt-PC antwortet nicht (${e.message}). Der Beleg bleibt Entwurf – bitte gleich noch einmal versuchen.`); }
+    const r = tun(), ids = [].concat(r || []).filter(Boolean).map(x => String(x.id));
+    NZS.offen = [...new Set([...(NZS.offen || []), ...ids])]; nzSaveS(); net.gen++;
+    try { await nzPush(); nzState(true); return { ok: true, r, offen: false }; }
+    catch (e) { nzState(false, e); return { ok: true, r, offen: true }; }
+  } finally { net.busy = false; }
+}
+const nzUnbestaetigt = id => (NZS.offen || []).includes(String(id));
 function nzSchedule(ms) { clearTimeout(net.timer); net.timer = setTimeout(nzTick, ms); }
 
 async function nzMergeIn(doc, replace) {
@@ -3244,7 +3352,7 @@ async function nzPush() {
     nzStamp();
     const gen = net.gen;
     const r = await nzFetch('/api/daten?basis=' + net.rev, { method: 'PUT', body: nzBody(), timeout: 60000 });
-    if (r.ok) { net.rev = (await r.json()).rev; net.pushedGen = gen; NZS.base = Object.fromEntries(Object.entries(NZS.prev).filter(([k]) => k[0] === 'r')); nzSaveS(); return true; }
+    if (r.ok) { net.rev = (await r.json()).rev; net.pushedGen = gen; NZS.base = Object.fromEntries(Object.entries(NZS.prev).filter(([k]) => k[0] === 'r')); NZS.offen = []; nzSaveS(); return true; }
     if (r.status !== 409) throw new Error('Haupt-PC: Speichern fehlgeschlagen (' + r.status + ')');
     const s = await nzPull();
     if (s.doc) await nzMergeIn(s.doc);
