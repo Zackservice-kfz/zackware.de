@@ -473,7 +473,7 @@ table.cashbook tr.neg td{background:rgba(220,40,40,.08)}
    © 2026 Michael Gieser – Osteel. Alle Rechte vorbehalten.
    Daten bleiben auf dem Gerät (IndexedDB, Fotos getrennt gespeichert).
    ========================================================= */
-const APP_VERSION = '9.4';
+const APP_VERSION = '9.5';
 const COPYRIGHT = '© 2026 Michael Gieser – Osteel';
 const IS_PWA = !!window.__HM_PWA__;
 const IS_DEMO = !!window.__HM_DEMO__;
@@ -2167,12 +2167,17 @@ function handleAct(spec) {
     if (x.status !== 'Entwurf') return;
     if (needCompany()) return;
     if (!confirm('Rechnung jetzt stellen? Sie bekommt eine feste Nummer und kann danach nicht mehr geändert werden.')) return;
+    const vorher = standMerken();
     const last = lastIssuedDate();
     if (!x.date || x.date !== t) { x.date = t; x.dueDate = addDays(t, c.paymentDays); }
     x.vatRate = currentRate(); x.status = 'Offen';
-    const msg = onIssue(x); syncStock(x); save(); render(); toast(msg);
-    if (nummerOffen(x)) return nzErstBestaetigen(x.id, false, inv => printDoc('invoices', inv));
-    return printDoc('invoices', x);
+    const msg = onIssue(x); syncStock(x);
+    return festSpeichern(vorher, `Das Stellen der Rechnung ${x.number}`).then(ok => {
+      if (!ok) return;
+      render(); toast(msg);
+      if (nummerOffen(x)) return nzErstBestaetigen(x.id, false, inv => printDoc('invoices', inv));
+      return printDoc('invoices', x);
+    });
   }
   if (k === 'pay') return openPayModal(x);
   if (k === 'storno' || k === 'stornoFix') return stornoInvoice(x, k === 'stornoFix');
@@ -3697,15 +3702,33 @@ function onIssue(inv) {
   nzOffenMerken(inv, false);
   return msg;
 }
-function stornoInvoice(x, fix) {
+/* ---------- Belege mit Nummer: erst sicher speichern, dann melden und drucken ----------
+   Rechnung stellen und Stornieren vergeben Nummern, die es nur einmal geben darf. Deshalb wird hier auf das Speichern
+   gewartet. Klappt es nicht, wird alles zurückgenommen (Status, Nummer, Lager, Fahrzeug, Netz-Merker) und nichts gedruckt. */
+const standMerken = () => ({ data: clone(data), sync: clone(sync), offen: typeof NZ === 'object' && NZ && Array.isArray(NZ.offen) ? [...NZ.offen] : null });
+async function festSpeichern(vorher, was) {
+  if (data.backup) data.backup.changes = num(data.backup.changes) + 1;
+  try { await persist(); return true; }
+  catch (e) {
+    data = vorher.data; sync = vorher.sync;
+    if (typeof NZ === 'object' && NZ && (vorher.offen || Array.isArray(NZ.offen))) { NZ.offen = vorher.offen || []; try { nzSave(); } catch (x) {} }
+    try { render(); } catch (x) {}
+    toast(`${was} hat NICHT geklappt, weil das Speichern fehlgeschlagen ist (${e && e.name === 'QuotaExceededError' ? 'Speicher voll' : (e && e.message) || e}). Es wurde nichts geändert und nichts gedruckt. Bitte noch einmal versuchen – bei vollem Speicher vorher eine Sicherung exportieren und alte Fotos entfernen.`, { error: true, ms: 12000 });
+    return false;
+  }
+}
+async function stornoInvoice(x, fix) {
   if (!['Offen', 'Bezahlt'].includes(x.status)) return;
   const p = paidOf(x);
   const info = fix ? `\n\nDanach öffnet sich eine Kopie als Entwurf zum Korrigieren.${p > 0.004 ? ` Die bereits gezahlten ${euro(p)} werden beim Stellen übertragen.` : ''}`
     : (p > 0.004 ? `\n\nAchtung: Es wurden schon ${euro(p)} gezahlt. Diese müssen erstattet oder verrechnet werden.` : '');
   if (!confirm(`Rechnung ${x.number} über ${euro(totals(x).gross)} stornieren?\n\nEs entsteht eine Stornorechnung mit eigener Nummer. Lagerbuchungen werden zurückgenommen.${info}`)) return;
+  const vorher = standMerken();
   x.status = 'Storniert';
   x.storno = { number: nextNumber('ST', data.invoices.filter(i => i.storno && i.storno.number).map(i => ({ number: i.storno.number })), new Date().getFullYear()), date: today() };
-  syncStock(x); nzOffenMerken(x, true); save(); render();
+  syncStock(x); nzOffenMerken(x, true);
+  if (!(await festSpeichern(vorher, `Die Stornierung von ${x.number}`))) return;
+  render();
   toast(`${x.number} storniert – Stornorechnung ${x.storno.number}.`);
   if (stornoOffen(x)) nzErstBestaetigen(x.id, true, printStorno); else printStorno(x);
   if (fix) {
