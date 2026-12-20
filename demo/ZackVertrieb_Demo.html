@@ -290,7 +290,7 @@ svg{width:18px;height:18px;flex:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZV_DEMO__;
 const APPNAME = 'ZackVertrieb';
-const VERSION = '1.3';
+const VERSION = '1.4';
 const DB_NAME = 'zackvertrieb' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zt' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -528,8 +528,8 @@ function normalize(d) {
   d.settings = { ...f.settings, ...(d.settings || {}) };
   ['stages', 'lostReasons', 'sources'].forEach(k => { if (!Array.isArray(d[k]) || !d[k].length) d[k] = f[k]; });
   ['sellers', 'blocklist'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
-  COLLECTIONS.forEach(c => { if (!Array.isArray(d[c])) d[c] = c === 'mailTpls' ? f.mailTpls : []; });
-  d.quotes.forEach(q => { q.items = Array.isArray(q.items) ? q.items : []; });
+  COLLECTIONS.forEach(c => { d[c] = Array.isArray(d[c]) ? d[c].filter(x => x && typeof x === 'object') : c === 'mailTpls' ? f.mailTpls : []; });
+  d.quotes.forEach(q => { q.items = Array.isArray(q.items) ? q.items : []; }); d.deals.forEach(x => { if (x.history != null && !Array.isArray(x.history)) x.history = []; });
   return d;
 }
 
@@ -1460,7 +1460,7 @@ function privacyTab() {
 ACTS.unblock = async key => { if (!await confirmBox('Eintrag von der Sperrliste nehmen? Nur machen, wenn die Person wieder Kontakt möchte.', 'Entfernen')) return; data.blocklist = data.blocklist.filter(b => b.key !== key); save(); render(); };
 function dataTab() {
   const d = data.meta.device;
-  return `<div class="grid g2"><div class="card pad"><div class="sec-t"><h3>${svg('download')} Datensicherung</h3></div><p class="muted" style="margin-top:0">Alle Daten liegen nur auf diesem Gerät. Speichere regelmäßig eine Sicherung – z. B. auf einen USB-Stick oder per E-Mail an dich selbst.</p><p>${backupLabel()}</p>
+  return `<div class="grid g2">${konfliktCard()}<div class="card pad"><div class="sec-t"><h3>${svg('download')} Datensicherung</h3></div><p class="muted" style="margin-top:0">Alle Daten liegen nur auf diesem Gerät. Speichere regelmäßig eine Sicherung – z. B. auf einen USB-Stick oder per E-Mail an dich selbst.</p><p>${backupLabel()}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" data-act="backup">${svg('download')} Sicherung speichern</button><button class="btn" data-act="restore">${svg('upload')} Sicherung laden</button></div>
     <p class="muted small" style="margin-bottom:0">Speicher: ${store.mode === 'idb' ? 'Browser-Datenbank ✓' : 'Notfallspeicher (begrenzt) – bitte oft sichern'} · <a href="#" data-act="persist">Speicher dauerhaft schützen</a></p></div>
   <div class="card pad"><div class="sec-t"><h3>${svg('sync')} Abgleich: PC, Handy und Team</h3></div><p class="muted" style="margin-top:0">Ohne Cloud: Auf einem Gerät eine Abgleich-Datei erstellen, auf dem anderen einlesen. Geänderte Einträge werden zusammengeführt – der neuere gewinnt.</p>
@@ -1474,30 +1474,126 @@ ACTS.persist = async () => { try { const ok = await navigator.storage?.persist?.
 ACTS.saveDevice = () => { const c = ($('#dvC').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); data.meta.device = { name: $('#dvN').value.trim(), code: c }; save(); toast('Gerät gespeichert.'); };
 const sigBlock = () => `<p>Mit freundlichen Grüßen</p><div class="sig"><div>${esc(data.owner.name || '')}${data.owner.company ? '<br>' + esc(data.owner.company) : ''}</div><div style="border:0"></div></div>`;
 
+/* ---------- Konflikte: derselbe Eintrag wurde auf zwei Geräten geändert ----------
+   Die neuere Fassung gilt. Die andere wird hier aufgehoben und lässt sich mit einem Klick zurückholen. */
+const KONFLIKT_COLS = ['companies', 'contacts', 'deals', 'quotes', 'principals'];
+const kfHash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16) + ':' + s.length; };
+/** Stand der anderen Seite beim letzten Abgleich (Prüfsumme je Eintrag) – nur so lässt sich erkennen, wer seitdem was geändert hat */
+const syncBaseOf = d => { const B = {}; KONFLIKT_COLS.forEach(c => (d[c] || []).forEach(x => { B[c + '|' + x.id] = kfHash(JSON.stringify(x)); })); return B; };
+const KONFLIKT_ART = { companies: 'Firma', contacts: 'Kontakt', deals: 'Geschäft', quotes: 'Angebot', principals: 'Auftraggeber' };
+const konfliktName = (col, v) => { try { return col === 'companies' ? `Firma ${v.name || ''}` : col === 'contacts' ? `Kontakt ${contactName(v)}` : col === 'deals' ? `Geschäft ${dealTitle(v)}` : col === 'quotes' ? `Angebot ${v.no || ''}` : `Auftraggeber ${v.name || ''}`; } catch (e) { return KONFLIKT_ART[col] || col; } };
+let konfliktToastT = null;
+function konfliktMerken(col, id, verloren, gilt, quelle, d = data) {
+  const L = (d.meta.konflikte ||= []), name = konfliktName(col, gilt || verloren);
+  L.push({ id: pid(), at: new Date().toISOString(), col, rid: String(id), name, quelle, v: verloren });
+  if (L.length > 50) L.splice(0, L.length - 50);
+  clearTimeout(konfliktToastT); konfliktToastT = setTimeout(() => toast(`Achtung: ${plural(L.length, 'Eintrag wurde', 'Einträge wurden')} gleichzeitig auf zwei Geräten geändert. Die neuere Fassung gilt – bitte unter Einstellungen → Sicherung & Abgleich prüfen.`, { err: true, ms: 10000 }), 300);
+}
+const konfliktInfo = k => { const now = byId(k.col, k.rid); if (!now) return ' · der Eintrag ist inzwischen gelöscht'; return k.col === 'deals' ? ` · andere Fassung: ${fmtMoney(k.v.value)} · gültig: ${fmtMoney(now.value)}` : k.col === 'quotes' ? ` · andere Fassung: ${fmtMoney(quoteTotals(k.v).net)} netto · gültig: ${fmtMoney(quoteTotals(now).net)} netto` : ''; };
+function konfliktCard() { const L = data.meta.konflikte || []; if (!L.length) return '';
+  return `<div class="card pad" style="grid-column:1/-1;border-color:var(--red)"><div class="sec-t"><h3 style="color:var(--red)">${svg('alert')} Gleichzeitig geändert (${L.length})</h3></div><p class="muted" style="margin-top:0">Diese Einträge wurden auf zwei Geräten geändert, bevor sie abgeglichen waren. Die neuere Fassung gilt. Prüft, ob in der anderen Fassung etwas Wichtiges stand (z. B. ein anderer Betrag, eine Phase oder eine neue Anschrift).</p><div class="list">${L.slice().reverse().map(k => `<div class="li"><div class="av red">${svg('alert')}</div><div class="grow"><b>${esc(k.name)}</b><div class="small muted">${fmtDate(String(k.at).slice(0, 10))} · andere Fassung von ${esc(k.quelle || '–')}${esc(konfliktInfo(k))}</div></div>${k.col === 'deals' && byId('deals', k.rid) ? `<button class="btn btn-sm" data-act="openDeal:${k.rid}">Öffnen</button>` : ''}<button class="btn btn-sm" data-act="konfliktZurueck:${k.id}">Andere Fassung zurückholen</button><button class="btn btn-sm btn-p" data-act="konfliktOk:${k.id}">Passt so</button></div>`).join('')}</div></div>`; }
+ACTS.konfliktOk = id => { data.meta.konflikte = (data.meta.konflikte || []).filter(k => k.id !== id); save(); render(); };
+ACTS.konfliktZurueck = async id => { const k = (data.meta.konflikte || []).find(x => x.id === id); if (!k) return;
+  if (!await confirmBox(`Für „${esc(k.name)}“ die andere Fassung zurückholen? Die jetzt gültige Fassung wird dafür als Konflikt aufgehoben.`, 'Zurückholen')) return;
+  const L = data[k.col], i = L.findIndex(x => String(x.id) === k.rid), jetzt = i >= 0 ? L[i] : null, v = touch(JSON.parse(JSON.stringify(k.v)));
+  if (i >= 0) L[i] = v; else L.push(v);
+  data.meta.konflikte = data.meta.konflikte.filter(x => x.id !== id); if (jetzt) data.meta.konflikte.push({ id: pid(), at: new Date().toISOString(), col: k.col, rid: k.rid, name: k.name, quelle: 'vorher gültig', v: jetzt });
+  save(); render(); toast('Andere Fassung zurückgeholt.'); };
+
+/* ---------- Sicherungsdatei prüfen (vor dem Laden und vor dem Abgleich) ----------
+   fehler: die Datei wird abgewiesen, es ändert sich nichts. warn: wird in der Rückfrage genannt, Laden bleibt möglich. */
+const SICH_NAMEN = { companies: 'Firmen', contacts: 'Kontakte', deals: 'Geschäfte', activities: 'Aktivitäten', quotes: 'Angebote', products: 'Produkte', principals: 'Auftraggeber', mailTpls: 'E-Mail-Vorlagen', statements: 'Abrechnungen' };
+const vNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
+const vNeuer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+const istDatum = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return false; const d = new Date(v + 'T12:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
+const istZahl = v => v === undefined || v === null || v === '' || (typeof v === 'number' ? isFinite(v) : typeof v === 'string' && /^-?\d+([.,]\d+)?$/.test(v.trim()));
+function sicherungPruefen(s) {
+  const fehler = [], warn = [], F = t => { if (fehler.length < 8) fehler.push(t); };
+  if (!s || typeof s !== 'object') return { fehler: ['Die Datei ist keine gültige Sicherung.'], warn };
+  if (!String(s.app || '').startsWith('ZackVertrieb')) return { fehler: ['Das ist keine ZackVertrieb-Sicherung.'], warn };
+  if (s.version && vNeuer(s.version, VERSION)) F(`Die Sicherung stammt aus ZackVertrieb ${s.version} – neuer als diese Version ${VERSION}. Bitte zuerst ZackVertrieb aktualisieren.`);
+  const d = s.data;
+  if (!d || typeof d !== 'object' || Array.isArray(d)) { F('Die Sicherung ist beschädigt: Der Datenteil fehlt.'); return { fehler, warn }; }
+  ['meta', 'owner', 'settings'].forEach(k => { if (k in d && (typeof d[k] !== 'object' || Array.isArray(d[k]) || d[k] === null)) F(`Die Sicherung ist beschädigt: „${k}“ hat einen falschen Datentyp.`); });
+  ['companies', 'contacts', 'deals'].forEach(c => { if (!(c in d)) F(`Der Bereich „${SICH_NAMEN[c]}“ fehlt – die Sicherung ist unvollständig.`); });
+  COLLECTIONS.forEach(c => {
+    if (!(c in d)) return; if (!Array.isArray(d[c])) { F(`Der Bereich „${SICH_NAMEN[c]}“ hat einen falschen Datentyp (keine Liste) – die Sicherung ist beschädigt.`); return; }
+    const ids = new Set(), doppelt = new Set();
+    d[c].forEach((x, i) => { if (!x || typeof x !== 'object' || Array.isArray(x)) { F(`${SICH_NAMEN[c]}: Eintrag ${i + 1} ist beschädigt (falscher Datentyp).`); return; }
+      const id = x.id; if (id === undefined || id === null || id === '') { F(`${SICH_NAMEN[c]}: Eintrag ${i + 1} hat keine Kennung (ID).`); return; }
+      if (ids.has(String(id))) doppelt.add(String(id)); ids.add(String(id)); });
+    if (doppelt.size) F(`${SICH_NAMEN[c]}: doppelte Kennung (ID) ${[...doppelt].slice(0, 3).join(', ')} – die Sicherung ist beschädigt.`);
+  });
+  if (fehler.length) return { fehler, warn };
+  const L = c => (d[c] || []).filter(x => x && typeof x === 'object');
+  L('deals').forEach(x => { const n = `„${x.title || x.id}“`;
+    if (!istZahl(x.value)) F(`Geschäft ${n}: der Wert ist keine Zahl (falscher Datentyp).`);
+    ['closed', 'created'].forEach(k => { if (x[k] && !istDatum(String(x[k]).slice(0, 10))) F(`Geschäft ${n}: ungültiges Datum (${x[k]}).`); });
+    if (x.history != null && !Array.isArray(x.history)) F(`Geschäft ${n}: „Verlauf“ hat einen falschen Datentyp.`); });
+  L('quotes').forEach(q => { const n = q.no || '(ohne Nummer)';
+    if ('items' in q && q.items != null && !Array.isArray(q.items)) F(`Angebot ${n}: „Positionen“ hat einen falschen Datentyp.`);
+    if (q.date && !istDatum(q.date)) F(`Angebot ${n}: ungültiges Datum (${q.date}).`);
+    (Array.isArray(q.items) ? q.items : []).forEach((it, i) => { if (!it || typeof it !== 'object') return F(`Angebot ${n}, Position ${i + 1}: beschädigt.`); if (!istZahl(it.qty) || !istZahl(it.price)) F(`Angebot ${n}, Position ${i + 1}: Menge oder Preis ist keine Zahl (falscher Datentyp).`); }); });
+  L('activities').forEach(a => { if (a.date && !istDatum(String(a.date).slice(0, 10))) F(`Aktivität: ungültiges Datum (${a.date}).`); });
+  // Hinweise: fehlende Verweise und Anhänge
+  const has = (c, id) => !id || L(c).some(x => String(x.id) === String(id)), lose = [];
+  L('deals').forEach(x => { if (!has('companies', x.company)) lose.push(`Geschäft ${x.title || ''} (Firma)`); });
+  L('contacts').forEach(x => { if (!has('companies', x.company)) lose.push(`Kontakt ${contactName(x)} (Firma)`); });
+  L('quotes').forEach(x => { if (!has('deals', x.deal)) lose.push(`Angebot ${x.no || ''} (Geschäft)`); });
+  if (lose.length) warn.push(`${plural(lose.length, 'Eintrag verweist', 'Einträge verweisen')} auf eine fehlende Firma bzw. ein fehlendes Geschäft (z. B. ${esc(lose.slice(0, 3).join(', '))}). Sie werden geladen, die Zuordnung fehlt dann.`);
+  const fotos = new Set(Object.keys(s.photos && typeof s.photos === 'object' ? s.photos : {})), refs = new Set(JSON.stringify(d).match(/ph_[\w-]+/g) || []), fehlen = [...refs].filter(k => !fotos.has(k)).length;
+  if (fehlen) warn.push(`<b>Achtung: ${plural(fehlen, 'Dokument/Bild fehlt', 'Dokumente/Bilder fehlen')} in der Sicherung.</b> Die Einträge bleiben, die Datei dazu ist dann nicht zu öffnen.`);
+  return { fehler, warn };
+}
+const sicherungAbweisen = (r, was = 'Die Sicherung') => toast(`${was} wurde nicht geladen: ${r.fehler.slice(0, 3).join(' ')}${r.fehler.length > 3 ? ` (und ${r.fehler.length - 3} weitere Fehler)` : ''} Es wurde nichts geändert.`, { err: true, ms: 12000 });
+
 /* ---------- Sicherung ---------- */
 async function snapshot() { await flushSave(); const photos = {}; for (const [k, v] of photoCache) photos[k] = v; return { app: APPNAME, version: VERSION, demo: IS_DEMO, created: new Date().toISOString(), data, photos }; }
 ACTS.backup = async () => { const s = await snapshot(); downloadFile(`zackvertrieb_sicherung_${today()}.json`, JSON.stringify(s), 'application/json'); data.meta.lastBackup = new Date().toISOString(); save(); render(); toast('Sicherung gespeichert. Bitte an einem sicheren Ort aufbewahren.'); };
 async function readJsonFile() { const f = await pickFile('.json,application/json'); if (!f) return null; try { return JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine ZackVertrieb-Sicherung.', { err: true }); return null; } }
 ACTS.restore = async () => {
-  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackVertrieb') || !s.data) return toast('Das ist keine ZackVertrieb-Sicherung.', { err: true });
-  if (!await confirmBox(`Sicherung vom ${fmtDate(s.created.slice(0, 10))} laden? Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
-  await store.clear(); photoCache.clear(); for (const [k, v] of Object.entries(s.photos || {})) { await store.set(k, v); photoCache.set(k, v); }
-  data = normalize(s.data); data.meta.setupDone = true; await flushSave(); applyTheme(); render(); toast('Sicherung geladen.');
+  const s = await readJsonFile(); if (!s) return;
+  const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr);
+  const wann = /^\d{4}-\d\d-\d\d/.test(String(s.created || '')) ? 'vom ' + fmtDate(String(s.created).slice(0, 10)) : '(ohne Datum)';
+  let neu; try { neu = normalize(JSON.parse(JSON.stringify(s.data))); if (!neu || !COLLECTIONS.every(c => Array.isArray(neu[c])) || !neu.settings || !neu.meta) throw new Error('unvollständig'); }
+  catch (e) { return toast('Die Sicherung ist beschädigt oder unvollständig. Es wurde nichts geändert.', { err: true, ms: 8000 }); }
+  const fotos = Object.entries(s.photos && typeof s.photos === 'object' ? s.photos : {}).filter(([k, v]) => String(k).startsWith('ph_') && typeof v === 'string');
+  if (!await confirmBox(`Sicherung ${wann} laden?<br>Sie enthält ${plural(neu.companies.length, 'Firma', 'Firmen')}, ${plural(neu.contacts.length, 'Kontakt', 'Kontakte')}, ${plural(neu.deals.length, 'Geschäft', 'Geschäfte')}, ${plural(neu.quotes.length, 'Angebot', 'Angebote')} und ${plural(fotos.length, 'Bild', 'Bilder')}.${pr.warn.map(w => '<br>' + w).join('')}<br><br>Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
+  await flushSave(); const altData = JSON.parse(JSON.stringify(data)), altKeys = new Set(await store.keys());
+  try {
+    for (const [k, v] of fotos) await store.set(k, v);          // 1. neue Dokumente/Bilder dazuschreiben (die alten bleiben noch)
+    await store.set('data', neu);                                // 2. neue Daten schreiben
+    const chk = await store.get('data');                         // 3. nachlesen und vergleichen
+    if (!chk || COLLECTIONS.some(c => (chk[c] || []).length !== neu[c].length)) throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');
+    for (const [k] of fotos) if (!(await store.get(k))) throw new Error('Dokument konnte nicht gespeichert werden');
+  } catch (e) {
+    console.warn('Sicherung laden abgebrochen:', e); try { await store.set('data', altData); } catch (e2) {}
+    for (const [k] of fotos) if (!altKeys.has(k)) { try { await store.del(k); } catch (e3) {} }
+    return toast(`Die Sicherung konnte nicht geladen werden (${e.name === 'QuotaExceededError' ? 'Speicher voll' : e.message}). Deine bisherigen Daten sind unverändert.`, { err: true, ms: 10000 });
+  }
+  const keep = new Set(fotos.map(([k]) => k)); for (const k of altKeys) if (k.startsWith('ph_') && !keep.has(k)) { try { await store.del(k); } catch (e) {} }   // 4. erst jetzt: alte Dateien aufräumen
+  photoCache.clear(); fotos.forEach(([k, v]) => photoCache.set(k, v));
+  data = neu; data.meta.setupDone = true; await flushSave(); applyTheme(); render(); toast('Sicherung geladen.');
 };
 ACTS.syncOut = async () => { if (!data.meta.device.code) { toast('Bitte zuerst Name und Kürzel für dieses Gerät eintragen und speichern.', { err: true }); return; } const s = await snapshot(); s.sync = true; s.device = data.meta.device; downloadFile(`zackvertrieb_abgleich_${data.meta.device.code}_${today()}.json`, JSON.stringify(s), 'application/json'); toast('Abgleich-Datei erstellt. Jetzt auf dem anderen Gerät einlesen.'); };
 ACTS.syncIn = async () => {
-  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackVertrieb') || !s.data) return toast('Das ist keine ZackVertrieb-Datei.', { err: true });
+  const s = await readJsonFile(); if (!s) return;
+  const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr, 'Die Abgleich-Datei');
   if (s.device?.code && s.device.code === data.meta.device.code) return toast('Diese Datei kommt von diesem Gerät selbst (gleiches Kürzel).', { err: true });
-  const r = mergeData(data, normalize(s.data));
+  const code = s.device?.code || '?', neu = normalize(s.data), r = mergeData(data, neu, (data.meta.syncBase ||= {})[code], s.device?.name || 'anderes Gerät'); data.meta.syncBase[code] = syncBaseOf(neu);
   for (const [k, v] of Object.entries(s.photos || {})) if (!photoCache.has(k)) { await store.set(k, v); photoCache.set(k, v); }
-  save(); render(); toast(`Abgleich fertig: ${r.added} neu, ${r.updated} aktualisiert, ${r.removed} gelöscht.`, { ms: 6000 });
+  save(); render(); toast(`Abgleich fertig: ${r.added} neu, ${r.updated} aktualisiert, ${r.removed} gelöscht.${r.konflikte ? ` ${r.konflikte} Einträge waren auf beiden Geräten geändert – bitte unter „Sicherung & Abgleich“ prüfen.` : ''}`, { ms: r.konflikte ? 10000 : 6000 });
 };
-function mergeData(mine, theirs) {
-  const res = { added: 0, updated: 0, removed: 0 }, delMine = mine.meta.deleted || [], delTheirs = theirs.meta.deleted || [];
+function mergeData(mine, theirs, basis, quelle = 'anderes Gerät') {
+  const res = { added: 0, updated: 0, removed: 0, konflikte: 0 }, delMine = mine.meta.deleted || [], delTheirs = theirs.meta.deleted || [];
   const isDel = (list, col, id) => list.some(d => d.col === col && d.id === String(id));
   COLLECTIONS.forEach(col => {
     const map = new Map(mine[col].map(x => [String(x.id), x]));
-    theirs[col].forEach(x => { const id = String(x.id); if (isDel(delMine, col, id)) return; const cur = map.get(id); if (!cur) { mine[col].push(x); res.added++; } else if ((x.updatedAt || '') > (cur.updatedAt || '')) { Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, x); res.updated++; } });
+    theirs[col].forEach(x => { const id = String(x.id); if (isDel(delMine, col, id)) return; const cur = map.get(id); if (!cur) { mine[col].push(x); res.added++; return; }
+      const b = basis && KONFLIKT_COLS.includes(col) && basis[col + '|' + id], hc = b && kfHash(JSON.stringify(cur)), hx = b && kfHash(JSON.stringify(x)), beide = !!b && hc !== b && hx !== b && hc !== hx;
+      const neuer = (x.updatedAt || '') > (cur.updatedAt || ''), w = neuer ? x : cur, fix = null;
+      if (beide) { konfliktMerken(col, id, JSON.parse(JSON.stringify(neuer ? cur : x)), w, neuer ? 'dieses Gerät' : quelle, mine); res.konflikte++; }
+      if (neuer || fix) { const nv = fix || x; Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, nv); if (fix) touch(cur); res.updated++; } });
     const before = mine[col].length; mine[col] = mine[col].filter(x => !isDel(delTheirs, col, String(x.id))); res.removed += before - mine[col].length;
   });
   mine.meta.deleted = [...delMine, ...delTheirs.filter(d => !isDel(delMine, d.col, d.id))];
@@ -1545,6 +1641,7 @@ const NZ_CFG = {
   counters: ['settings.quoteNo'],
   numbered: { quotes: 'no' },
   renum: { quotes: r => { const n = nextQuoteNo(); data.settings.quoteNo = (Number(data.settings.quoteNo) || 1) + 1; return n; } },
+  konflikt: ['companies', 'contacts', 'deals', 'quotes', 'principals'],
   blob: ['ph_']
 };
 /* =========================================================
@@ -1565,7 +1662,7 @@ const NZ_BLOB = NZ_CFG.blob || ['ph_'];
 let NZ = (() => { try { return JSON.parse(localStorage.getItem(NZ_LS) || '{}') || {}; } catch (e) { return {}; } })();
 const nzSave = () => { try { localStorage.setItem(NZ_LS, JSON.stringify(NZ)); } catch (e) {} };
 /* Abgleich-Stand dieses Geräts: t = Änderungszeit je Eintrag, del = Löschzeit, prev = Prüfsumme beim letzten Abgleich */
-let NZS = (() => { try { const x = JSON.parse(localStorage.getItem(NZ_SLS) || 'null'); if (x && x.t && x.del && x.prev) return x; } catch (e) {} return { t: {}, del: {}, prev: {}, hi: 0 }; })();
+let NZS = (() => { try { const x = JSON.parse(localStorage.getItem(NZ_SLS) || 'null'); if (x && x.t && x.del && x.prev) { x.base ||= {}; return x; } } catch (e) {} return { t: {}, del: {}, prev: {}, base: {}, hi: 0 }; })();
 const nzSaveS = () => { try { localStorage.setItem(NZ_SLS, JSON.stringify(NZS)); } catch (e) { console.warn('Netz-Stand nicht gespeichert', e); } };
 const net = { on: false, rev: 0, busy: false, gen: 0, pushedGen: 0, ok: null, err: '', last: 0, timer: null, pending: false, photoQ: new Set(), info: null, started: false, photoTry: 0, missing: 0 };
 const nzActive = () => !IS_DEMO && (NZ_SERVED || NZ.mode === 'host' || NZ.mode === 'client');
@@ -1581,7 +1678,8 @@ function nzBase() {
 }
 const nzInv = (c, a) => window.__TAURI_INTERNALS__.invoke(c, a || {}).catch(e => { throw e instanceof Error ? e : new Error(String(e)); });
 function nzLicKey() { try { const a = (window.__ZL_CFG__ && window.__ZL_CFG__.app) || APPNAME; return localStorage.getItem('zacklic_' + a.replace(/[^A-Za-z0-9]/g, '') + '_key') || ''; } catch (e) { return ''; } }
-const nzNewCode = () => String(Math.floor(100000 + Math.random() * 900000));
+/** Zugangscode: 6 Ziffern aus dem sicheren Zufallsgenerator (gleichverteilt) */
+const nzNewCode = () => { const b = new Uint32Array(1), lim = 4294967296 - (4294967296 % 900000); do { crypto.getRandomValues(b); } while (b[0] >= lim); return String(100000 + (b[0] % 900000)); };
 const nzToast = (m, o = {}) => toast(m, { err: !!o.error, ms: o.ms || 3800 });
 const nzConfirm = async (t, ok) => typeof confirmBox === 'function' ? confirmBox(t, ok || 'Ja') : confirm(t);
 
@@ -1593,6 +1691,7 @@ async function nzFetch(path, opt = {}) {
       headers: { 'Content-Type': 'text/plain;charset=utf-8', 'X-Zack-Code': String(NZ.code || ''), 'X-Zack-Geraet': encodeURIComponent(nzName()) }
     });
     if (r.status === 403) { const e = new Error('Der Zugangscode stimmt nicht.'); e.code = 'code'; throw e; }
+    if (r.status === 429) { const e = new Error('Zu viele falsche Zugangscodes – der Haupt-PC sperrt dieses Gerät kurz. Bitte etwas warten und den Code genau prüfen.'); e.code = 'code'; throw e; }
     return r;
   } catch (e) {
     if (e.code === 'code') throw e;
@@ -1647,6 +1746,10 @@ function nzMergeDoc(rd, replace) {
   const T = {}, D = {}, val = new Map(); let push = false, hi = NZS.hi || 0;
   const remoteIds = {};
   RE.forEach((v, k) => { if (k[0] === 'r') { const [, c, id] = k.split('|'); (remoteIds[c] ||= new Set()).add(id); } });
+  /* Konflikt-Erkennung (nur wenn die App sie einschaltet: NZ_CFG.konflikt + konfliktMerken):
+     base = Stand des Haupt-PCs beim letzten Abgleich. Haben beide Seiten denselben Eintrag seitdem verschieden geändert,
+     gilt weiter die neuere Fassung – die andere bekommt die App zum Aufheben. */
+  const KF = !replace && Array.isArray(NZ_CFG.konflikt) && typeof konfliktMerken === 'function', kfl = [], hv = v => nzHash(JSON.stringify(v) ?? 'u');
   keys.forEach(k => {
     if (k[0] === 'c') return;
     const inL = LE.has(k), inR = RE.has(k);
@@ -1660,6 +1763,13 @@ function nzMergeDoc(rd, replace) {
       if (JSON.stringify(m) !== JSON.stringify(RE.get(k))) push = true;
       return;
     }
+    let istK = false;
+    if (KF && inL && inR && k[0] === 'r' && NZS.base && NZS.base[k]) { const [, c, id] = k.split('|'), b = NZS.base[k], hl = hv(LE.get(k)), hr = hv(RE.get(k));
+      if (NZ_CFG.konflikt.includes(c) && hl !== hr && hl !== b && hr !== b) istK = kfl.push([c, id, nzClone(take === 'L' ? RE.get(k) : LE.get(k)), nzClone(take === 'L' ? LE.get(k) : RE.get(k)), take === 'L' ? (rd.by || 'Haupt-PC') : 'dieses Gerät']); }
+    if (inL && inR && k[0] === 'r' && typeof nzSchutz === 'function') {
+      const [, c] = k.split('|'), w = take === 'L' ? LE.get(k) : RE.get(k), fix = nzSchutz(c, LE.get(k), RE.get(k), w, istK);
+      if (fix) { val.set(k, fix); T[k] = nzNow(); hi = Math.max(hi, T[k]); push = true; return; }
+    }
     const side = take === 'L' ? { has: inL, t: tl, v: LE.get(k) } : { has: inR, t: tr, v: RE.get(k) };
     if (side.has) { val.set(k, side.v); T[k] = Math.max(side.t, 0); }
     else if (side.t > 0) D[k] = side.t;
@@ -1671,9 +1781,11 @@ function nzMergeDoc(rd, replace) {
   NZS.t = T; NZS.del = D; NZS.hi = hi;
   if (typeof normalize === 'function') { const n = normalize(data); if (n && n !== data) data = n; }
   NZS.prev = nzIndex(data);
+  if (KF || NZS.base) { const B = {}; RE.forEach((v, k) => { if (k[0] === 'r') B[k] = hv(v); }); NZS.base = B; }
+  if (KF) kfl.forEach(([c, id, lost, keep, von]) => { try { konfliktMerken(c, id, lost, keep, von); } catch (e) { console.warn('Konflikt nicht gemerkt', e); } });
   if (nzRenumber(remoteIds)) { nzStamp(); push = true; }
   nzSaveS();
-  return { push, remoteIds };
+  return { push, remoteIds, konflikte: kfl.length };
 }
 /** Zusammengeführte Werte in `data` schreiben – vorhandene Objekte bleiben erhalten (offene Fenster arbeiten weiter) */
 function nzApply(val, RE) {
@@ -1712,8 +1824,11 @@ function nzRenumber(remoteIds) {
   Object.entries(NZ_CFG.numbered || {}).forEach(([c, f]) => {
     const list = Array.isArray(data[c]) ? data[c] : [], onSrv = remoteIds[c] || new Set();
     const taken = new Set(list.filter(r => onSrv.has(String(r.id)) && r[f]).map(r => String(r[f])));
+    const fest = NZ_CFG.fest && NZ_CFG.fest[c], offen = new Set(NZS.offen || []);
     list.filter(r => r[f] && !onSrv.has(String(r.id)) && taken.has(String(r[f]))).forEach(r => {
       const old = r[f], all = new Set(list.map(x => String(x[f] || '')));
+      // Festgeschrieben und vom Haupt-PC schon bestätigt: Nummer bleibt. (Kommt nur vor, wenn ohne Verbindung festgeschrieben wurde.)
+      if (fest && fest(r) && !offen.has(String(r.id))) { nzToast(`Achtung: Die Nummer ${old} gibt es zweimal (anderer PC). Festgeschriebene Nummern ändert die App nicht – bitte einen der beiden Belege stornieren und neu schreiben.`, { error: true, ms: 15000 }); return; }
       let nr = '', tries = 0;
       const gen = NZ_CFG.renum && NZ_CFG.renum[c];
       if (gen) { do { try { nr = String(gen(r) || ''); } catch (e) { nr = ''; } } while (nr && all.has(nr) && ++tries < 60); }
@@ -1723,6 +1838,7 @@ function nzRenumber(remoteIds) {
       }
       r[f] = nr; taken.add(nr); n++;
       if (typeof touch === 'function') touch(r);
+      if (typeof nzUmnummeriert === 'function') try { nzUmnummeriert(c, r, old, nr); } catch (e) { console.warn(e); }
       nzToast(`Nummer ${old} war schon vergeben (anderer PC) – neu: ${nr}`, { ms: 9000 });
     });
   });
@@ -1760,6 +1876,24 @@ save = function (...a) { const r = nzSaveRaw.apply(this, a); nzEdited(500); retu
   if (ACTS.wipe) { const _w = ACTS.wipe; ACTS.wipe = (...a) => nzActive() ? nzToast(`Das ${NZ_T} ist eingeschaltet. Bitte zuerst unter Einstellungen → Sicherung das ${NZ_T} ausschalten bzw. die Verbindung trennen – sonst würden die Daten auf allen PCs gelöscht.`, { error: true, ms: 9000 }) : _w(...a); }
   if (ACTS.restore) { const _rs = ACTS.restore; ACTS.restore = async (...a) => { if (net.on && !await nzConfirm(`Das ${NZ_T} ist eingeschaltet: Die Sicherung ersetzt die Daten auf ALLEN verbundenen PCs. Trotzdem eine Sicherung laden?`, 'Weiter')) return; return _rs(...a); }; }
 }
+/** Nummer vergeben und festschreiben im Netz: erst den neuesten Stand vom Haupt-PC holen, dann tun(), dann sofort hochladen.
+ *  Wer zuerst beim Haupt-PC ist, behält die Nummer; der andere bekommt vor dem Anzeigen eine neue. Ohne Verbindung wird nicht festgeschrieben.
+ *  tun() liefert die festgeschriebenen Einträge (oder einen). Ergebnis: { ok, offen } – offen = Haupt-PC hat die Nummer noch nicht bestätigt. */
+async function nzFestschreiben(tun) {
+  if (IS_DEMO || !nzActive() || !NZ.joined) return { ok: true, r: tun(), offen: false };
+  if (!net.on || net.ok === false) throw new Error(`Der Haupt-PC ist gerade nicht erreichbar. Im ${NZ_T} wird nur mit Verbindung festgeschrieben – so gibt es keine Nummer doppelt. Der Beleg bleibt Entwurf.`);
+  while (net.busy) await new Promise(r => setTimeout(r, 120));
+  net.busy = true;
+  try {
+    try { nzStamp(); const s = await nzPull(); if (s.doc) await nzMergeIn(s.doc); net.rev = s.rev; }
+    catch (e) { throw new Error(`Der Haupt-PC antwortet nicht (${e.message}). Der Beleg bleibt Entwurf – bitte gleich noch einmal versuchen.`); }
+    const r = tun(), ids = [].concat(r || []).filter(Boolean).map(x => String(x.id));
+    NZS.offen = [...new Set([...(NZS.offen || []), ...ids])]; nzSaveS(); net.gen++;
+    try { await nzPush(); nzState(true); return { ok: true, r, offen: false }; }
+    catch (e) { nzState(false, e); return { ok: true, r, offen: true }; }
+  } finally { net.busy = false; }
+}
+const nzUnbestaetigt = id => (NZS.offen || []).includes(String(id));
 function nzSchedule(ms) { clearTimeout(net.timer); net.timer = setTimeout(nzTick, ms); }
 
 async function nzMergeIn(doc, replace) {
@@ -1779,7 +1913,7 @@ async function nzPush() {
     nzStamp();
     const gen = net.gen;
     const r = await nzFetch('/api/daten?basis=' + net.rev, { method: 'PUT', body: nzBody(), timeout: 60000 });
-    if (r.ok) { net.rev = (await r.json()).rev; net.pushedGen = gen; return true; }
+    if (r.ok) { net.rev = (await r.json()).rev; net.pushedGen = gen; NZS.base = Object.fromEntries(Object.entries(NZS.prev).filter(([k]) => k[0] === 'r')); NZS.offen = []; nzSaveS(); return true; }
     if (r.status !== 409) throw new Error('Haupt-PC: Speichern fehlgeschlagen (' + r.status + ')');
     const s = await nzPull();
     if (s.doc) await nzMergeIn(s.doc);
