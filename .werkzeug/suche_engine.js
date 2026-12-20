@@ -183,11 +183,12 @@ function widget(host, pre, big) {
   q.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
   f.addEventListener('submit', function (e) { e.preventDefault(); go(); });
   [].forEach.call(host.querySelectorAll('.zs-bsp button'), function (b) { b.onclick = function () { q.value = b.textContent; go(); q.focus(); }; });
+  q.zsGo = go;
   return q;
 }
 
 var dlg, lastFocus;
-function open(pre) {
+function open(pre, text) {
   if (!dlg) {
     dlg = d.createElement('div'); dlg.className = 'zs-ov'; dlg.hidden = true;
     dlg.innerHTML = '<div class="zs-pad" role="dialog" aria-modal="true" aria-labelledby="zs-ti"><button type="button" class="zs-x" aria-label="Schließen">' + SVG(IC.x) + '</button>'
@@ -207,12 +208,20 @@ function open(pre) {
     });
   }
   lastFocus = d.activeElement; dlg.hidden = false; d.documentElement.classList.add('zs-lock'); d.body.classList.remove('open');
-  setTimeout(function () { dlg.querySelector('textarea').focus(); }, 30);
+  var ta = dlg.querySelector('textarea');
+  if (text) { ta.value = text; ta.zsGo(); }
+  setTimeout(function () { ta.focus(); }, 30);
 }
 function close() { dlg.hidden = true; d.documentElement.classList.remove('zs-lock'); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
 root.ZWS.open = open;
 function init() {
   [].forEach.call(d.querySelectorAll('[data-zs-inline]'), function (h) { widget(h, h.getAttribute('data-zs-inline'), true); });
+  // großes Suchfeld auf der Startseite: Ergebnis im Fenster
+  [].forEach.call(d.querySelectorAll('[data-zs-hero]'), function (f) {
+    var i = f.querySelector('input');
+    f.addEventListener('submit', function (e) { e.preventDefault(); open('', i.value.trim()); });
+    [].forEach.call(f.querySelectorAll('.zs-hchips button'), function (b) { b.onclick = function () { i.value = b.textContent; open('', b.textContent); }; });
+  });
 }
 if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', init); else init();
 })(typeof window !== 'undefined' ? window : globalThis);

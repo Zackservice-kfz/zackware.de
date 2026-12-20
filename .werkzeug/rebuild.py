@@ -57,7 +57,7 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 13  # nach Stil-Änderungen hochzählen
+CSSV = 14  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
@@ -69,7 +69,7 @@ def header(pre, active=''):
             f'<nav id="nav"><div class="dd"><a href="{pre}index.html#apps" class="ddt">Apps {I("down", "i s")}</a><div class="ddm">{dd}<a class="ddall" href="{pre}index.html#apps">Alle {len(ORDER)} Apps ansehen {I("arrow", "i s")}</a></div></div>'
             f'<a href="{pre}profi.html" class="pro{" on" if active == "profi" else ""}">{I("chip", "i s")} Für IT-Profis</a><a href="{pre}index.html#preise">Preise</a><a href="{pre}index.html#kein-abo">Kein Abo</a><a href="{pre}index.html#ueber-mich">Über mich</a>'
             f'<a href="{pre}index.html#kontakt">Kontakt</a><a class="btn sm" href="{pre}bestellen.html">{I("cart")} Testen &amp; bestellen</a></nav>'
-            f'<button type="button" class="zs-open" data-pre="{pre}" aria-label="App-Finder: passende App suchen">{I("search")}<span>App finden</span></button>'
+            f'<button type="button" class="zs-open" data-pre="{pre}" aria-label="App-Finder: passende App suchen">{I("search")}<span>App finden</span><i class="zs-dot">Neu</i></button>'
             f'<button class="burger" aria-label="Menü" onclick="document.body.classList.toggle(\'open\')">{I("menu")}</button></div></header>')
 
 def footer(pre):
@@ -274,8 +274,12 @@ def index():
     hero = (f'<section class="hero"><div class="wrap"><div class="htxt"><span class="over">ZackWare · Software aus Ostfriesland</span>'
             f'<h1>Software, die dir <span class="mk">gehört.{MARK}</span><span class="l2">Einmal kaufen. Für immer nutzen.</span></h1>'
             f'<span class="stamp">Kein Abo</span>'
+            f'<form class="zs-hero" id="app-finden" data-zs-hero role="search"><span class="zs-new">Neu</span><label class="zs-hl" for="zs-hq">{I("spark")} <b>App-Finder:</b> Sag mir einfach, was du brauchst.</label>'
+            f'<div class="zs-hbar">{I("search")}<input id="zs-hq" type="search" placeholder="z. B. Hausmeister, Winterdienst" autocomplete="off" enterkeyhint="search">'
+            f'<button class="btn" type="submit">Finden {I("arrow")}</button></div>'
+            f'<div class="zs-hchips"><span>Probier mal:</span><button type="button">Autowerkstatt</button><button type="button">Hausmeisterdienst</button><button type="button">Sportverein</button><button type="button">Ferienwohnung</button><button type="button">Mutter zu Hause pflegen</button></div></form>'
             f'<p class="lead">{n} Fachanwendungen für Betrieb, Hof, Verein und IT. Sie laufen ohne Internet, deine Daten bleiben bei dir – und du zahlst nur ein einziges Mal.</p>'
-            f'<div class="cta"><a class="btn" href="#apps">Ins Regal schauen {I("arrow")}</a><a class="btn lt" href="profi.html">{I("chip")} Für IT-Profis</a></div>'
+            f'<div class="cta zs-cta"><a class="btn" href="#apps">Ins Regal schauen {I("arrow")}</a><a class="btn lt" href="profi.html">{I("chip")} Für IT-Profis</a></div>'
             f'<div class="ticks">{"".join(f"<span>{I("check")}{x}</span>" for x in ["Ab " + str(min_p) + " € einmalig", "Läuft ohne Internet", "Kostenlose Demo"])}</div>'
             f'<a class="hme" href="#ueber-mich"><img src="img/michael.jpg" alt="" width="52" height="52"><span><b>Gebaut von Michael Gieser</b>Kfz-Mechaniker, 10 Jahre PC-Reparatur · Osteel</span></a></div>'
             f'<div class="stage" aria-label="Software-Schachteln"><div class="desk"></div>'
@@ -285,10 +289,6 @@ def index():
               f'<p class="lead">Die meisten kommen zu mir, weil eins davon nervt. Für jedes gibt es eine App.</p></div>'
               f'<div class="pains">{pains()}</div>'
               f'<p class="pain-more rv">Dein Problem ist nicht dabei? <a href="#kontakt">Schreib mir</a> – oft gibt es die Lösung schon, sonst baue ich sie.</p></div></section>')
-    finder = (f'<section class="sec zs-sec" id="app-finden"><div class="wrap"><div class="zs-head rv"><span class="over">App-Finder</span><h2>Sag mir, was du brauchst.</h2>'
-              f'<p class="lead">Beschreib in deinen eigenen Worten, was in deinem Betrieb, Verein oder zu Hause anliegt. Der App-Finder schlägt dir die passende App vor – mit Preis und Demo.</p></div>'
-              f'<div class="zs-sheet" data-zs-inline=""><noscript><p>Der App-Finder braucht JavaScript. Alle Apps findest du <a href="#apps">im Regal</a>.</p></noscript></div>'
-              f'<p class="zs-note">Die Suche läuft nur in deinem Browser – nichts wird verschickt.</p></div></section>')
     regal = (f'<section class="sec" id="apps"><div class="wrap kicker-c rv"><span class="over">Das Regal</span><h2>{n} Apps. Such dir deine aus.</h2>'
              f'<p class="lead">Fahr mit der Maus über eine Schachtel – oder tipp sie an. Jede App kannst du sofort kostenlos im Browser testen.</p></div>'
              f'<div class="shelves">{"".join(shelf(w) for w in WORLDS)}</div>'
@@ -324,7 +324,7 @@ def index():
                f'<div class="vk-stage"><div class="vk" data-tilt="big"><div class="vk-top">{LOGO}<b>Zack<i>Ware</i></b></div>'
                f'<div class="vk-n">Michael Gieser</div><div class="vk-r">Software ohne Abo · Kleiner Weg 5 · 26529 Osteel</div>'
                f'<div class="vk-c"><span>{I("wa")} WhatsApp @zacksoftware</span><a href="mailto:service@zackware.de">{I("mail")} service@zackware.de</a></div></div></div></div></section>')
-    body = '<main>' + hero + finder + kennst + regal + rueck + me + abo + preise + faq + kontakt + '</main>'
+    body = '<main>' + hero + kennst + regal + rueck + me + abo + preise + faq + kontakt + '</main>'
     wr('index.html', head + '</head><body class="home">\n' + INKF + header('') + body + footer('') + SCRIPT + f'<script src="suche.js?v={CSSV}" defer></script>\n</body></html>\n')
 
 # ---------- Profi-Seite ----------
