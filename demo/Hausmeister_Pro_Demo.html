@@ -473,7 +473,7 @@ table.cashbook tr.neg td{background:rgba(220,40,40,.08)}
    © 2026 Michael Gieser – Osteel. Alle Rechte vorbehalten.
    Daten bleiben auf dem Gerät (IndexedDB, Fotos getrennt gespeichert).
    ========================================================= */
-const APP_VERSION = '9.5';
+const APP_VERSION = '9.6';
 const COPYRIGHT = '© 2026 Michael Gieser – Osteel';
 const IS_PWA = !!window.__HM_PWA__;
 const IS_DEMO = !!window.__HM_DEMO__;
@@ -1947,7 +1947,7 @@ function shrinkImage(file, max, type, quality) {
 /* ---------- Speichern ---------- */
 function formError(msg) { $('#formError').innerHTML = `<div class="form-error">${esc(msg)}</div>`; $('.modal').scrollTo({ top: 0, behavior: 'smooth' }); }
 
-function submitForm(e) {
+async function submitForm(e) {
   e.preventDefault();
   const f = e.target, { type, item, link } = form;
   const missing = $$('[required]', f).filter(x => !x.value.trim() && !x.closest('.hidden'));
@@ -1992,6 +1992,8 @@ function submitForm(e) {
     (item?.photos || []).forEach(ph => { if (!v.photos.includes(ph) && !String(ph).startsWith('data:')) { photoDel.push(PHOTO_PREFIX + ph); photoCache.delete(ph); } });
   }
 
+  // Wird hier eine Rechnung gestellt (feste Nummer), erst sicher speichern – Stand vorher merken
+  const vorher = type === 'invoices' && (v.status || item?.status) === 'Offen' && !item?.number ? standMerken() : null;
   // Plausibilität
   if (v.number) {
     const dup = data[type].find(x => x.number === v.number && x !== item);
@@ -2080,7 +2082,9 @@ function submitForm(e) {
     rec.moves = [{ date: today(), qty: round2(num(rec.stock) - prevStock), note: 'Korrektur im Formular' }, ...(rec.moves || [])];
   }
 
-  if (Object.keys(photoPut).length || photoDel.length) { data.backup.changes = num(data.backup.changes) + 1; persist({ put: photoPut, del: photoDel }); }
+  const fotos = Object.keys(photoPut).length || photoDel.length;
+  if (vorher) { if (!(await festSpeichern(vorher, 'Das Stellen der Rechnung', fotos ? { put: photoPut, del: photoDel } : {}))) { if (item && form) form.item = byId(type, item.id) || item; return; } }
+  else if (fotos) { data.backup.changes = num(data.backup.changes) + 1; persist({ put: photoPut, del: photoDel }); }
   else if (!save()) return;
   closeModal();
   toast(issuedMsg || (item ? 'Änderungen gespeichert.' : `${SINGULAR[type]} angelegt.`));
@@ -3060,14 +3064,14 @@ function contractBilling() {
     <p class="muted" style="font-size:13px;margin:10px 0 0">Abgerechnet wird jeweils zu Beginn des Zeitraums. Ohne „gleich stellen“ entstehen Entwürfe, die du vorher noch prüfen kannst.</p>
   </div>`;
 }
-function billContracts() {
+async function billContracts() {
   const issue = $('#billIssue')?.checked !== false, t = today(), c = data.company;
   if (issue && needCompany()) return;
   const list = dueContracts(billMonth);
   if (!list.length) return toast('Nichts abzurechnen.');
   if (issue) { const last = lastIssuedDate(); if (last && t < last) return toast('Es gibt bereits eine Rechnung mit späterem Datum.', { error: true }); }
   if (!confirm(`${plural(list.length, 'Rechnung', 'Rechnungen')} für ${ymLabel(billMonth)} ${issue ? 'erstellen und stellen (feste Nummern)' : 'als Entwurf erstellen'}?`)) return;
-  const made = [];
+  const made = [], vorher = standMerken();
   list.forEach(ct => {
     if (!customerOf(ct.customer)) data.customers.push({ id: nextId(), name: ct.customer, contact: '', street: '', zip: '', city: '', phone: '', email: '', notes: '' });
     const label = periodLabel(ct, billMonth);
@@ -3078,7 +3082,8 @@ function billContracts() {
     if (issue) onIssue(inv);
     made.push(inv);
   });
-  save(); render();
+  if (!(await festSpeichern(vorher, issue ? 'Das Stellen der Vertragsrechnungen' : 'Das Anlegen der Rechnungsentwürfe'))) return;
+  render();
   const noAddr = made.filter(i => !customerOf(i.customer)?.street).length;
   toast(`${plural(made.length, 'Rechnung', 'Rechnungen')} erstellt${issue ? ` (${made[0].number}${made.length > 1 ? ' bis ' + made[made.length - 1].number : ''})` : ' als Entwurf'}${noAddr ? ` – bei ${noAddr} fehlt die Kundenanschrift` : ''}.`, { error: !!noAddr, ms: 6000 });
 }
@@ -3706,9 +3711,9 @@ function onIssue(inv) {
    Rechnung stellen und Stornieren vergeben Nummern, die es nur einmal geben darf. Deshalb wird hier auf das Speichern
    gewartet. Klappt es nicht, wird alles zurückgenommen (Status, Nummer, Lager, Fahrzeug, Netz-Merker) und nichts gedruckt. */
 const standMerken = () => ({ data: clone(data), sync: clone(sync), offen: typeof NZ === 'object' && NZ && Array.isArray(NZ.offen) ? [...NZ.offen] : null });
-async function festSpeichern(vorher, was) {
+async function festSpeichern(vorher, was, extra = {}) {
   if (data.backup) data.backup.changes = num(data.backup.changes) + 1;
-  try { await persist(); return true; }
+  try { await persist(extra); return true; }
   catch (e) {
     data = vorher.data; sync = vorher.sync;
     if (typeof NZ === 'object' && NZ && (vorher.offen || Array.isArray(NZ.offen))) { NZ.offen = vorher.offen || []; try { nzSave(); } catch (x) {} }
