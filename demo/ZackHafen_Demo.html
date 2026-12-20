@@ -1,4 +1,5 @@
 <!doctype html>
+<script>window.__ZHF_DEMO__=true;</script>
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -6,9 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b5c86">
 <meta name="description" content="ZackHafen – die App für Boots- und Yachtclubs: Liegeplätze, Boote, Gastlieger mit Hafengeld und Gästebeitrag, Krantage, Winterlager, Arbeitsstunden, Beiträge mit SEPA-Lastschrift, Prüf-Fristen, Jugend, Regatta. Offline, ohne Abo.">
-<title>ZackHafen – Demo</title>
+<title>ZackHafen</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b5c86'/%3E%3Ccircle cx='32' cy='15' r='4.5' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M32 20v26M23 27h18' stroke='%23fff' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M15 34c0 9 7.5 14 17 14s17-5 17-14' fill='none' stroke='%23fff' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M10 54c4-3 8-3 11 0s8 3 11 0 8-3 11 0 7 3 11 0' fill='none' stroke='%23f2b84b' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
-<script>window.__ZHF_DEMO__=true;</script>
 
 <style>:root{--g:#0b5c86;--g2:#08476a;--g3:#05324b;--gl:#dcecf6;--gll:#f2f8fc;--sea:#2f7d6d;--seal:#dcefe9;--gold:#d99a2b;--goldl:#fbefd6;--red:#c0392b;--redl:#fbe6e3;--blue:#2c6e9b;--bluel:#e3eef6;--ink:#1d2329;--ink2:#3a434c;--muted:#6c737a;--bg:#f3f5f8;--card:#fff;--line:#dfe5ec;--line2:#edf1f5;--side-bg:#0a2233;--side-ink:#d9e1e7;--side-mut:#8fa0ad;--sh:0 1px 2px rgba(15,30,55,.05),0 6px 20px rgba(15,30,55,.06);--r:16px;--side:256px;color-scheme:light}
 [data-theme=dark]{--g:#5fb4e6;--g2:#8fcbef;--g3:#c5e4f7;--gl:#13283a;--gll:#0f1f2c;--sea:#5cc0a8;--seal:#183630;--gold:#f2b84b;--goldl:#3a2e14;--red:#ff7b6b;--redl:#3d1d19;--blue:#7fb5e0;--bluel:#172b3b;--ink:#ece7e1;--ink2:#cfc7bf;--muted:#9a938c;--bg:#14171a;--card:#1d2125;--line:#2d3237;--line2:#24282c;--side-bg:#0e1418;--sh:0 1px 2px rgba(0,0,0,.35);color-scheme:dark}
@@ -475,7 +475,7 @@ body:has(.modal-bg) .zl-b{display:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZHF_DEMO__;
 const APPNAME = 'ZackHafen';
-const VERSION = '1.1';
+const VERSION = '1.2';
 const DB_NAME = 'zackhafen' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zhn' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -748,7 +748,7 @@ function normalize(d) {
   d.settings = { ...f.settings, ...(d.settings || {}) };
   ['fees', 'hours', 'season', 'guestInfo', 'emergency', 'kinds'].forEach(k => { d.settings[k] = { ...f.settings[k], ...(d.settings[k] || {}) }; });
   d.counters = { ...f.counters, ...(d.counters || {}) };
-  COLLECTIONS.forEach(c => { if (!Array.isArray(d[c])) d[c] = []; });
+  COLLECTIONS.forEach(c => { d[c] = Array.isArray(d[c]) ? d[c].filter(x => x && typeof x === 'object') : []; });
   d.members.forEach(m => { m.licenses ||= []; m.roles ||= []; });
   d.guests.forEach(g => { g.items ||= []; });
   d.lifts.forEach(l => { l.slots ||= []; });
@@ -1889,12 +1889,13 @@ function makeBill(m, date = today()) {
   cs.forEach(c => { c.bill = b.id; touch(c); }); data.bills.push(touch(b)); save(); return b;
 }
 function billHTML(b) {
-  const m = memberById(b.member), cs = b.charges.map(id => byId('charges', id)).filter(Boolean), small = S().small, vt = vatTable(cs.map(c => ({ amount: c.amount, vat: c.vat }))), o = data.owner;
+  const m = memberById(b.member), cs = b.charges.map(id => byId('charges', id)).filter(Boolean), small = S().small, vt = vatTable(cs.filter(c => !c.cancelled).map(c => ({ amount: c.amount, vat: c.vat }))), o = data.owner;
+  const storno = r2(sum(cs.filter(c => c.cancelled), c => c.amount)), zahl = r2(num(b.total) - storno);
   const debit = m.pay === 'lastschrift' && ibanOk(m.iban) && m.mandateDate && o.creditorId, debitDate = addDays(b.date, Math.max(num(S().sepaDays), 5) + 2);
   return `${letterhead()}${addressBlock([fullName(m), m.street, [m.zip, m.city].filter(Boolean).join(' ')])}<div class="right">${placeDate(b.date)}</div><h1>Rechnung Nr. ${esc(b.no)}</h1><p>Mitglieds-Nr. ${esc(m.no || '')}</p>
-    <table><thead><tr><th>Leistung</th>${small ? '' : '<th class="r">USt</th>'}<th class="r">Betrag</th></tr></thead><tbody>${cs.map(c => `<tr><td>${esc(c.title)}<br><span class="small muted">${esc(kindInfo(c.kind).label)}</span></td>${small ? '' : `<td class="r">${c.vat ? c.vat + ' %' : '–'}</td>`}<td class="r">${money(c.amount)}</td></tr>`).join('')}</tbody><tfoot><tr><td${small ? '' : ' colspan="2"'}>Gesamt</td><td class="r">${money(b.total)}</td></tr></tfoot></table>
+    <table><thead><tr><th>Leistung</th>${small ? '' : '<th class="r">USt</th>'}<th class="r">Betrag</th></tr></thead><tbody>${cs.map(c => `<tr><td>${esc(c.title)}${c.cancelled ? ` <b>(storniert am ${fmtDate(c.cancelled)})</b>` : ''}<br><span class="small muted">${esc(kindInfo(c.kind).label)}</span></td>${small ? '' : `<td class="r">${c.vat ? c.vat + ' %' : '–'}</td>`}<td class="r">${money(c.amount)}</td></tr>`).join('')}</tbody><tfoot><tr><td${small ? '' : ' colspan="2"'}>Gesamt</td><td class="r">${money(b.total)}</td></tr>${storno ? `<tr><td${small ? '' : ' colspan="2"'}>abzüglich storniert</td><td class="r">− ${money(storno)}</td></tr><tr><td${small ? '' : ' colspan="2"'}><b>Noch zu zahlen</b></td><td class="r"><b>${money(zahl)}</b></td></tr>` : ''}</tfoot></table>
     ${small ? '<p class="small">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmer).</p>' : `<p class="small">${vt.map(v => v.rate ? `${money(v.gross)} enthalten ${v.rate} % USt (${money(v.vat)}, netto ${money(v.net)}).` : `${money(v.gross)} nicht umsatzsteuerbar (Mitgliedsbeitrag, Umlage u. ä.).`).join(' ')}</p>`}
-    ${debit ? `<div class="box"><b>Vorabankündigung SEPA-Lastschrift:</b> Wir ziehen den Betrag von ${money(b.total)} am ${fmtDate(debitDate)} (oder am nächsten Bankarbeitstag) von Ihrem Konto IBAN ${esc(fmtIban(m.iban).slice(0, 4))} **** ${esc(cleanIban(m.iban).slice(-4))} ein. Mandatsreferenz ${esc(mandateRefFor(m))}, Gläubiger-ID ${esc(o.creditorId)}. Bitte sorgen Sie für Deckung.</div>` : `<p>Bitte überweisen Sie ${money(b.total)} bis <b>${fmtDate(b.due)}</b> auf unser Konto${o.iban ? ` IBAN ${esc(fmtIban(o.iban))}` : ''}. Verwendungszweck: <b>${esc(b.no)} / Mitglied ${esc(m.no || '')}</b></p>${o.iban ? `<div style="display:flex;gap:6mm;align-items:center"><div style="width:28mm">${qrSvg(epcQR(o, b.total, b.no + ' Mitglied ' + (m.no || '')), { px: 2, standalone: true })}</div><span class="small muted">QR-Code mit der Banking-App scannen (GiroCode).</span></div>` : ''}`}
+    ${debit ? `<div class="box"><b>Vorabankündigung SEPA-Lastschrift:</b> Wir ziehen den Betrag von ${money(zahl)} am ${fmtDate(debitDate)} (oder am nächsten Bankarbeitstag) von Ihrem Konto IBAN ${esc(fmtIban(m.iban).slice(0, 4))} **** ${esc(cleanIban(m.iban).slice(-4))} ein. Mandatsreferenz ${esc(mandateRefFor(m))}, Gläubiger-ID ${esc(o.creditorId)}. Bitte sorgen Sie für Deckung.</div>` : `<p>Bitte überweisen Sie ${money(zahl)} bis <b>${fmtDate(b.due)}</b> auf unser Konto${o.iban ? ` IBAN ${esc(fmtIban(o.iban))}` : ''}. Verwendungszweck: <b>${esc(b.no)} / Mitglied ${esc(m.no || '')}</b></p>${o.iban ? `<div style="display:flex;gap:6mm;align-items:center"><div style="width:28mm">${qrSvg(epcQR(o, b.total, b.no + ' Mitglied ' + (m.no || '')), { px: 2, standalone: true })}</div><span class="small muted">QR-Code mit der Banking-App scannen (GiroCode).</span></div>` : ''}`}
     <p>Vielen Dank – und allzeit gute Fahrt!</p>${o.taxNo || o.vatId ? '' : ''}${ownerFoot()}`;
 }
 const epcQR = (o, amount, text) => ['BCD', '002', '1', 'SCT', (o.bic || '').toUpperCase(), sepaText(o.company || o.name, 70), cleanIban(o.iban), 'EUR' + r2(amount).toFixed(2), '', '', sepaText(text, 140)].join('\n');
@@ -2499,7 +2500,7 @@ ACTS.saveSettings = async kind => {
 };
 function dataTab() {
   const d = data.meta.device;
-  return `<div class="grid g2"><div class="card pad"><div class="sec-t"><h3>${svg('download')} Datensicherung</h3></div><p class="muted" style="margin-top:0">Alle Daten liegen nur auf diesem Gerät – auch Fotos. Speichere regelmäßig eine Sicherung, z. B. auf einen USB-Stick. Achtung: Die Sicherung enthält Mitgliederdaten und IBANs – sicher aufbewahren.</p><p>${backupLabel()}</p>
+  return `<div class="grid g2">${konfliktCard()}<div class="card pad"><div class="sec-t"><h3>${svg('download')} Datensicherung</h3></div><p class="muted" style="margin-top:0">Alle Daten liegen nur auf diesem Gerät – auch Fotos. Speichere regelmäßig eine Sicherung, z. B. auf einen USB-Stick. Achtung: Die Sicherung enthält Mitgliederdaten und IBANs – sicher aufbewahren.</p><p>${backupLabel()}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" data-act="backup">${svg('download')} Sicherung speichern</button><button class="btn" data-act="restore">${svg('upload')} Sicherung laden</button></div>
     <p class="muted small" style="margin-bottom:0">Speicher: ${store.mode === 'idb' ? 'Browser-Datenbank ✓' : 'Notfallspeicher (begrenzt) – bitte oft sichern'} · <a href="#" data-act="persist">Speicher dauerhaft schützen</a></p></div>
   <div class="card pad"><div class="sec-t"><h3>${svg('sync')} Abgleich: Handy Hafenmeister ↔ PC Vorstand</h3></div><p class="muted" style="margin-top:0">Ohne Cloud: Auf einem Gerät eine Abgleich-Datei erstellen (z. B. per WhatsApp oder Mail an dich selbst schicken), auf dem anderen einlesen. Der neuere Eintrag gewinnt. Quittungs- und Rechnungsnummern am besten nur an einem Gerät vergeben – oder unterschiedliche Kürzel nehmen.</p>
@@ -2520,23 +2521,118 @@ const FILE_KEY = 'zackhafen';
 async function snapshot() { await flushSave(); const photos = {}; for (const [k, v] of photoCache) photos[k] = v; return { app: APPNAME, version: VERSION, demo: IS_DEMO, created: new Date().toISOString(), data, photos }; }
 ACTS.backup = async () => { const s = await snapshot(); downloadFile(`${FILE_KEY}_sicherung_${today()}.json`, JSON.stringify(s), 'application/json'); data.meta.lastBackup = new Date().toISOString(); save(); render(); toast('Sicherung gespeichert. Bitte an einem sicheren Ort aufbewahren.'); };
 async function readJsonFile() { const f = await pickFile('.json,application/json'); if (!f) return null; try { return JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine gültige Sicherung.', { err: true }); return null; } }
+/* ---------- Konflikte: derselbe Eintrag wurde auf zwei Geräten geändert ----------
+   Die neuere Fassung gilt. Die andere wird hier aufgehoben und lässt sich mit einem Klick zurückholen. */
+const KONFLIKT_COLS = ['members', 'boats', 'berths', 'charges', 'storage', 'guests', 'lifts', 'keys', 'damages', 'products', 'rentals', 'tasks'];
+const kfHash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16) + ':' + s.length; };
+/** Stand der anderen Seite beim letzten Abgleich (Prüfsumme je Eintrag) – nur so lässt sich erkennen, wer seitdem was geändert hat */
+const syncBaseOf = d => { const B = {}; KONFLIKT_COLS.forEach(c => (d[c] || []).forEach(x => { B[c + '|' + x.id] = kfHash(JSON.stringify(x)); })); return B; };
+const KONFLIKT_ART = { members: 'Mitglied', boats: 'Boot', berths: 'Liegeplatz', charges: 'Forderung', storage: 'Winterlager', guests: 'Gastlieger', lifts: 'Krantermin', keys: 'Schlüssel', damages: 'Schaden', products: 'Artikel', rentals: 'Vermietung', tasks: 'Aufgabe' };
+const konfliktName = (col, v) => { try { return col === 'members' ? `Mitglied ${fullName(v)}` : col === 'boats' ? `Boot ${boatName(v)}` : `${KONFLIKT_ART[col]} ${v.code || v.title || v.name || ''}`; } catch (e) { return KONFLIKT_ART[col] || col; } };
+let konfliktToastT = null;
+function konfliktMerken(col, id, verloren, gilt, quelle, d = data) {
+  const L = (d.meta.konflikte ||= []), name = konfliktName(col, gilt || verloren);
+  L.push({ id: pid(), at: new Date().toISOString(), col, rid: String(id), name, quelle, v: verloren });
+  if (L.length > 50) L.splice(0, L.length - 50);
+  clearTimeout(konfliktToastT); konfliktToastT = setTimeout(() => toast(`Achtung: ${plural(L.length, 'Eintrag wurde', 'Einträge wurden')} gleichzeitig auf zwei Geräten geändert. Die neuere Fassung gilt – bitte unter Einstellungen → Sicherung & Abgleich prüfen.`, { err: true, ms: 10000 }), 300);
+}
+const konfliktInfo = k => { const now = byId(k.col, k.rid); if (!now) return ' · der Eintrag ist inzwischen gelöscht'; return k.col === 'charges' ? ` · andere Fassung: bezahlt ${money(num(k.v.paid))} · gültig: bezahlt ${money(num(now.paid))}` : ''; };
+function konfliktCard() { const L = data.meta.konflikte || []; if (!L.length) return '';
+  return `<div class="card pad" style="grid-column:1/-1;border-color:var(--red)"><div class="sec-t"><h3 style="color:var(--red)">${svg('alert')} Gleichzeitig geändert (${L.length})</h3></div><p class="muted" style="margin-top:0">Diese Einträge wurden auf zwei Geräten geändert, bevor sie abgeglichen waren. Die neuere Fassung gilt. Prüft, ob in der anderen Fassung etwas Wichtiges stand (z. B. eine Zahlung, ein Liegeplatz oder eine Anschrift).</p><div class="list">${L.slice().reverse().map(k => `<div class="li"><div class="av red">${svg('alert')}</div><div class="grow"><b>${esc(k.name)}</b><div class="small muted">${fmtDate(String(k.at).slice(0, 10))} · andere Fassung von ${esc(k.quelle || '–')}${esc(konfliktInfo(k))}</div></div><button class="btn btn-sm" data-act="konfliktZurueck:${k.id}">Andere Fassung zurückholen</button><button class="btn btn-sm btn-p" data-act="konfliktOk:${k.id}">Passt so</button></div>`).join('')}</div></div>`; }
+ACTS.konfliktOk = id => { data.meta.konflikte = (data.meta.konflikte || []).filter(k => k.id !== id); save(); render(); };
+ACTS.konfliktZurueck = async id => { const k = (data.meta.konflikte || []).find(x => x.id === id); if (!k) return;
+  if (!await confirmBox(`Für „${esc(k.name)}“ die andere Fassung zurückholen? Die jetzt gültige Fassung wird dafür als Konflikt aufgehoben.`, 'Zurückholen')) return;
+  const L = data[k.col], i = L.findIndex(x => String(x.id) === k.rid), jetzt = i >= 0 ? L[i] : null, v = touch(JSON.parse(JSON.stringify(k.v)));
+  if (i >= 0) L[i] = v; else L.push(v);
+  data.meta.konflikte = data.meta.konflikte.filter(x => x.id !== id); if (jetzt) data.meta.konflikte.push({ id: pid(), at: new Date().toISOString(), col: k.col, rid: k.rid, name: k.name, quelle: 'vorher gültig', v: jetzt });
+  save(); render(); toast('Andere Fassung zurückgeholt.'); };
+
+/* ---------- Sicherungsdatei prüfen (vor dem Laden und vor dem Abgleich) ----------
+   fehler: die Datei wird abgewiesen, es ändert sich nichts. warn: wird in der Rückfrage genannt, Laden bleibt möglich. */
+const SICH_NAMEN = { members: 'Mitglieder', boats: 'Boote', berths: 'Liegeplätze', waitlist: 'Warteliste', absences: 'Abwesenheiten', storage: 'Winterlager', meters: 'Zählerstände', guests: 'Gastlieger', lifts: 'Krantermine', charges: 'Forderungen', bills: 'Rechnungen', batches: 'Lastschriften', ledger: 'Kassenbuch', hours: 'Arbeitsstunden', duties: 'Hafendienste', youth: 'Jugend', trainings: 'Training', courses: 'Kurse', logs: 'Fahrtenbuch', regattas: 'Regatten', clubboats: 'Vereinsboote', checks: 'Prüfungen', damages: 'Schäden', keys: 'Schlüssel', products: 'Artikel', tabs: 'Deckel', rentals: 'Vermietungen', tides: 'Gezeiten', tasks: 'Aufgaben' };
+const vNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
+const vNeuer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+const istDatum = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return false; const d = new Date(v + 'T12:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
+const istZahl = v => v === undefined || v === null || v === '' || (typeof v === 'number' ? isFinite(v) : typeof v === 'string' && /^-?\d+([.,]\d+)?$/.test(v.trim()));
+function sicherungPruefen(s) {
+  const fehler = [], warn = [], F = t => { if (fehler.length < 8) fehler.push(t); };
+  if (!s || typeof s !== 'object') return { fehler: ['Die Datei ist keine gültige Sicherung.'], warn };
+  if (!String(s.app || '').startsWith(APPNAME)) return { fehler: ['Das ist keine ZackHafen-Sicherung.'], warn };
+  if (s.version && vNeuer(s.version, VERSION)) F(`Die Sicherung stammt aus ${esc(s.app)} ${s.version} – neuer als diese Version ${VERSION}. Bitte zuerst ${APPNAME} aktualisieren.`);
+  const d = s.data;
+  if (!d || typeof d !== 'object' || Array.isArray(d)) { F('Die Sicherung ist beschädigt: Der Datenteil fehlt.'); return { fehler, warn }; }
+  ['meta', 'owner', 'settings'].forEach(k => { if (k in d && (typeof d[k] !== 'object' || Array.isArray(d[k]) || d[k] === null)) F(`Die Sicherung ist beschädigt: „${k}“ hat einen falschen Datentyp.`); });
+  ['members', 'charges', 'ledger'].forEach(c => { if (!(c in d)) F(`Der Bereich „${SICH_NAMEN[c]}“ fehlt – die Sicherung ist unvollständig.`); });
+  COLLECTIONS.forEach(c => {
+    if (!(c in d)) return; if (!Array.isArray(d[c])) { F(`Der Bereich „${SICH_NAMEN[c]}“ hat einen falschen Datentyp (keine Liste) – die Sicherung ist beschädigt.`); return; }
+    const ids = new Set(), doppelt = new Set();
+    d[c].forEach((x, i) => { if (!x || typeof x !== 'object' || Array.isArray(x)) { F(`${SICH_NAMEN[c]}: Eintrag ${i + 1} ist beschädigt (falscher Datentyp).`); return; }
+      const id = x.id; if (id === undefined || id === null || id === '') { F(`${SICH_NAMEN[c]}: Eintrag ${i + 1} hat keine Kennung (ID).`); return; }
+      if (ids.has(String(id))) doppelt.add(String(id)); ids.add(String(id)); });
+    if (doppelt.size) F(`${SICH_NAMEN[c]}: doppelte Kennung (ID) ${[...doppelt].slice(0, 3).join(', ')} – die Sicherung ist beschädigt.`);
+  });
+  if (fehler.length) return { fehler, warn };
+  const L = c => (d[c] || []).filter(x => x && typeof x === 'object');
+  const D = (n, x, keys) => keys.forEach(k => { if (x[k] && !istDatum(String(x[k]).slice(0, 10))) F(`${n}: ungültiges Datum (${x[k]}).`); });
+  const Z = (n, x, keys, was = 'Betrag') => keys.forEach(k => { if (!istZahl(x[k])) F(`${n}: ${was} ist keine Zahl (falscher Datentyp).`); });
+  L('members').forEach(m => D(`Mitglied ${fullName(m)}`, m, ['birth', 'joined', 'left', 'mandateDate']));
+  L('charges').forEach(c => { const n = `Forderung ${c.title || c.id}`; D(n, c, ['date', 'due', 'paidAt', 'cancelled']); Z(n, c, ['amount', 'paid']); });
+  L('ledger').forEach(e => { const n = `Buchung vom ${e.date || '?'}`; D(n, e, ['date']); Z(n, e, ['amount']); });
+  L('bills').forEach(b => { const n = `Rechnung ${b.no || b.id}`; D(n, b, ['date', 'due']); Z(n, b, ['total']); if (b.charges != null && !Array.isArray(b.charges)) F(`${n}: „Posten“ hat einen falschen Datentyp.`); });
+  L('batches').forEach(b => { if (b.tx != null && !Array.isArray(b.tx)) F('Lastschrift: „Buchungen“ hat einen falschen Datentyp.'); });
+  // Hinweise: fehlende Verweise und Anhänge
+  const has = (c, id) => !id || L(c).some(x => String(x.id) === String(id)), lose = [];
+  L('charges').forEach(x => { if (!has('members', x.member)) lose.push(`Forderung ${x.title || ''}`); });
+  L('boats').forEach(x => { if (!has('members', x.owner)) lose.push(`Boot ${x.name || ''}`); });
+  if (lose.length) warn.push(`${plural(lose.length, 'Eintrag verweist', 'Einträge verweisen')} auf ein fehlendes Mitglied (z. B. ${esc(lose.slice(0, 3).join(', '))}). Sie werden geladen, die Zuordnung fehlt dann.`);
+  const fotos = new Set(Object.keys(s.photos && typeof s.photos === 'object' ? s.photos : {})), refs = new Set(JSON.stringify(d).match(/ph_[\w-]+/g) || []), fehlen = [...refs].filter(k => !fotos.has(k)).length;
+  if (fehlen) warn.push(`<b>Achtung: ${plural(fehlen, 'Dokument/Bild fehlt', 'Dokumente/Bilder fehlen')} in der Sicherung.</b> Die Einträge bleiben, die Datei dazu ist dann nicht zu öffnen.`);
+  return { fehler, warn };
+}
+const sicherungAbweisen = (r, was = 'Die Sicherung') => toast(`${was} wurde nicht geladen: ${r.fehler.slice(0, 3).join(' ')}${r.fehler.length > 3 ? ` (und ${r.fehler.length - 3} weitere Fehler)` : ''} Es wurde nichts geändert.`, { err: true, ms: 12000 });
+
+/* ---------- Sicherung ---------- */
 ACTS.restore = async () => {
-  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackHafen') || !s.data) return toast('Das ist keine ZackHafen-Sicherung.', { err: true, ms: 6000 });
-  if (!await confirmBox(`Sicherung vom ${fmtDate(String(s.created).slice(0, 10))} laden? Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
-  await store.clear(); photoCache.clear(); for (const [k, v] of Object.entries(s.photos || {})) { await store.set(k, v); photoCache.set(k, v); }
-  data = normalize(s.data); data.meta.setupDone = true; await flushSave(); applyTheme(); document.body.innerHTML = ''; render(); toast('Sicherung geladen.');
+  const s = await readJsonFile(); if (!s) return;
+  const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr);
+  const wann = /^\d{4}-\d\d-\d\d/.test(String(s.created || '')) ? 'vom ' + fmtDate(String(s.created).slice(0, 10)) : '(ohne Datum)';
+  let neu; try { neu = normalize(JSON.parse(JSON.stringify(s.data))); if (!neu || !COLLECTIONS.every(c => Array.isArray(neu[c])) || !neu.settings || !neu.meta) throw new Error('unvollständig'); }
+  catch (e) { return toast('Die Sicherung ist beschädigt oder unvollständig. Es wurde nichts geändert.', { err: true, ms: 8000 }); }
+  const fotos = Object.entries(s.photos && typeof s.photos === 'object' ? s.photos : {}).filter(([k, v]) => String(k).startsWith('ph_') && typeof v === 'string');
+  if (!await confirmBox(`Sicherung ${wann} laden?<br>Sie enthält ${plural(neu.members.length, 'Mitglied', 'Mitglieder')}, ${plural(neu.boats.length, 'Boot', 'Boote')}, ${plural(neu.charges.length, 'Forderung', 'Forderungen')} und ${plural(fotos.length, 'Bild/Dokument', 'Bilder/Dokumente')}.${pr.warn.map(w => '<br>' + w).join('')}<br><br>Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
+  await flushSave(); const altData = JSON.parse(JSON.stringify(data)), altKeys = new Set(await store.keys());
+  try {
+    for (const [k, v] of fotos) await store.set(k, v);          // 1. neue Dokumente/Bilder dazuschreiben (die alten bleiben noch)
+    await store.set('data', neu);                                // 2. neue Daten schreiben
+    const chk = await store.get('data');                         // 3. nachlesen und vergleichen
+    if (!chk || COLLECTIONS.some(c => (chk[c] || []).length !== neu[c].length)) throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');
+    for (const [k] of fotos) if (!(await store.get(k))) throw new Error('Dokument konnte nicht gespeichert werden');
+  } catch (e) {
+    console.warn('Sicherung laden abgebrochen:', e); try { await store.set('data', altData); } catch (e2) {}
+    for (const [k] of fotos) if (!altKeys.has(k)) { try { await store.del(k); } catch (e3) {} }
+    return toast(`Die Sicherung konnte nicht geladen werden (${e.name === 'QuotaExceededError' ? 'Speicher voll' : e.message}). Deine bisherigen Daten sind unverändert.`, { err: true, ms: 10000 });
+  }
+  const keep = new Set(fotos.map(([k]) => k)); for (const k of altKeys) if (k.startsWith('ph_') && !keep.has(k)) { try { await store.del(k); } catch (e) {} }   // 4. erst jetzt: alte Dateien aufräumen
+  photoCache.clear(); fotos.forEach(([k, v]) => photoCache.set(k, v));
+  data = neu; data.meta.setupDone = true; await flushSave(); applyTheme(); document.body.innerHTML = ''; render(); toast('Sicherung geladen.');
 };
 ACTS.syncOut = async () => { if (!data.meta.device.code) { toast('Bitte zuerst Name und Kürzel für dieses Gerät eintragen und speichern.', { err: true }); return; } const s = await snapshot(); s.sync = true; s.device = data.meta.device; downloadFile(`${FILE_KEY}_abgleich_${data.meta.device.code}_${today()}.json`, JSON.stringify(s), 'application/json'); toast('Abgleich-Datei erstellt. Jetzt auf dem anderen Gerät einlesen.'); };
 ACTS.syncIn = async () => {
-  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackHafen') || !s.data) return toast('Das ist keine ZackHafen-Datei.', { err: true });
+  const s = await readJsonFile(); if (!s) return;
+  const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr, 'Die Abgleich-Datei');
   if (s.device?.code && s.device.code === data.meta.device.code) return toast('Diese Datei kommt von diesem Gerät selbst (gleiches Kürzel).', { err: true });
-  const r = mergeData(data, normalize(s.data)); for (const [k, v] of Object.entries(s.photos || {})) if (!photoCache.has(k)) { await store.set(k, v); photoCache.set(k, v); }
-  save(); render(); toast(`Abgleich fertig: ${r.added} neu, ${r.updated} aktualisiert, ${r.removed} gelöscht.`, { ms: 6000 });
+  const code = s.device?.code || '?', neu = normalize(s.data), r = mergeData(data, neu, (data.meta.syncBase ||= {})[code], s.device?.name || 'anderes Gerät'); data.meta.syncBase[code] = syncBaseOf(neu);
+  for (const [k, v] of Object.entries(s.photos || {})) if (!photoCache.has(k)) { await store.set(k, v); photoCache.set(k, v); }
+  save(); render(); toast(`Abgleich fertig: ${r.added} neu, ${r.updated} aktualisiert, ${r.removed} gelöscht.${r.konflikte ? ` ${r.konflikte} Einträge waren auf beiden Geräten geändert – bitte unter „Sicherung & Abgleich“ prüfen.` : ''}`, { ms: r.konflikte ? 10000 : 6000 });
 };
-function mergeData(mine, theirs) {
-  const res = { added: 0, updated: 0, removed: 0 }, delMine = mine.meta.deleted || [], delTheirs = theirs.meta.deleted || [], isDel = (list, col, id) => list.some(d => d.col === col && d.id === String(id));
+function mergeData(mine, theirs, basis, quelle = 'anderes Gerät') {
+  const res = { added: 0, updated: 0, removed: 0, konflikte: 0 }, delMine = mine.meta.deleted || [], delTheirs = theirs.meta.deleted || [], isDel = (list, col, id) => list.some(d => d.col === col && d.id === String(id));
   COLLECTIONS.forEach(col => { const map = new Map(mine[col].map(x => [String(x.id), x]));
-    theirs[col].forEach(x => { const id = String(x.id); if (isDel(delMine, col, id)) return; const cur = map.get(id); if (!cur) { mine[col].push(x); res.added++; } else if ((x.updatedAt || '') > (cur.updatedAt || '')) { Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, x); res.updated++; } });
+    theirs[col].forEach(x => { const id = String(x.id); if (isDel(delMine, col, id)) return; const cur = map.get(id); if (!cur) { mine[col].push(x); res.added++; return; }
+      const b = basis && KONFLIKT_COLS.includes(col) && basis[col + '|' + id], hc = b && kfHash(JSON.stringify(cur)), hx = b && kfHash(JSON.stringify(x)), beide = !!b && hc !== b && hx !== b && hc !== hx;
+      const neuer = (x.updatedAt || '') > (cur.updatedAt || ''), w = neuer ? x : cur, fix = typeof nzSchutz === 'function' ? nzSchutz(col, cur, x, w) : null;
+      if (beide) { konfliktMerken(col, id, JSON.parse(JSON.stringify(neuer ? cur : x)), w, neuer ? 'dieses Gerät' : quelle, mine); res.konflikte++; }
+      if (neuer || fix) { const nv = fix || x; Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, nv); if (fix) touch(cur); res.updated++; } });
     const before = mine[col].length; mine[col] = mine[col].filter(x => !isDel(delTheirs, col, String(x.id))); res.removed += before - mine[col].length; });
   mine.meta.deleted = [...delMine, ...delTheirs.filter(d => !isDel(delMine, d.col, d.id))];
   ['bills', 'receipts'].forEach(k => { mine.counters[k] ||= {}; Object.entries(theirs.counters?.[k] || {}).forEach(([y, n]) => { mine.counters[k][y] = Math.max(mine.counters[k][y] || 0, n); }); });
