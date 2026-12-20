@@ -3,12 +3,10 @@
 <head>
 <meta charset="utf-8">
 
-
-
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6b2a">
 <meta name="description" content="ZackHof – Papierkram vom Hof, erledigt: Düngung mit Sperrfristen und Düngebedarf, Pflanzenschutz elektronisch, Tiere mit HIT-Erinnerung, Tierarzneimittel mit Wartezeit, Milchgeld, Fristen und Kontroll-Paket. Offline, ohne Abo.">
-<title>ZackHof – Demo</title>
+<title>ZackHof</title>
 <script>window.__ZH_DEMO__=true;</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f6b2a'/%3E%3Cpath d='M12 52V28l20-15 20 15v24' fill='none' stroke='%23fff' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M24 52V40h16v12M24 40l16 12M40 40 24 52' fill='none' stroke='%23f2c230' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 
@@ -369,7 +367,7 @@ details summary{cursor:pointer}
    ========================================================= */
 const IS_DEMO = !!window.__ZH_DEMO__;
 const APPNAME = 'ZackHof';
-const VERSION = '1.3';
+const VERSION = '1.4';
 const DB_NAME = 'zackhof' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zhf' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -643,9 +641,9 @@ function normalize(d) {
   d.profile = { ...f.profile, ...(d.profile || {}) };
   d.settings = { ...f.settings, ...(d.settings || {}) }; d.settings.yearDone ||= {};
   d.taxDone ||= {}; d.hireChecks ||= {};
-  COLLECTIONS.forEach(c => { if (!Array.isArray(d[c])) d[c] = []; });
+  COLLECTIONS.forEach(c => { d[c] = Array.isArray(d[c]) ? d[c].filter(x => x && typeof x === 'object') : []; });
   d.assets.forEach(a => { a.checks ||= []; }); d.proofs.forEach(p => { p.persons ||= []; p.topics ||= []; });
-  d.fields.forEach(x => { x.dbe ||= {}; }); d.treats.forEach(t => { t.animals ||= []; });
+  d.fields.forEach(x => { x.dbe ||= {}; }); d.treats.forEach(t => { if (!Array.isArray(t.animals)) t.animals = []; });
   d.letters.forEach(l => { l.files ||= []; });
   return d;
 }
@@ -1121,7 +1119,7 @@ VIEWS.dashboard = () => {
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" data-act="newFapp">${svg('drop')} Düngung</button>${P().psm ? `<button class="btn" data-act="newPapp">${svg('spray')} Pflanzenschutz</button>` : ''}<button class="btn" data-act="newTreat">${svg('pill')} Behandlung</button></div>${nb.violations.length ? `<div class="note red" style="margin-top:12px"><b>Rotes Gebiet über 170 kg N/ha:</b> ${nb.violations.map(v => `${esc(v.name)} (${fmtNum(v.orgNHa)} kg N/ha organisch)`).join(', ')}</div>` : ''}</div>
     <div class="stats"><div><b class="${over.length ? 'neg' : ''}">${over.length}</b><span>überfällig / fehlt</span></div><div><b class="${w.length ? 'neg' : ''}">${waitCount()}</b><span>Tiere in Wartezeit</span></div><div><b class="${nb.perHa > 170 ? 'neg' : ''}">${fmtNum(nb.perHa)}</b><span>kg org. N/ha ${y} (max. 170)</span></div><div><b class="${sm !== null && sm < (num(P().storageMonths) || 6) ? 'neg' : ''}">${sm === null ? '–' : fmtNum(sm, 1)}</b><span>Monate Güllelager</span></div></div></div>
   ${data.fields.length + data.animals.length < 2 && !IS_DEMO ? startCard() : ''}
-  ${w.length ? `<div class="note red" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">${svg('pill')}<span><b>Nicht in den Tank:</b> ${Object.values(w.filter(x => x.milk > today()).reduce((m, x) => { const k = x.animal.id; if (!m[k] || x.milk > m[k].milk) m[k] = x; return m; }, {})).map(x => `${esc(x.animal.name || earShort(x.animal.ear))} (bis ${fmtDate(x.milk)})`).join(', ') || '–'}</span><button class="btn btn-sm" data-go="meds" style="margin-left:auto">Wartezeiten</button></div>` : ''}
+  ${w.length ? `<div class="note red" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">${svg('pill')}<span><b>Nicht in den Tank:</b> ${Object.values(w.filter(x => x.milk > today()).reduce((m, x) => { const k = x.animal.id; if (!m[k] || x.milk > m[k].milk) m[k] = x; return m; }, {})).map(x => `${esc(x.animal.name || earShort(x.animal.ear))} (bis ${fmtDate(bisTag(x.milk))})`).join(', ') || '–'}</span><button class="btn btn-sm" data-go="meds" style="margin-left:auto">Wartezeiten</button></div>` : ''}
   <div class="grid g2 dash">
     <div class="card pad"><div class="sec-t"><h3>${svg('alert')} Jetzt dran</h3><button class="btn btn-sm" data-go="calendar">Alle Fristen</button></div>
       ${items.length ? `<div class="list">${items.slice(0, 9).map(dueRow).join('')}</div>` : emptyBox('Alles erledigt', 'Nichts überfällig, nichts in den nächsten Wochen.')}</div>
@@ -1979,7 +1977,7 @@ function registerHTML() {
   const list = data.animals.slice().sort((a, b) => (a.inDate || a.born || '').localeCompare(b.inDate || b.born || ''));
   return `${letterheadSmall()}<h1>Bestandsregister Rinder</h1><p>Stand ${fmtDate(today())}${data.owner.regNo ? ' · Registriernummer ' + esc(data.owner.regNo) : ''}</p><table style="font-size:8.5pt"><thead><tr><th>Ohrmarke</th><th>Geb.</th><th>Geschl.</th><th>Rasse</th><th>Mutter</th><th>Zugang (von / Reg.-Nr.)</th><th>Abgang (an / Reg.-Nr. / Grund)</th></tr></thead><tbody>${list.map(a => `<tr><td>${esc(a.ear || '')}</td><td>${fmtDate(a.born)}</td><td>${a.sex === 'm' ? 'm' : 'w'}</td><td>${esc(a.breed || '')}</td><td>${esc(a.mother || '')}</td><td>${a.inDate ? fmtDate(a.inDate) + ' (' + esc([a.inFrom, a.inFromReg].filter(Boolean).join(' · ')) + ')' : 'Geburt'}</td><td>${a.outDate ? fmtDate(a.outDate) + ' (' + esc([a.outTo, a.outToReg, OUT_REASONS.find(r => r[0] === a.outReason)?.[1] || ''].filter(Boolean).join(' · ')) + ')' : ''}</td></tr>`).join('')}</tbody></table>`;
 }
-function treatsHTML(y) { const list = data.treats.filter(t => !y || yearOf(t.date) === y).sort((a, b) => a.date.localeCompare(b.date)); return `${letterheadSmall()}<h1>Bestandsbuch Tierarzneimittel${y ? ' ' + y : ''}</h1><table style="font-size:8.5pt"><thead><tr><th>Datum</th><th>Tage</th><th>Tier(e)</th><th>Arzneimittel</th><th>Menge</th><th>Wartezeit bis (Milch/Fleisch)</th><th>AuA-Beleg</th><th>Anwender</th></tr></thead><tbody>${list.map(t => { const tt = treatTimes(t); return `<tr><td>${fmtDate(t.date)}</td><td>${t.days || 1}</td><td>${t.animals.map(id => esc(animalById(id)?.ear || '')).join('<br>')}</td><td>${esc(tt.med?.name || '')}</td><td>${esc(t.dose || '')}</td><td>${fmtDate(tt.milk) || '–'} / ${fmtDate(tt.meat) || '–'}</td><td>${esc(t.aua || '')}</td><td>${esc(t.who || '')}</td></tr>`; }).join('')}</tbody></table>`; }
+function treatsHTML(y) { const list = data.treats.filter(t => !y || yearOf(t.date) === y).sort((a, b) => a.date.localeCompare(b.date)); return `${letterheadSmall()}<h1>Bestandsbuch Tierarzneimittel${y ? ' ' + y : ''}</h1><table style="font-size:8.5pt"><thead><tr><th>Datum</th><th>Tage</th><th>Tier(e)</th><th>Arzneimittel</th><th>Menge</th><th>Wartezeit bis (Milch/Fleisch)</th><th>AuA-Beleg</th><th>Anwender</th></tr></thead><tbody>${list.map(t => { const tt = treatTimes(t); return `<tr><td>${fmtDate(t.date)}</td><td>${t.days || 1}</td><td>${t.animals.map(id => esc(animalById(id)?.ear || '')).join('<br>')}</td><td>${esc(tt.med?.name || '')}</td><td>${esc(t.dose || '')}</td><td>${fmtDate(bisTag(tt.milk)) || '–'} / ${fmtDate(bisTag(tt.meat)) || '–'}</td><td>${esc(t.aua || '')}</td><td>${esc(t.who || '')}</td></tr>`; }).join('')}</tbody></table>`; }
 function psmHTML(y) { return `${letterheadSmall()}<h1>Aufzeichnungen Pflanzenschutz ${y}</h1><table style="font-size:8.5pt"><thead><tr>${PSM_HEAD.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${psmRows(y).map(r => `<tr>${r.map((c, i) => `<td>${i === 3 ? fmtDate(c) : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`; }
 function fieldsHTML() { return `${letterheadSmall()}<h1>Flächenverzeichnis</h1><table><thead><tr><th>Schlag</th><th>FLIK</th><th>Nutzung / Kultur</th><th class="r">ha</th><th>rotes Gebiet</th><th>Bodenprobe</th></tr></thead><tbody>${activeFields().map(f => `<tr><td>${esc(f.name)}</td><td>${esc(f.flik || '')}</td><td>${f.use === 'gl' ? 'Grünland' : 'Acker'} · ${esc(f.crop || '')}</td><td class="r">${fmtNum(num(f.ha), 2)}</td><td>${f.red ? 'ja' : ''}</td><td>${fmtDate(f.soilDate)}</td></tr>`).join('')}</tbody></table>`; }
 function dbeHTML(y) { return `${letterheadSmall()}<h1>Düngebedarfsermittlung ${y}</h1><table><thead><tr><th>Schlag</th><th class="r">ha</th><th>ermittelt am</th><th class="r">Bedarfswert</th><th class="r">Abschläge</th><th class="r">N-Bedarf kg/ha</th><th class="r">P₂O₅ kg/ha</th><th>Quelle</th></tr></thead><tbody>${activeFields().map(f => { const b = f.dbe[y]; return `<tr><td>${esc(f.name)}${f.red ? ' (rot)' : ''}</td><td class="r">${fmtNum(num(f.ha), 2)}</td><td>${b ? fmtDate(b.date) : '<b>fehlt</b>'}</td><td class="r">${b ? fmtNum(num(b.base)) : ''}</td><td class="r">${b ? fmtNum(num(b.nmin) + num(b.nliefer) + num(b.humus) + num(b.orgPrev) + num(b.other) - num(b.yieldAdj)) : ''}</td><td class="r"><b>${b ? fmtNum(num(b.n)) : ''}</b></td><td class="r">${b ? fmtNum(num(b.p)) : ''}</td><td>${esc(b?.note || '')}</td></tr>`; }).join('')}</tbody></table>`; }
@@ -2081,7 +2079,7 @@ ACTS.qualityExport = () => { const list = qualityCheck(); const payload = { app:
 ACTS.qualityCheck = () => { const list = qualityCheck(), red = list.filter(x => x.level === 'red').length, gold = list.filter(x => x.level === 'gold').length; const body = `<div class="note sea"><b>Vorprüfung, kein Rechtsnachweis.</b> Der Check findet fehlende oder auffällige Daten in ZackHof. Fachliche und landesrechtliche Prüfung durch Kammer, Behörde, Tierarzt oder Sachberatung bleibt erforderlich.</div><div style="margin:12px 0"><b>${list.length ? `${list.length} Hinweis${list.length === 1 ? '' : 'e'} gefunden` : 'Keine Auffälligkeiten gefunden'}</b>${list.length ? ` · <span class="neg">${red} dringend</span> · <span style="color:var(--gold)">${gold} prüfen</span>` : ''}</div>${list.length ? `<div class="list">${list.map(x => `<div class="li"><div class="av ${x.level === 'red' ? 'bad' : 'warn'}">${x.level === 'red' ? svg('alert') : svg('info')}</div><div class="grow"><b>${esc(x.title)}</b><div class="small muted">${esc(x.detail)}</div></div></div>`).join('')}</div>` : '<p class="muted">Die formalen Datenfelder wirken vollständig. Das ist keine Bestätigung der materiellen Rechtmäßigkeit.</p>'}`; openModal({ title: 'Daten- und Fachcheck', wide: true, body, foot: '<button class="btn" data-act="qualityExport">Prüfbericht exportieren</button><button class="btn" data-close>Schließen</button>' }); };
 function dataTab() {
   const d = data.meta.device;
-  return `<div class="grid g2"><div class="card pad"><div class="sec-t"><h3>${svg('download')} Datensicherung</h3></div><p class="muted" style="margin-top:0">Alle Daten liegen nur auf diesem Gerät – auch die abgelegten Dokumente und Unterschriften. Speichere regelmäßig eine Sicherung, z. B. auf einen USB-Stick.</p><p>${backupLabel()}</p>
+  return `<div class="grid g2">${konfliktCard()}<div class="card pad"><div class="sec-t"><h3>${svg('download')} Datensicherung</h3></div><p class="muted" style="margin-top:0">Alle Daten liegen nur auf diesem Gerät – auch die abgelegten Dokumente und Unterschriften. Speichere regelmäßig eine Sicherung, z. B. auf einen USB-Stick.</p><p>${backupLabel()}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" data-act="backup">${svg('download')} Sicherung speichern</button><button class="btn btn-sea" data-act="backupEncrypted">${svg('lock')} Verschlüsselte Sicherung</button><button class="btn" data-act="restore">${svg('upload')} Sicherung laden</button><button class="btn" data-act="qualityCheck">${svg('target')} Daten- & Fachcheck</button><button class="btn" data-act="auditExport">${svg('list')} Änderungsprotokoll</button></div>
       <p class="muted small" style="margin-bottom:0">Speicher: ${store.mode === 'idb' ? 'Browser-Datenbank ✓' : 'Notfallspeicher (begrenzt) – bitte oft sichern'} · <a href="#" data-act="persist">Speicher dauerhaft schützen</a></p><p class="small muted" style="margin-bottom:0">Sicherungen enthalten persönliche und betriebliche Daten. Die normale Sicherung ist nicht verschlüsselt. Für USB-Stick, E-Mail oder Cloud bitte „Verschlüsselte Sicherung“ verwenden. Passwort nicht zusammen mit der Datei aufbewahren.</p></div>
   <div class="card pad"><div class="sec-t"><h3>${svg('sync')} Abgleich: PC und Handy</h3></div><p class="muted" style="margin-top:0">Ohne Cloud: Auf einem Gerät eine Abgleich-Datei erstellen, auf dem anderen einlesen. Der neuere Eintrag gewinnt.</p>
@@ -2100,6 +2098,80 @@ ACTS.persist = async () => { try { const ok = await navigator.storage?.persist?.
 ACTS.auditExport = () => { const payload = { app: APPNAME, version: VERSION, exported: new Date().toISOString(), entries: data.meta.audit || [] }; downloadFile(`zackhof_aenderungsprotokoll_${today()}.json`, JSON.stringify(payload, null, 2), 'application/json'); toast(`${payload.entries.length} Änderungseinträge exportiert.`); };
 ACTS.saveDevice = () => { const c = ($('#dvC').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); data.meta.device = { name: $('#dvN').value.trim(), code: c }; save(); toast('Gerät gespeichert.'); };
 
+/* ---------- Konflikte: derselbe Eintrag wurde auf zwei Geräten geändert ----------
+   Die neuere Fassung gilt. Die andere wird hier aufgehoben und lässt sich mit einem Klick zurückholen. */
+const KONFLIKT_COLS = ['fields', 'animals', 'fapps', 'papps', 'treats', 'meds', 'items', 'staff'];
+const kfHash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16) + ':' + s.length; };
+/** Stand der anderen Seite beim letzten Abgleich (Prüfsumme je Eintrag) – nur so lässt sich erkennen, wer seitdem was geändert hat */
+const syncBaseOf = d => { const B = {}; KONFLIKT_COLS.forEach(c => (d[c] || []).forEach(x => { B[c + '|' + x.id] = kfHash(JSON.stringify(x)); })); return B; };
+const KONFLIKT_ART = { fields: 'Schlag', animals: 'Tier', fapps: 'Düngung', papps: 'Pflanzenschutz', treats: 'Behandlung', meds: 'Arzneimittel', items: 'Lager-Artikel', staff: 'Mitarbeiter' };
+const konfliktName = (col, v) => { try { return col === 'animals' ? `Tier ${aLabel(v)}` : ['fapps', 'papps', 'treats'].includes(col) ? `${KONFLIKT_ART[col]} vom ${fmtDate(v.date)}` : col === 'staff' ? `Mitarbeiter ${staffName(v)}` : `${KONFLIKT_ART[col]} ${v.name || ''}`; } catch (e) { return KONFLIKT_ART[col] || col; } };
+let konfliktToastT = null;
+function konfliktMerken(col, id, verloren, gilt, quelle, d = data) {
+  const L = (d.meta.konflikte ||= []), name = konfliktName(col, gilt || verloren);
+  L.push({ id: pid(), at: new Date().toISOString(), col, rid: String(id), name, quelle, v: verloren });
+  if (L.length > 50) L.splice(0, L.length - 50);
+  clearTimeout(konfliktToastT); konfliktToastT = setTimeout(() => toast(`Achtung: ${plural(L.length, 'Eintrag wurde', 'Einträge wurden')} gleichzeitig auf zwei Geräten geändert. Die neuere Fassung gilt – bitte unter Einstellungen → Sicherung & Abgleich prüfen.`, { err: true, ms: 10000 }), 300);
+}
+const konfliktInfo = k => { const now = byId(k.col, k.rid); if (!now) return ' · der Eintrag ist inzwischen gelöscht'; return k.col === 'fields' ? ` · andere Fassung: ${fmtNum(num(k.v.ha), 2)} ha · gültig: ${fmtNum(num(now.ha), 2)} ha` : k.col === 'fapps' ? ` · andere Fassung: Menge ${fmtNum(num(k.v.amount), 1)} · gültig: ${fmtNum(num(now.amount), 1)}` : ''; };
+function konfliktCard() { const L = data.meta.konflikte || []; if (!L.length) return '';
+  return `<div class="card pad" style="grid-column:1/-1;border-color:var(--red)"><div class="sec-t"><h3 style="color:var(--red)">${svg('alert')} Gleichzeitig geändert (${L.length})</h3></div><p class="muted" style="margin-top:0">Diese Einträge wurden auf zwei Geräten geändert, bevor sie abgeglichen waren. Die neuere Fassung gilt. Prüft, ob in der anderen Fassung etwas Wichtiges stand (z. B. eine andere Menge, ein Datum oder eine Fläche).</p><div class="list">${L.slice().reverse().map(k => `<div class="li"><div class="av red">${svg('alert')}</div><div class="grow"><b>${esc(k.name)}</b><div class="small muted">${fmtDate(String(k.at).slice(0, 10))} · andere Fassung von ${esc(k.quelle || '–')}${esc(konfliktInfo(k))}</div></div><button class="btn btn-sm" data-act="konfliktZurueck:${k.id}">Andere Fassung zurückholen</button><button class="btn btn-sm btn-p" data-act="konfliktOk:${k.id}">Passt so</button></div>`).join('')}</div></div>`; }
+ACTS.konfliktOk = id => { data.meta.konflikte = (data.meta.konflikte || []).filter(k => k.id !== id); save(); render(); };
+ACTS.konfliktZurueck = async id => { const k = (data.meta.konflikte || []).find(x => x.id === id); if (!k) return;
+  if (!await confirmBox(`Für „${esc(k.name)}“ die andere Fassung zurückholen? Die jetzt gültige Fassung wird dafür als Konflikt aufgehoben.`, 'Zurückholen')) return;
+  const L = data[k.col], i = L.findIndex(x => String(x.id) === k.rid), jetzt = i >= 0 ? L[i] : null, v = touch(JSON.parse(JSON.stringify(k.v)));
+  if (i >= 0) L[i] = v; else L.push(v);
+  data.meta.konflikte = data.meta.konflikte.filter(x => x.id !== id); if (jetzt) data.meta.konflikte.push({ id: pid(), at: new Date().toISOString(), col: k.col, rid: k.rid, name: k.name, quelle: 'vorher gültig', v: jetzt });
+  save(); render(); toast('Andere Fassung zurückgeholt.'); };
+
+/* ---------- Sicherungsdatei prüfen (vor dem Laden und vor dem Abgleich) ----------
+   fehler: die Datei wird abgewiesen, es ändert sich nichts. warn: wird in der Rückfrage genannt, Laden bleibt möglich. */
+const SICH_NAMEN = { fields: 'Schläge', animals: 'Tiere', fapps: 'Düngungen', papps: 'Pflanzenschutz', treats: 'Behandlungen', meds: 'Arzneimittel', ferts: 'Dünger', psms: 'Pflanzenschutzmittel', items: 'Lager', moves: 'Lagerbewegungen', levels: 'Füllstände', milk: 'Milchabrechnungen', aevents: 'Tier-Ereignisse', wdMoves: 'Wirtschaftsdünger', staff: 'Mitarbeiter', assets: 'Geräte', proofs: 'Nachweise', letters: 'Briefe', outbox: 'Postausgang', files: 'Dokumente', tasks: 'Aufgaben', contacts: 'Kontakte', duties: 'Pflichten' };
+const vNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
+const vNeuer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+const istDatum = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return false; const d = new Date(v + 'T12:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
+const istZahl = v => v === undefined || v === null || v === '' || (typeof v === 'number' ? isFinite(v) : typeof v === 'string' && /^-?\d+([.,]\d+)?$/.test(v.trim()));
+function sicherungPruefen(s) {
+  const fehler = [], warn = [], F = t => { if (fehler.length < 8) fehler.push(t); };
+  if (!s || typeof s !== 'object') return { fehler: ['Die Datei ist keine gültige Sicherung.'], warn };
+  if (!String(s.app || '').startsWith('ZackHof')) return { fehler: ['Das ist keine ZackHof-Sicherung.'], warn };
+  if (s.version && vNeuer(s.version, VERSION)) F(`Die Sicherung stammt aus ${esc(s.app)} ${s.version} – neuer als diese Version ${VERSION}. Bitte zuerst ${APPNAME} aktualisieren.`);
+  const d = s.data;
+  if (!d || typeof d !== 'object' || Array.isArray(d)) { F('Die Sicherung ist beschädigt: Der Datenteil fehlt.'); return { fehler, warn }; }
+  ['meta', 'owner', 'settings'].forEach(k => { if (k in d && (typeof d[k] !== 'object' || Array.isArray(d[k]) || d[k] === null)) F(`Die Sicherung ist beschädigt: „${k}“ hat einen falschen Datentyp.`); });
+  ['fields', 'animals'].forEach(c => { if (!(c in d)) F(`Der Bereich „${SICH_NAMEN[c]}“ fehlt – die Sicherung ist unvollständig.`); });
+  COLLECTIONS.forEach(c => {
+    if (!(c in d)) return; if (!Array.isArray(d[c])) { F(`Der Bereich „${SICH_NAMEN[c]}“ hat einen falschen Datentyp (keine Liste) – die Sicherung ist beschädigt.`); return; }
+    const ids = new Set(), doppelt = new Set();
+    d[c].forEach((x, i) => { if (!x || typeof x !== 'object' || Array.isArray(x)) { F(`${SICH_NAMEN[c]}: Eintrag ${i + 1} ist beschädigt (falscher Datentyp).`); return; }
+      const id = x.id; if (id === undefined || id === null || id === '') { F(`${SICH_NAMEN[c]}: Eintrag ${i + 1} hat keine Kennung (ID).`); return; }
+      if (ids.has(String(id))) doppelt.add(String(id)); ids.add(String(id)); });
+    if (doppelt.size) F(`${SICH_NAMEN[c]}: doppelte Kennung (ID) ${[...doppelt].slice(0, 3).join(', ')} – die Sicherung ist beschädigt.`);
+  });
+  if (fehler.length) return { fehler, warn };
+  const L = c => (d[c] || []).filter(x => x && typeof x === 'object');
+  const D = (n, x, keys) => keys.forEach(k => { if (x[k] && !istDatum(String(x[k]).slice(0, 10))) F(`${n}: ungültiges Datum (${x[k]}).`); });
+  const Z = (n, x, keys, was = 'der Wert') => keys.forEach(k => { if (!istZahl(x[k])) F(`${n}: ${was} „${k}“ ist keine Zahl (falscher Datentyp).`); });
+  L('fields').forEach(f => Z(`Schlag ${f.name || f.id}`, f, ['ha'], 'die Fläche'));
+  L('animals').forEach(a => D(`Tier ${a.ear || a.id}`, a, ['born', 'inDate', 'outDate']));
+  L('fapps').forEach(a => { D(`Düngung ${a.date || ''}`, a, ['date']); Z(`Düngung ${a.date || ''}`, a, ['amount', 'area']); });
+  L('papps').forEach(a => { D(`Pflanzenschutz ${a.date || ''}`, a, ['date']); Z(`Pflanzenschutz ${a.date || ''}`, a, ['dose', 'area']); });
+  L('treats').forEach(a => { const n = `Behandlung ${a.date || ''}`; D(n, a, ['date']); Z(n, a, ['days']); if (a.animals != null && !Array.isArray(a.animals)) F(`${n}: „Tiere“ hat einen falschen Datentyp.`); });
+  L('meds').forEach(m => Z(`Arzneimittel ${m.name || m.id}`, m, ['wkMilk', 'wkMeat'], 'die Wartezeit'));
+  L('milk').forEach(m => Z(`Milchabrechnung ${m.month || ''}`, m, ['kg', 'price', 'eur']));
+  L('moves').forEach(m => Z('Lagerbewegung', m, ['qty']));
+  // Hinweise: fehlende Verweise und Anhänge
+  const has = (c, id) => !id || L(c).some(x => String(x.id) === String(id)), lose = [];
+  L('fapps').forEach(x => { if (!has('fields', x.field)) lose.push(`Düngung vom ${fmtDate(x.date)} (Schlag)`); });
+  L('papps').forEach(x => { if (!has('fields', x.field)) lose.push(`Pflanzenschutz vom ${fmtDate(x.date)} (Schlag)`); });
+  L('treats').forEach(x => { if (!has('meds', x.med)) lose.push(`Behandlung vom ${fmtDate(x.date)} (Arzneimittel)`); });
+  if (lose.length) warn.push(`${plural(lose.length, 'Eintrag verweist', 'Einträge verweisen')} auf einen fehlenden Schlag bzw. ein fehlendes Arzneimittel (z. B. ${esc(lose.slice(0, 3).join(', '))}). Sie werden geladen, die Zuordnung fehlt dann.`);
+  const fotos = new Set(Object.keys(s.photos && typeof s.photos === 'object' ? s.photos : {})), refs = new Set(JSON.stringify(d).match(/ph_[\w-]+/g) || []), fehlen = [...refs].filter(k => !fotos.has(k)).length;
+  if (fehlen) warn.push(`<b>Achtung: ${plural(fehlen, 'Dokument/Bild fehlt', 'Dokumente/Bilder fehlen')} in der Sicherung.</b> Die Einträge bleiben, die Datei dazu ist dann nicht zu öffnen.`);
+  return { fehler, warn };
+}
+const sicherungAbweisen = (r, was = 'Die Sicherung') => toast(`${was} wurde nicht geladen: ${r.fehler.slice(0, 3).join(' ')}${r.fehler.length > 3 ? ` (und ${r.fehler.length - 3} weitere Fehler)` : ''} Es wurde nichts geändert.`, { err: true, ms: 12000 });
+
 /* ---------- Sicherung ---------- */
 async function snapshot() { await flushSave(); const photos = {}; for (const [k, v] of photoCache) photos[k] = v; const s = { app: APPNAME, version: VERSION, demo: IS_DEMO, created: new Date().toISOString(), data, photos }; s.integrity = await sha256(new TextEncoder().encode(JSON.stringify(s))); return s; }
 ACTS.backup = async () => { const s = await snapshot(); downloadFile(`zackhof_sicherung_${today()}.json`, JSON.stringify(s), 'application/json'); data.meta.lastBackup = new Date().toISOString(); save(); render(); toast('Sicherung gespeichert. Bitte an einem sicheren Ort aufbewahren.'); };
@@ -2116,26 +2188,48 @@ ACTS.lockDisable = async () => { if (!await unlockApp()) return; data.meta.secur
 ACTS.backupEncrypted = async () => { if (!crypto?.subtle) return toast('Dieser Browser unterstützt keine sichere Verschlüsselung.', { err: true }); const password = await askPassword('Verschlüsselte Sicherung', 'Die Sicherung wird mit AES-256-GCM und einem Passwort geschützt. Ohne Passwort ist sie nicht wiederherstellbar.', true); if (!password) return; const s = await snapshot(), out = await cryptBackup(JSON.stringify(s), password); downloadFile(`zackhof_sicherung_verschluesselt_${today()}.json`, out, 'application/json'); data.meta.lastBackup = new Date().toISOString(); save(); render(); toast('Verschlüsselte Sicherung gespeichert. Passwort getrennt aufbewahren.'); };
 async function readJsonFile() { const f = await pickFile('.json,application/json'); if (!f) return null; try { let s = JSON.parse(await f.text()); if (s.format === 'zackhof-encrypted-backup') { const password = await askPassword('Sicherung entschlüsseln', 'Bitte das Passwort der verschlüsselten Sicherung eingeben.', false); if (!password) return null; const plain = await decryptBackup(s, password); if (!plain) { toast('Passwort falsch oder Sicherung beschädigt.', { err: true, ms: 7000 }); return null; } s = JSON.parse(plain); } if (s.integrity) { const got = s.integrity; delete s.integrity; const expected = await sha256(new TextEncoder().encode(JSON.stringify(s))); if (!got || got !== expected) { toast('Die Sicherungsdatei wurde verändert oder ist beschädigt.', { err: true, ms: 7000 }); return null; } s.integrity = got; } else if (!await confirmBox('Diese ältere Sicherung enthält keine Integritätsprüfung. Trotzdem verwenden?', 'Verwenden', true)) return null; return s; } catch (e) { toast('Die Datei ist keine gültige Sicherung.', { err: true }); return null; } }
 ACTS.restore = async () => {
-  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackHof') || !s.data) return toast('Das ist keine ZackHof-Sicherung. (Andere Zack-Apps: „Aus anderen Zack-Apps übernehmen“.)', { err: true, ms: 6000 });
-   const summary = `${s.data.fields?.length || 0} Schläge, ${s.data.animals?.length || 0} Tiere, ${s.data.fapps?.length || 0} Düngungen, ${s.data.papps?.length || 0} Pflanzenschutz-Anwendungen und ${s.data.treats?.length || 0} Behandlungen`;
-   if (!await confirmBox(`Sicherung vom ${fmtDate(String(s.created).slice(0, 10))} laden?<br><span class="small">Enthält: ${esc(summary)}</span><br><br>Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
-  await store.clear(); photoCache.clear(); for (const [k, v] of Object.entries(s.photos || {})) { await store.set(k, v); photoCache.set(k, v); }
-  data = normalize(s.data); data.meta.setupDone = true; await flushSave(); applyTheme(); document.body.innerHTML = ''; render(); toast('Sicherung geladen.');
+  const s = await readJsonFile(); if (!s) return;
+  const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr);
+  const wann = /^\d{4}-\d\d-\d\d/.test(String(s.created || '')) ? 'vom ' + fmtDate(String(s.created).slice(0, 10)) : '(ohne Datum)';
+  let neu; try { neu = normalize(JSON.parse(JSON.stringify(s.data))); if (!neu || !COLLECTIONS.every(c => Array.isArray(neu[c])) || !neu.settings || !neu.meta) throw new Error('unvollständig'); }
+  catch (e) { return toast('Die Sicherung ist beschädigt oder unvollständig. Es wurde nichts geändert.', { err: true, ms: 8000 }); }
+  const fotos = Object.entries(s.photos && typeof s.photos === 'object' ? s.photos : {}).filter(([k, v]) => String(k).startsWith('ph_') && typeof v === 'string');
+  if (!await confirmBox(`Sicherung ${wann} laden?<br>Sie enthält ${plural(neu.fields.length, 'Schlag', 'Schläge')}, ${plural(neu.animals.length, 'Tier', 'Tiere')}, ${plural(neu.fapps.length, 'Düngung', 'Düngungen')}, ${plural(neu.treats.length, 'Behandlung', 'Behandlungen')} und ${plural(fotos.length, 'Bild/Dokument', 'Bilder/Dokumente')}.${pr.warn.map(w => '<br>' + w).join('')}<br><br>Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
+  await flushSave(); const altData = JSON.parse(JSON.stringify(data)), altKeys = new Set(await store.keys());
+  try {
+    for (const [k, v] of fotos) await store.set(k, v);          // 1. neue Dokumente/Bilder dazuschreiben (die alten bleiben noch)
+    await store.set('data', neu);                                // 2. neue Daten schreiben
+    const chk = await store.get('data');                         // 3. nachlesen und vergleichen
+    if (!chk || COLLECTIONS.some(c => (chk[c] || []).length !== neu[c].length)) throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');
+    for (const [k] of fotos) if (!(await store.get(k))) throw new Error('Dokument konnte nicht gespeichert werden');
+  } catch (e) {
+    console.warn('Sicherung laden abgebrochen:', e); try { await store.set('data', altData); } catch (e2) {}
+    for (const [k] of fotos) if (!altKeys.has(k)) { try { await store.del(k); } catch (e3) {} }
+    return toast(`Die Sicherung konnte nicht geladen werden (${e.name === 'QuotaExceededError' ? 'Speicher voll' : e.message}). Deine bisherigen Daten sind unverändert.`, { err: true, ms: 10000 });
+  }
+  const keep = new Set(fotos.map(([k]) => k)); for (const k of altKeys) if (k.startsWith('ph_') && !keep.has(k)) { try { await store.del(k); } catch (e) {} }   // 4. erst jetzt: alte Dateien aufräumen
+  photoCache.clear(); fotos.forEach(([k, v]) => photoCache.set(k, v));
+  data = neu; data.meta.setupDone = true; await flushSave(); applyTheme(); document.body.innerHTML = ''; render(); toast('Sicherung geladen.');
 };
 ACTS.syncOut = async () => { if (!data.meta.device.code) { toast('Bitte zuerst Name und Kürzel für dieses Gerät eintragen und speichern.', { err: true }); return; } const s = await snapshot(); s.sync = true; s.device = data.meta.device; delete s.integrity; s.integrity = await sha256(new TextEncoder().encode(JSON.stringify(s))); downloadFile(`zackhof_abgleich_${data.meta.device.code}_${today()}.json`, JSON.stringify(s), 'application/json'); toast('Abgleich-Datei erstellt. Jetzt auf dem anderen Gerät einlesen.'); };
 ACTS.syncIn = async () => {
-  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackHof') || !s.data) return toast('Das ist keine ZackHof-Datei.', { err: true });
+  const s = await readJsonFile(); if (!s) return;
+  const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr, 'Die Abgleich-Datei');
   if (s.device?.code && s.device.code === data.meta.device.code) return toast('Diese Datei kommt von diesem Gerät selbst (gleiches Kürzel).', { err: true });
-  const r = mergeData(data, normalize(s.data));
+  const code = s.device?.code || '?', neu = normalize(s.data), r = mergeData(data, neu, (data.meta.syncBase ||= {})[code], s.device?.name || 'anderes Gerät'); data.meta.syncBase[code] = syncBaseOf(neu);
   for (const [k, v] of Object.entries(s.photos || {})) if (!photoCache.has(k)) { await store.set(k, v); photoCache.set(k, v); }
-  save(); render(); toast(`Abgleich fertig: ${r.added} neu, ${r.updated} aktualisiert, ${r.removed} gelöscht.`, { ms: 6000 });
+  save(); render(); toast(`Abgleich fertig: ${r.added} neu, ${r.updated} aktualisiert, ${r.removed} gelöscht.${r.konflikte ? ` ${r.konflikte} Einträge waren auf beiden Geräten geändert – bitte unter „Sicherung & Abgleich“ prüfen.` : ''}`, { ms: r.konflikte ? 10000 : 6000 });
 };
-function mergeData(mine, theirs) {
-  const res = { added: 0, updated: 0, removed: 0 }, delMine = mine.meta.deleted || [], delTheirs = theirs.meta.deleted || [];
+function mergeData(mine, theirs, basis, quelle = 'anderes Gerät') {
+  const res = { added: 0, updated: 0, removed: 0, konflikte: 0 }, delMine = mine.meta.deleted || [], delTheirs = theirs.meta.deleted || [];
   const isDel = (list, col, id) => list.some(d => d.col === col && d.id === String(id));
   COLLECTIONS.forEach(col => {
     const map = new Map(mine[col].map(x => [String(x.id), x]));
-    theirs[col].forEach(x => { const id = String(x.id); if (isDel(delMine, col, id)) return; const cur = map.get(id); if (!cur) { mine[col].push(x); res.added++; } else if ((x.updatedAt || '') > (cur.updatedAt || '')) { Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, x); res.updated++; } });
+    theirs[col].forEach(x => { const id = String(x.id); if (isDel(delMine, col, id)) return; const cur = map.get(id); if (!cur) { mine[col].push(x); res.added++; return; }
+      const b = basis && KONFLIKT_COLS.includes(col) && basis[col + '|' + id], hc = b && kfHash(JSON.stringify(cur)), hx = b && kfHash(JSON.stringify(x)), beide = !!b && hc !== b && hx !== b && hc !== hx;
+      const neuer = (x.updatedAt || '') > (cur.updatedAt || ''), w = neuer ? x : cur, fix = null;
+      if (beide) { konfliktMerken(col, id, JSON.parse(JSON.stringify(neuer ? cur : x)), w, neuer ? 'dieses Gerät' : quelle, mine); res.konflikte++; }
+      if (neuer || fix) { const nv = fix || x; Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, nv); if (fix) touch(cur); res.updated++; } });
     const before = mine[col].length; mine[col] = mine[col].filter(x => !isDel(delTheirs, col, String(x.id))); res.removed += before - mine[col].length;
   });
   mine.meta.deleted = [...delMine, ...delTheirs.filter(d => !isDel(delMine, d.col, d.id))];
@@ -2744,7 +2838,8 @@ ACTS.newCalving = aid => {
    Tierarzneimittel & Wartezeiten
    ========================================================= */
 const medById = id => byId('meds', id);
-function treatTimes(t) { const m = medById(t.med), last = addDays(t.date, Math.max(1, num(t.days) || 1) - 1); return { last, milk: m && num(m.wkMilk) ? addDays(last, num(m.wkMilk)) : '', meat: m && num(m.wkMeat) ? addDays(last, num(m.wkMeat)) : '', med: m }; }
+const bisTag = d => d ? addDays(d, -1) : '';
+function treatTimes(t) { const m = medById(t.med), last = addDays(t.date, Math.max(1, num(t.days) || 1) - 1); return { last, milk: m && num(m.wkMilk) ? addDays(last, num(m.wkMilk) + 1) : '', meat: m && num(m.wkMeat) ? addDays(last, num(m.wkMeat) + 1) : '', med: m }; }
 function inWaiting(on = today()) { const out = []; data.treats.forEach(t => { const tt = treatTimes(t); if ((tt.milk && tt.milk > on) || (tt.meat && tt.meat > on)) t.animals.forEach(id => { const a = animalById(id); if (a && (!a.outDate || a.outDate > on)) out.push({ animal: a, treat: t, ...tt }); }); }); return out.sort((a, b) => (a.milk || a.meat).localeCompare(b.milk || b.meat)); }
 const waitCount = () => new Set(inWaiting().map(x => x.animal.id)).size;
 function treatLine(t) { const tt = treatTimes(t); return `<div class="li" data-open="editTreat:${t.id}" style="cursor:pointer"><div class="av ${tt.med?.ab ? 'red' : 'blue'}">${svg('pill')}</div><div class="grow"><b>${fmtDate(t.date)} · ${esc(tt.med?.name || '–')}</b><div class="small muted">${esc(t.diag || '')}${num(t.days) > 1 ? ' · ' + t.days + ' Tage' : ''}${tt.milk ? ' · Milch ab ' + fmtDate(tt.milk) : ''}${tt.meat ? ' · Fleisch ab ' + fmtDate(tt.meat) : ''}</div></div></div>`; }
@@ -2756,20 +2851,20 @@ VIEWS.meds = () => {
 function waitTab() {
   const w = inWaiting();
   return w.length ? `<div class="grid g3">${w.map(x => `<div class="card pad waitcard"><div style="display:flex;gap:10px;align-items:center"><div class="av red">${svg('cow')}</div><div><b>${esc(aLabel(x.animal))}</b><div class="small muted">${esc(x.med?.name || '')} · letzte Gabe ${fmtDate(x.last)}</div></div></div>
-    ${x.milk && x.milk > today() ? `<div class="wbig"><span>Milch gesperrt bis</span><b>${fmtDate(x.milk)}</b><small>noch ${daysBetween(today(), x.milk)} Tage</small></div>` : ''}${x.meat && x.meat > today() ? `<div class="wbig meat"><span>Schlachtung erst ab</span><b>${fmtDate(x.meat)}</b></div>` : ''}</div>`).join('')}</div>
+    ${x.milk && x.milk > today() ? `<div class="wbig"><span>Milch gesperrt bis</span><b>${fmtDate(bisTag(x.milk))}</b><small>noch ${daysBetween(today(), x.milk)} Tage</small></div>` : ''}${x.meat && x.meat > today() ? `<div class="wbig meat"><span>Schlachtung erst ab</span><b>${fmtDate(x.meat)}</b></div>` : ''}</div>`).join('')}</div>
     <p class="small muted">Wartezeit gerechnet ab dem letzten Behandlungstag. Maßgeblich sind die Angaben im Beipackzettel bzw. auf dem AuA-Beleg des Tierarztes (bei Milch oft in Gemelken).</p>` : `<div class="card">${emptyBox('Keine Wartezeiten', 'Gerade ist kein Tier gesperrt. Alle Milch darf in den Tank.')}</div>`;
 }
 function treatsTab() {
   const y = Number(viewState.y) || new Date().getFullYear(), list = data.treats.filter(t => yearOf(t.date) === y).sort((a, b) => b.date.localeCompare(a.date));
   return `<div class="tools"><div class="chips">${[y - 1, y].map(v => `<button class="chip${v === y ? ' on' : ''}" data-chip="y:${v}">${v}</button>`).join('')}</div><button class="btn" data-act="printTreats:${y}" style="margin-left:auto">${svg('print')} Bestandsbuch ${y}</button></div>` +
-    (list.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Datum</th><th>Tier(e)</th><th>Mittel</th><th class="hm">Diagnose</th><th>Wartezeit bis</th><th class="hm">AuA-Beleg</th></tr></thead><tbody>${list.map(t => { const tt = treatTimes(t); return `<tr class="click" data-open="editTreat:${t.id}"><td><b>${fmtDate(t.date)}</b>${num(t.days) > 1 ? `<span class="sub">${t.days} Tage</span>` : ''}</td><td>${t.animals.slice(0, 3).map(id => esc(aLabel(animalById(id)))).join('<br>')}${t.animals.length > 3 ? `<span class="sub">+ ${t.animals.length - 3} weitere</span>` : ''}</td><td>${esc(tt.med?.name || '')}${tt.med?.ab ? ' ' + pill('Antibiotikum', 'red') : ''}<span class="sub">${esc(t.dose || '')}</span></td><td class="hm">${esc(t.diag || '')}</td><td>${tt.milk ? 'Milch ' + fmtDate(tt.milk) : ''}${tt.meat ? `<span class="sub">Fleisch ${fmtDate(tt.meat)}</span>` : ''}</td><td class="hm">${esc(t.aua || '')}</td></tr>`; }).join('')}</tbody></table></div>`
+    (list.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Datum</th><th>Tier(e)</th><th>Mittel</th><th class="hm">Diagnose</th><th>Wartezeit bis</th><th class="hm">AuA-Beleg</th></tr></thead><tbody>${list.map(t => { const tt = treatTimes(t); return `<tr class="click" data-open="editTreat:${t.id}"><td><b>${fmtDate(t.date)}</b>${num(t.days) > 1 ? `<span class="sub">${t.days} Tage</span>` : ''}</td><td>${t.animals.slice(0, 3).map(id => esc(aLabel(animalById(id)))).join('<br>')}${t.animals.length > 3 ? `<span class="sub">+ ${t.animals.length - 3} weitere</span>` : ''}</td><td>${esc(tt.med?.name || '')}${tt.med?.ab ? ' ' + pill('Antibiotikum', 'red') : ''}<span class="sub">${esc(t.dose || '')}</span></td><td class="hm">${esc(t.diag || '')}</td><td>${tt.milk ? 'Milch ab ' + fmtDate(tt.milk) : ''}${tt.meat ? `<span class="sub">Fleisch ab ${fmtDate(tt.meat)}</span>` : ''}</td><td class="hm">${esc(t.aua || '')}</td></tr>`; }).join('')}</tbody></table></div>`
       : `<div class="card">${emptyBox('Keine Behandlungen in ' + y, '')}</div>`);
 }
 function treatDef(t) { const isNew = !byId('treats', t.id); return { title: isNew ? 'Behandlung erfassen' : 'Behandlung ' + fmtDate(t.date), wide: true,
   fields: () => [{ k: 'date', label: 'Datum (erster Behandlungstag)', type: 'date', req: true }, { k: 'days', label: 'Anzahl Behandlungstage', type: 'number', step: '1', min: '1' }, { k: 'animals', label: 'Tier(e)', type: 'multi', opts: () => animalOpts().filter(([v]) => v) }, { k: 'med', label: 'Arzneimittel', type: 'select', opts: () => [['', '– Mittel wählen –'], ...data.meds.filter(m => !m.inactive).map(m => [m.id, m.name])], req: true },
     { k: 'dose', label: 'Dosis / Menge', ph: 'z. B. 20 ml i.m. je Tag' }, { k: 'route', label: 'Anwendung', list: ['i.m.', 'i.v.', 's.c.', 'intrazisternal (Euter)', 'oral', 'äußerlich'] }, { k: 'diag', label: 'Diagnose', list: ['Mastitis', 'Lahmheit', 'Gebärparese', 'Durchfall', 'Lungenentzündung', 'Nachgeburtsverhaltung', 'Trockenstellen'] }, { k: 'vet', label: 'Tierarzt / Praxis' }, { k: 'aua', label: 'AuA-Belegnummer', req: true }, { k: 'who', label: 'Angewendet von', list: () => [data.owner.name, ...activeStaff().map(staffName)].filter(Boolean) }, { k: 'file', label: 'AuA-Beleg anhängen (PDF/Fotos)', type: 'file', accept: '.pdf,image/*' }, { k: 'note', label: 'Notiz', full: true }],
   validate: x => { if (!(x.animals || []).length) return 'Bitte mindestens ein Tier wählen.'; },
-  save: x => { if (!x.id) { x.id = pid(); x.created = new Date().toISOString(); } x.days = Math.max(1, Math.floor(num(x.days) || 1)); upsert('treats', x); const tt = treatTimes(x); toast(tt.milk || tt.meat ? `Gespeichert. ${tt.milk ? 'Milch gesperrt bis ' + fmtDate(tt.milk) + '. ' : ''}${tt.meat ? 'Fleisch bis ' + fmtDate(tt.meat) + '.' : ''}` : 'Gespeichert.', { ms: 7000 }); },
+  save: x => { if (!x.id) { x.id = pid(); x.created = new Date().toISOString(); } x.days = Math.max(1, Math.floor(num(x.days) || 1)); upsert('treats', x); const tt = treatTimes(x); toast(tt.milk || tt.meat ? `Gespeichert. ${tt.milk ? 'Milch gesperrt bis ' + fmtDate(addDays(tt.milk, -1)) + '. ' : ''}${tt.meat ? 'Fleisch bis ' + fmtDate(addDays(tt.meat, -1)) + '.' : ''}` : 'Gespeichert.', { ms: 7000 }); },
   del: isNew ? null : async x => { if (!await confirmBox('Behandlung löschen?', 'Löschen', true)) return false; removeFrom('treats', x.id); return true; } }; }
 ACTS.newTreat = aid => { closeQuick(); while (modalStack.length) closeModal(); if (!data.meds.length) { toast('Leg zuerst das Arzneimittel an (Name und Wartezeiten).'); return ACTS.newMed(); } openForm(treatDef({}), { date: today(), days: 1, animals: aid ? [aid] : [], who: data.owner.name }); };
 ACTS.editTreat = id => { while (modalStack.length) closeModal(); const t = byId('treats', id); openForm(treatDef(t), t); };
@@ -2786,7 +2881,7 @@ function abTab() {
     halves.map(([yy, h]) => { const r = abHalf(yy, h); return `<div class="card pad" style="margin-bottom:14px"><div class="sec-t"><h3>${svg('pill')} ${h}. Halbjahr ${yy}</h3><span class="muted small">${fmtDate(r.from)} – ${fmtDate(r.to)}</span></div>${r.list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mittel</th><th class="r">Behandlungen</th><th class="r">Behandlungstage</th><th class="r">Tier-Behandlungstage</th></tr></thead><tbody>${r.list.map(x => `<tr><td><b>${esc(x.med?.name || '')}</b><span class="sub">${esc(x.med?.wirk || '')}</span></td><td class="r">${x.n}</td><td class="r">${x.days}</td><td class="r">${x.td}</td></tr>`).join('')}</tbody></table></div>` : '<span class="muted small">Keine Antibiotika-Behandlungen.</span>'}</div>`; }).join('');
 }
 ACTS.printTreats = y => { const list = data.treats.filter(t => yearOf(t.date) === Number(y)).sort((a, b) => a.date.localeCompare(b.date));
-  printHTML('Bestandsbuch ' + y, `${letterheadSmall()}<h1>Bestandsbuch Tierarzneimittel ${y}</h1><p>Aufzeichnungen über die Anwendung von Arzneimitteln${data.owner.regNo ? ' · Registriernummer ' + esc(data.owner.regNo) : ''}</p><table style="font-size:8.5pt"><thead><tr><th>Datum</th><th>Tage</th><th>Tier(e) / Ohrmarke</th><th>Arzneimittel</th><th>Menge</th><th>Wartezeit Milch / Fleisch bis</th><th>AuA-Beleg</th><th>Anwender</th></tr></thead><tbody>${list.map(t => { const tt = treatTimes(t); return `<tr><td>${fmtDate(t.date)}</td><td>${t.days || 1}</td><td>${t.animals.map(id => esc(animalById(id)?.ear || '')).join('<br>')}</td><td>${esc(tt.med?.name || '')}</td><td>${esc(t.dose || '')}</td><td>${fmtDate(tt.milk) || '–'} / ${fmtDate(tt.meat) || '–'}</td><td>${esc(t.aua || '')}</td><td>${esc(t.who || '')}</td></tr>`; }).join('')}</tbody></table><p class="small">Belege 5 Jahre aufbewahren.</p>`); };
+  printHTML('Bestandsbuch ' + y, `${letterheadSmall()}<h1>Bestandsbuch Tierarzneimittel ${y}</h1><p>Aufzeichnungen über die Anwendung von Arzneimitteln${data.owner.regNo ? ' · Registriernummer ' + esc(data.owner.regNo) : ''}</p><table style="font-size:8.5pt"><thead><tr><th>Datum</th><th>Tage</th><th>Tier(e) / Ohrmarke</th><th>Arzneimittel</th><th>Menge</th><th>Wartezeit Milch / Fleisch bis</th><th>AuA-Beleg</th><th>Anwender</th></tr></thead><tbody>${list.map(t => { const tt = treatTimes(t); return `<tr><td>${fmtDate(t.date)}</td><td>${t.days || 1}</td><td>${t.animals.map(id => esc(animalById(id)?.ear || '')).join('<br>')}</td><td>${esc(tt.med?.name || '')}</td><td>${esc(t.dose || '')}</td><td>${fmtDate(bisTag(tt.milk)) || '–'} / ${fmtDate(bisTag(tt.meat)) || '–'}</td><td>${esc(t.aua || '')}</td><td>${esc(t.who || '')}</td></tr>`; }).join('')}</tbody></table><p class="small">Belege 5 Jahre aufbewahren.</p>`); };
 
 /* =========================================================
    Milch: Milchgeld und Qualität
