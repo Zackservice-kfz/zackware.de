@@ -1,4 +1,5 @@
 <!doctype html>
+<script>window.__ZNF_DEMO__=true;</script>
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -6,9 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b42318">
 <meta name="description" content="ZackNotfall – der verschlüsselte Notfall-Ordner für die Familie: Vollmachten, Konten, Versicherungen, Verträge, Passwörter, Gesundheit, Bestattungswünsche. Mit Notfall-Schlüssel für den Safe, Ernstfall-Lotse mit Fristen und fertigen Briefen. Offline, ohne Abo.">
-<title>ZackNotfall – Demo</title>
+<title>ZackNotfall</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23b42318'/%3E%3Cpath d='M16 22h32v26a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z' fill='none' stroke='%23fff' stroke-width='4.5' stroke-linejoin='round'/%3E%3Cpath d='M24 22v-5a8 8 0 0 1 16 0v5' fill='none' stroke='%23fff' stroke-width='4.5'/%3E%3Cpath d='M32 30v14M25 37h14' stroke='%23fdb022' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
-<script>window.__ZNF_DEMO__=true;</script>
 
 <style>:root{--g:#b42318;--g2:#912018;--g3:#6f1a12;--gl:#fde8e5;--gll:#fff6f4;--sea:#2f7d6d;--seal:#dcefe9;--gold:#d99a2b;--goldl:#fbefd6;--red:#c0392b;--redl:#fbe6e3;--blue:#2c6e9b;--bluel:#e3eef6;--ink:#1d2329;--ink2:#3a434c;--muted:#6c737a;--bg:#f3f5f8;--card:#fff;--line:#dfe5ec;--line2:#edf1f5;--side-bg:#261311;--side-ink:#d9e1e7;--side-mut:#8fa0ad;--sh:0 1px 2px rgba(15,30,55,.05),0 6px 20px rgba(15,30,55,.06);--r:16px;--side:256px;color-scheme:light}
 [data-theme=dark]{--g:#f97066;--g2:#fda29b;--g3:#fecdca;--gl:#3a1714;--gll:#2a1210;--sea:#5cc0a8;--seal:#183630;--gold:#f2b84b;--goldl:#3a2e14;--red:#ff7b6b;--redl:#3d1d19;--blue:#7fb5e0;--bluel:#172b3b;--ink:#ece7e1;--ink2:#cfc7bf;--muted:#9a938c;--bg:#14171a;--card:#1d2125;--line:#2d3237;--line2:#24282c;--side-bg:#0e1418;--sh:0 1px 2px rgba(0,0,0,.35);color-scheme:dark}
@@ -380,7 +380,7 @@ html.big body{font-size:17px}html.big .nav button{font-size:16px}html.big .tbl t
    ========================================================= */
 const IS_DEMO = !!window.__ZNF_DEMO__;
 const APPNAME = 'ZackNotfall';
-const VERSION = '1.1';
+const VERSION = '1.2';
 const DB_NAME = 'zacknotfall' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'znf' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -1860,16 +1860,37 @@ ACTS.backup = async () => {
   downloadFile(`ZackNotfall_Sicherung_${today()}.json`, JSON.stringify({ app: 'ZackNotfall', kind: 'tresor', version: VERSION, created: new Date().toISOString(), raw: out }), 'application/json');
   data.meta.lastBackup = new Date().toISOString(); save(); render(); toast('Verschlüsselte Sicherung gespeichert. Am besten auf einen USB-Stick kopieren.', { ms: 6000 });
 };
+function neuLaden() { location.hash = ''; location.reload(); }
+/** Prüft eine Sicherungsdatei, bevor irgendetwas überschrieben wird. '' = in Ordnung. */
+function tresorPruefen(j) {
+  const v = n => String(n || '0').split('.').map(x => parseInt(x, 10) || 0), a = v(j.version), b = v(VERSION);
+  if ((a[0] - b[0] || a[1] - b[1]) > 0) return `Sie stammt aus Version ${esc(String(j.version))} – neuer als diese (${VERSION}).`;
+  const r = j.raw, kiste = x => x && typeof x === 'object' && x.e === 1 && typeof x.iv === 'string' && x.iv && typeof x.ct === 'string' && x.ct;
+  if (typeof r !== 'object' || Array.isArray(r)) return 'Die Datei ist beschädigt.';
+  if (!r.vault || typeof r.vault !== 'object' || !r.vault.pw || !r.vault.rc) return 'Der Tresor-Kopf ist beschädigt.';
+  if (!kiste(r.data)) return 'Die verschlüsselten Daten fehlen oder sind beschädigt.';
+  const kaputt = Object.keys(r).filter(k => k !== 'vault' && !kiste(r[k]));
+  return kaputt.length ? `${plural(kaputt.length, 'Eintrag ist', 'Einträge sind')} beschädigt.` : '';
+}
 ACTS.restore = async () => {
   const f = await pickFile('.json,application/json'); if (!f) return;
   let j; try { j = JSON.parse(await f.text()); } catch (e) { return toast('Die Datei ist keine gültige Sicherung.', { err: true }); }
   if (j?.app === 'ZackPflege') return toast('Das ist eine ZackPflege-Sicherung. Bitte unter Einstellungen → „Aus ZackPflege übernehmen“ laden.', { err: true, ms: 7000 });
   if (j?.app !== 'ZackNotfall' || !j.raw || !j.raw.vault) return toast('Das ist keine Sicherung von ZackNotfall.', { err: true });
+  const fehler = tresorPruefen(j); if (fehler) return toast(`Die Sicherung wurde nicht geladen: ${fehler} Es wurde nichts geändert.`, { err: true, ms: 9000 });
   const has = !!(await raw.get('vault'));
   if (has && !await confirmBox(`Sicherung vom <b>${fmtDate(String(j.created || '').slice(0, 10))}</b> laden?<br>Der Notfall-Ordner auf diesem Gerät wird dabei <b>ersetzt</b>. Danach brauchst du das Passwort (oder den Notfall-Schlüssel) <b>der Sicherung</b>.`, 'Sicherung laden', true)) return;
-  await raw.clear(); for (const [k, v] of Object.entries(j.raw)) await raw.set(k, v);
+  const alt = []; for (const k of await raw.keys()) alt.push([k, await raw.get(k)]);   // bisherigen (verschlüsselten) Stand merken
+  try {
+    await raw.clear(); for (const [k, v] of Object.entries(j.raw)) await raw.set(k, v);
+    for (const k of Object.keys(j.raw)) if ((await raw.get(k)) == null) throw new Error('Eintrag nicht gespeichert');
+  } catch (e) {
+    console.warn('Sicherung laden abgebrochen:', e);
+    try { await raw.clear(); for (const [k, v] of alt) await raw.set(k, v); } catch (e2) { console.error(e2); }
+    return toast(`Die Sicherung konnte nicht geladen werden (${e.name === 'QuotaExceededError' ? 'Speicher voll' : e.message}). Dein bisheriger Ordner ist unverändert.`, { err: true, ms: 10000 });
+  }
   try { sessionStorage.setItem(LS_PREFIX + 'locked', '1'); } catch (e) {}
-  VAULT.key = null; location.hash = ''; location.reload();
+  VAULT.key = null; neuLaden();
 };
 ACTS.wipe = async () => {
   const m = openModal({ title: 'Alles löschen', body: `<p style="margin-top:0">Damit wird der <b>komplette Notfall-Ordner</b> auf diesem Gerät gelöscht. Das geht nicht rückgängig. Hast du eine Sicherung?</p><div class="f"><label>Zum Bestätigen <b>LÖSCHEN</b> eintippen</label><input id="wpT"></div>`, foot: `<button class="btn" data-close>Abbrechen</button><button class="btn btn-red" id="wpGo">Endgültig löschen</button>` });
