@@ -290,7 +290,7 @@ svg{width:18px;height:18px;flex:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZV_DEMO__;
 const APPNAME = 'ZackVertrieb';
-const VERSION = '1.4';
+const VERSION = '1.5';
 const DB_NAME = 'zackvertrieb' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zt' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -1585,6 +1585,7 @@ ACTS.syncIn = async () => {
   save(); render(); toast(`Abgleich fertig: ${r.added} neu, ${r.updated} aktualisiert, ${r.removed} gelöscht.${r.konflikte ? ` ${r.konflikte} Einträge waren auf beiden Geräten geändert – bitte unter „Sicherung & Abgleich“ prüfen.` : ''}`, { ms: r.konflikte ? 10000 : 6000 });
 };
 function mergeData(mine, theirs, basis, quelle = 'anderes Gerät') {
+  const eigenNo = Number(mine.settings.quoteNo) || 1; mine.settings.quoteNo = Math.max(eigenNo, Number(theirs.settings.quoteNo) || 1);
   const res = { added: 0, updated: 0, removed: 0, konflikte: 0 }, delMine = mine.meta.deleted || [], delTheirs = theirs.meta.deleted || [];
   const isDel = (list, col, id) => list.some(d => d.col === col && d.id === String(id));
   COLLECTIONS.forEach(col => {
@@ -1597,7 +1598,7 @@ function mergeData(mine, theirs, basis, quelle = 'anderes Gerät') {
     const before = mine[col].length; mine[col] = mine[col].filter(x => !isDel(delTheirs, col, String(x.id))); res.removed += before - mine[col].length;
   });
   mine.meta.deleted = [...delMine, ...delTheirs.filter(d => !isDel(delMine, d.col, d.id))];
-  if ((theirs.meta.updated || '') > (mine.meta.updated || '')) { mine.owner = { ...mine.owner, ...theirs.owner }; mine.settings = { ...mine.settings, ...theirs.settings }; ['stages', 'lostReasons', 'sources', 'sellers'].forEach(k => { mine[k] = theirs[k]; }); const bl = new Map(mine.blocklist.map(b => [b.key, b])); theirs.blocklist.forEach(b => bl.set(b.key, b)); mine.blocklist = [...bl.values()]; }
+  if ((theirs.meta.updated || '') > (mine.meta.updated || '')) { mine.owner = { ...mine.owner, ...theirs.owner }; const qn = Math.max(Number(mine.settings.quoteNo) || 1, Number(theirs.settings.quoteNo) || 1); mine.settings = { ...mine.settings, ...theirs.settings, quoteNo: qn }; ['stages', 'lostReasons', 'sources', 'sellers'].forEach(k => { mine[k] = theirs[k]; }); const bl = new Map(mine.blocklist.map(b => [b.key, b])); theirs.blocklist.forEach(b => bl.set(b.key, b)); mine.blocklist = [...bl.values()]; }
   return res;
 }
 function mergePayments(a = [], b = []) { const m = new Map(a.map(p => [p.id, p])); b.forEach(p => { if (!m.has(p.id)) m.set(p.id, p); }); return [...m.values()].sort((x, y) => x.date.localeCompare(y.date)); }
