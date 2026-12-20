@@ -272,7 +272,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
    ========================================================= */
 const IS_DEMO = !!window.__ZQM_DEMO__;
 const APPNAME = 'ZackQM';
-const VERSION = '1.1';
+const VERSION = '1.2';
 const DB_NAME = 'zackqm' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zqm' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -418,6 +418,61 @@ async function loadData() {
   D.quals = Object.assign({ req: {}, has: {} }, D.quals || {});
 }
 async function saveAll() { await persist(true); }
+/* ---------- Sicherung laden: prüfen, in EINEM Schreibvorgang speichern, nachlesen (20.12.2026) ---------- */
+const vNeuer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
+const SICH_NAMEN = { staff: 'Mitarbeiter', docs: 'Dokumente', procs: 'Prozesse', parties: 'Interessierte Parteien', swot: 'SWOT', risks: 'Risiken & Chancen', fmea: 'FMEA', goals: 'Ziele', kpis: 'Kennzahlen', actions: 'Maßnahmen', ncs: 'Fehler/Reklamationen', audits: 'Audits', auditplan: 'Auditprogramm', reviews: 'Managementbewertungen', suppliers: 'Lieferanten', surveys: 'Umfragen', trainings: 'Schulungen', equip: 'Prüfmittel', hazards: 'Gefährdungen', incidents: 'Vorfälle', aspects: 'Umweltaspekte', legal: 'Rechtskataster', meters: 'Energiezähler', assets: 'Werte (Informationssicherheit)', ideas: 'Ideen', tasks: 'Aufgaben', customnorms: 'Eigene Normen', comms: 'Kommunikation', changes: 'Änderungen' };
+const istObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+function sicherungPruefen(o) {
+  const fehler = [], F = t => { if (fehler.length < 8) fehler.push(t); };
+  if (!istObj(o)) return { fehler: ['Die Datei ist keine gültige Sicherung.'] };
+  if (o.app !== 'ZackQM') return { fehler: ['Das ist keine ZackQM-Sicherung.'] };
+  if (o.version && vNeuer(o.version, VERSION)) F(`Die Sicherung stammt aus ZackQM ${o.version} – neuer als diese Version ${VERSION}. Bitte zuerst ZackQM aktualisieren.`);
+  const d = o.data;
+  if (!istObj(d)) { F('Die Sicherung ist beschädigt: Der Datenteil fehlt.'); return { fehler }; }
+  if (!istObj(d.cfg)) F('Die Sicherung ist beschädigt: Die Einstellungen fehlen oder haben einen falschen Datentyp.');
+  else { if ('norms' in d.cfg && !Array.isArray(d.cfg.norms)) F('Die Sicherung ist beschädigt: „Normen“ hat einen falschen Datentyp.'); if ('nums' in d.cfg && d.cfg.nums != null && !istObj(d.cfg.nums)) F('Die Sicherung ist beschädigt: „Nummernkreise“ hat einen falschen Datentyp.'); }
+  OBJS.filter(k => k !== 'cfg').forEach(k => { if (k in d && d[k] != null && !istObj(d[k])) F(`Die Sicherung ist beschädigt: „${k}“ hat einen falschen Datentyp.`); });
+  COLS.forEach(c => {
+    if (!(c in d) || d[c] == null) return; const n = SICH_NAMEN[c] || c;
+    if (!Array.isArray(d[c])) { F(`Der Bereich „${n}“ hat einen falschen Datentyp (keine Liste) – die Sicherung ist beschädigt.`); return; }
+    const ids = new Set(), doppelt = new Set();
+    d[c].forEach((x, i) => { if (!istObj(x)) { F(`${n}: Eintrag ${i + 1} ist beschädigt (falscher Datentyp).`); return; }
+      if (x.id === undefined || x.id === null || x.id === '') { F(`${n}: Eintrag ${i + 1} hat keine Kennung (ID).`); return; }
+      if (ids.has(String(x.id))) doppelt.add(String(x.id)); ids.add(String(x.id)); });
+    if (doppelt.size) F(`${n}: doppelte Kennung (ID) ${[...doppelt].slice(0, 3).join(', ')} – die Sicherung ist beschädigt.`);
+  });
+  return { fehler };
+}
+function sicherungAufbauen(d) {
+  const b = blankData(), neu = {};
+  for (const k of [...COLS, ...OBJS]) neu[k] = d[k] !== undefined && d[k] !== null ? JSON.parse(JSON.stringify(d[k])) : b[k];
+  neu.cfg = Object.assign(b.cfg, neu.cfg); neu.cfg.firm = istObj(neu.cfg.firm) ? neu.cfg.firm : {}; neu.cfg.nums = istObj(neu.cfg.nums) ? neu.cfg.nums : {};
+  neu.quals = Object.assign({ req: {}, has: {} }, neu.quals); neu.cfg.setup = true;
+  return neu;
+}
+const sichAnz = (n, e, m) => `${n} ${n === 1 ? e : m}`;
+const sicherungInhalt = d => [sichAnz(d.staff.length, 'Mitarbeiter', 'Mitarbeiter'), sichAnz(d.docs.length, 'Dokument', 'Dokumente'), sichAnz(d.risks.length, 'Risiko/Chance', 'Risiken & Chancen'), sichAnz(d.actions.length, 'Maßnahme', 'Maßnahmen'), sichAnz(d.ncs.length, 'Fehler/Reklamation', 'Fehler/Reklamationen'), sichAnz(d.audits.length, 'Audit', 'Audits')].join(', ');
+/* alle Bereiche in einem einzigen Schreibvorgang: klappt er nicht, bleibt im Speicher alles beim Alten */
+function dbPutAlle(obj) {
+  return new Promise((ok, no) => {
+    let tx; try { tx = _db.transaction('kv', 'readwrite'); const st = tx.objectStore('kv'); for (const [k, v] of Object.entries(obj)) st.put(JSON.parse(JSON.stringify(v)), k); }
+    catch (e) { try { tx && tx.abort(); } catch (x) {} return no(e); }
+    tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error || new Error('Schreibvorgang abgebrochen'));
+  });
+}
+async function sicherungSchreiben(neu) {
+  clearTimeout(_saveT); const offen = [..._dirty]; _dirty.clear();
+  try {
+    await dbPutAlle(neu);
+    const chk = await dbGetAll();
+    if (COLS.some(c => !Array.isArray(chk[c]) || chk[c].length !== neu[c].length) || JSON.stringify(chk.cfg) !== JSON.stringify(neu.cfg)) throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');
+    return true;
+  } catch (e) {
+    console.warn('Sicherung laden abgebrochen:', e); offen.forEach(k => _dirty.add(k)); if (offen.length) persist([]);
+    toast(`Die Sicherung konnte nicht geladen werden (${e && e.name === 'QuotaExceededError' ? 'Speicher voll' : (e && e.message) || e}). Deine bisherigen Daten sind unverändert.`, 10000);
+    return false;
+  }
+}
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(LS_PREFIX + k); if (v === null) localStorage.removeItem(LS_PREFIX + k); else localStorage.setItem(LS_PREFIX + k, v); } catch (e) { return null; } };
 
 /* Laufende Nummern je Bereich: DOK-001, MAS-2026-014 … */
@@ -2928,10 +2983,11 @@ PAGES.einstellungen = { title: 'Einstellungen', render(v, arg) {
       <div class="card"><h2>${IS_DEMO ? 'Demo zurücksetzen' : 'Alles löschen'}</h2><p class="small mut">${IS_DEMO ? 'Lädt die Beispieldaten neu.' : 'Löscht alle Daten auf diesem Gerät. Vorher unbedingt eine Sicherung speichern!'}</p><button class="btn d" id="rs">${ic('trash')} ${IS_DEMO ? 'Demo zurücksetzen' : 'Alle Daten löschen'}</button></div>`;
     $('#ex', c).onclick = () => { downloadFile(`ZackQM-Sicherung-${today()}.json`, JSON.stringify({ app: 'ZackQM', version: VERSION, date: new Date().toISOString(), data: D }), 'application/json'); ls('lastBackup', today()); toast('Sicherung gespeichert'); render(); };
     $('#im', c).onclick = async () => { const [fl] = await pickFile('.json,application/json'); if (!fl) return; let o; try { o = JSON.parse(await readAsText(fl)); } catch (e) { toast('Die Datei ist keine gültige Sicherung.'); return; }
-      if (!o || o.app !== 'ZackQM' || !o.data || !o.data.cfg) { toast('Das ist keine ZackQM-Sicherung.'); return; }
-      if (!await ask(`Sicherung vom ${fmtD((o.date || '').slice(0, 10))} laden? Die jetzigen Daten auf diesem Gerät werden ersetzt.` + (nzActive() ? '<br><br><b>Das Büro-Netz ist eingeschaltet: Die Sicherung ersetzt die Daten auf ALLEN verbundenen PCs.</b>' : ''), 'Laden', 'd')) return;
-      const b = blankData(); for (const k of [...COLS, ...OBJS]) D[k] = o.data[k] !== undefined ? o.data[k] : b[k]; D.cfg = Object.assign(b.cfg, D.cfg); D.quals = Object.assign({ req: {}, has: {} }, D.quals); D.cfg.setup = true;
-      await saveAll(); applyTheme(); toast('Sicherung geladen'); go('cockpit'); };
+      const pr = sicherungPruefen(o); if (pr.fehler.length) { toast(`Die Sicherung wurde nicht geladen: ${pr.fehler.slice(0, 3).join(' ')}${pr.fehler.length > 3 ? ` (und ${pr.fehler.length - 3} weitere Fehler)` : ''} Es wurde nichts geändert.`, 12000); return; }
+      const neu = sicherungAufbauen(o.data), wann = /^\d{4}-\d\d-\d\d/.test(String(o.date || '')) ? 'vom ' + fmtD(String(o.date).slice(0, 10)) : '(ohne Datum)';
+      if (!await ask(`Sicherung ${wann} laden?<br>Sie enthält ${sicherungInhalt(neu)}.<br><br>Die jetzigen Daten auf diesem Gerät werden ersetzt.` + (nzActive() ? '<br><br><b>Das Büro-Netz ist eingeschaltet: Die Sicherung ersetzt die Daten auf ALLEN verbundenen PCs.</b>' : ''), 'Laden', 'd')) return;
+      if (!(await sicherungSchreiben(neu))) return;
+      D = neu; await saveAll(); applyTheme(); toast('Sicherung geladen'); go('cockpit'); };
     $$('[data-csv]', c).forEach(b => b.onclick = () => { const k = b.dataset.csv, F = ENT[k].fields.filter(x => !['head', 'files'].includes(x.t)); downloadCSV(`ZackQM-${ENT[k].many}.csv`, [(ENT[k].no ? ['Nr.'] : []).concat(F.map(x => x.l))].concat(D[k].map(o => (ENT[k].no ? [o.no || ''] : []).concat(F.map(x => { const val = o[x.k]; if (x.t === 'staff') return staffName(val); if (x.t === 'staffm') return (val || []).map(staffName).join(', '); if (x.t === 'proc') return (find('procs', val) || {}).name || ''; if (x.t === 'sup') return (find('suppliers', val) || {}).name || ''; if (x.t === 'check') return val ? 'ja' : ''; if (x.t === 'date') return fmtD(val); if (Array.isArray(val)) return val.join(', '); if (x.t === 'sel') { const op = optList(x).find(y => String(y[0]) === String(val)); return op ? op[1] : val ?? ''; } return val ?? ''; }))))); });
     $('#rs', c).onclick = async () => {
       if (IS_DEMO) { if (!await ask('Demo-Daten neu laden? Deine Änderungen in der Demo gehen verloren.', 'Zurücksetzen', 'd')) return; D = blankData(); buildDemo(); await saveAll(); go('cockpit'); return; }
@@ -3194,7 +3250,7 @@ function nzBase() {
 }
 const nzInv = (c, a) => window.__TAURI_INTERNALS__.invoke(c, a || {}).catch(e => { throw e instanceof Error ? e : new Error(String(e)); });
 function nzLicKey() { try { const a = (window.__ZL_CFG__ && window.__ZL_CFG__.app) || NZ_A.app; return localStorage.getItem('zacklic_' + a.replace(/[^A-Za-z0-9]/g, '') + '_key') || ''; } catch (e) { return ''; } }
-const nzNewCode = () => String(Math.floor(100000 + Math.random() * 900000));
+const nzNewCode = () => { const b = new Uint32Array(1), lim = 4294967296 - (4294967296 % 900000); do { crypto.getRandomValues(b); } while (b[0] >= lim); return String(100000 + (b[0] % 900000)); };
 const nzToast = (m, o = {}) => NZ_A.toast(m, !!o.error);
 
 async function nzFetch(path, opt = {}) {
