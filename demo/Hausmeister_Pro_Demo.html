@@ -430,6 +430,13 @@ details.more[open] summary{border-color:var(--line-strong);background:var(--surf
 .net-choice p{margin:0 0 8px;font-size:13.5px}
 @media (max-width:700px){#netBtn span{display:none}#netBtn{padding:0 9px}}
 #netPanel table{width:100%;border-collapse:collapse;font-size:13.5px}#netPanel th,#netPanel td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}#netPanel th{font-size:12px;color:var(--muted);font-weight:600}
+.fibu-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.fibu-bar .inp{width:auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-weight:600;font-size:14.5px;color:var(--muted);cursor:pointer}
+.tab.on{color:var(--ink,inherit);border-bottom-color:var(--signal)}
+.check-list{margin:6px 0 12px;padding-left:20px}.check-list li{margin:4px 0}
+table.cashbook tr.neg td{background:rgba(220,40,40,.08)}
+@media (max-width:620px){.fibu-stats .kpi-value{font-size:22px}.tabs .tab{padding:8px 10px;font-size:13.5px}.fibu-bar .inp{flex:1}}
 </style>
 </head>
 <body>
@@ -466,7 +473,7 @@ details.more[open] summary{border-color:var(--line-strong);background:var(--surf
    © 2026 Michael Gieser – Osteel. Alle Rechte vorbehalten.
    Daten bleiben auf dem Gerät (IndexedDB, Fotos getrennt gespeichert).
    ========================================================= */
-const APP_VERSION = '9.3';
+const APP_VERSION = '9.4';
 const COPYRIGHT = '© 2026 Michael Gieser – Osteel';
 const IS_PWA = !!window.__HM_PWA__;
 const IS_DEMO = !!window.__HM_DEMO__;
@@ -474,7 +481,7 @@ const PHOTO_PREFIX = 'photo_';
 const LS_FALLBACK_PREFIX = IS_DEMO ? 'hm9demo_' : 'hm9_';
 const STORAGE_KEY = 'eskos-hausmeisterservice-v8';
 const LEGACY_KEYS = ['eskos-hausmeisterservice-v7','eskos-hausmeisterservice-v6','eskos-hausmeisterservice-v5'];
-const COLLECTIONS = ['orders','customers','properties','services','articles','tasks','offers','invoices','team','contracts','times','logs','messages','templates'];
+const COLLECTIONS = ['orders','customers','properties','services','articles','tasks','offers','invoices','team','contracts','times','logs','messages','templates','expenses','cash'];
 
 /* ---------- kleine Helfer ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -527,6 +534,7 @@ const ICON = {
   properties: '<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>',
   offers: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
   invoices: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/>',
+  fibu: '<path d="M4 3h16v18H4z"/><path d="M8 7h8M8 11h8M8 15h5"/>',
   services: '<path d="M12 2l3 7h7l-5.5 4.5 2 7.5L12 17l-6.5 4 2-7.5L2 9h7z"/>',
   articles: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
   team: '<circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -605,10 +613,10 @@ function photoSrc(ref) { if (!ref) return ''; if (String(ref).startsWith('data:'
 /** Eingebettete Fotos (bis v8) in den Fotospeicher auslagern */
 function extractPhotos(d) {
   const put = {};
-  [...d.orders, ...(d.logs || []), ...(d.properties || [])].forEach(o => { o.photos = (o.photos || []).map(ph => { if (!String(ph).startsWith('data:')) return ph; const id = newPhotoId(); put[PHOTO_PREFIX + id] = ph; photoCache.set(id, ph); return id; }); });
+  [...d.orders, ...(d.logs || []), ...(d.properties || []), ...(d.expenses || [])].forEach(o => { o.photos = (o.photos || []).map(ph => { if (!String(ph).startsWith('data:')) return ph; const id = newPhotoId(); put[PHOTO_PREFIX + id] = ph; photoCache.set(id, ph); return id; }); });
   return put;
 }
-const allPhotoIds = () => [...data.orders, ...data.logs, ...data.properties].flatMap(o => o.photos || []).filter(x => x && !String(x).startsWith('data:'));
+const allPhotoIds = () => [...data.orders, ...data.logs, ...data.properties, ...data.expenses].flatMap(o => o.photos || []).filter(x => x && !String(x).startsWith('data:'));
 async function preloadPhotos() {
   const ids = allPhotoIds().filter(x => !photoCache.has(x));
   if (!ids.length) return;
@@ -636,17 +644,18 @@ const defaultCompany = {
   logo: '', smallBusiness: false, vatRate: 19, paymentDays: 14, offerDays: 30, hourlyRate: 45,
   dunDays: 7, dunFee1: 0, dunFee2: 5, dunFee3: 10,
   footerText: 'Vielen Dank für Ihren Auftrag und die angenehme Zusammenarbeit!',
-  lastBackup: ''
+  lastBackup: '',
+  fibu: { skr: '03', method: 'ist', advisor: '', client: '', cashStart: 0, cashStartDate: '', lockedUntil: '' }
 };
 const blank = () => ({ ...Object.fromEntries(COLLECTIONS.map(k => [k, []])), company: { ...defaultCompany }, backup: { every: 7, changes: 0 } });
 
-const LABELS = { dashboard:'Übersicht', calendar:'Kalender', orders:'Aufträge', tasks:'Aufgaben', customers:'Kunden', properties:'Objekte', offers:'Angebote', invoices:'Rechnungen', contracts:'Verträge', times:'Zeiten', logs:'Protokolle', messages:'Nachrichten', services:'Leistungen', articles:'Lager', team:'Team', settings:'Einstellungen' };
-const SINGULAR = { orders:'Auftrag', customers:'Kunde', properties:'Objekt', services:'Leistung', articles:'Artikel', tasks:'Aufgabe', offers:'Angebot', invoices:'Rechnung', team:'Teammitglied', contracts:'Vertrag', times:'Zeiteintrag', logs:'Protokoll', messages:'Nachricht', templates:'Vorlage' };
+const LABELS = { fibu:'Buchhaltung', expenses:'Ausgaben', cash:'Kassenbuch', dashboard:'Übersicht', calendar:'Kalender', orders:'Aufträge', tasks:'Aufgaben', customers:'Kunden', properties:'Objekte', offers:'Angebote', invoices:'Rechnungen', contracts:'Verträge', times:'Zeiten', logs:'Protokolle', messages:'Nachrichten', services:'Leistungen', articles:'Lager', team:'Team', settings:'Einstellungen' };
+const SINGULAR = { expenses:'Ausgabe', cash:'Kassenbuchung', orders:'Auftrag', customers:'Kunde', properties:'Objekt', services:'Leistung', articles:'Artikel', tasks:'Aufgabe', offers:'Angebot', invoices:'Rechnung', team:'Teammitglied', contracts:'Vertrag', times:'Zeiteintrag', logs:'Protokoll', messages:'Nachricht', templates:'Vorlage' };
 const NAV = [
   [null, ['dashboard','calendar']],
   ['Einsatz', ['orders','tasks','times']],
   ['Kunden & Objekte', ['customers','properties','logs','messages']],
-  ['Finanzen', ['offers','invoices','contracts']],
+  ['Finanzen', ['offers','invoices','contracts','fibu']],
   ['Betrieb', ['services','articles','team','settings']]
 ];
 
@@ -671,6 +680,7 @@ function normalize(raw) {
   d.company.paymentDays = num(d.company.paymentDays) || 14;
   d.company.offerDays = num(d.company.offerDays) || 30;
   d.company.hourlyRate = num(d.company.hourlyRate);
+  { const f = { ...defaultCompany.fibu, ...(rc.fibu || {}) }; f.skr = f.skr === '04' ? '04' : '03'; f.method = f.method === 'soll' ? 'soll' : 'ist'; f.cashStart = Math.max(0, num(f.cashStart)); d.company.fibu = f; }
   ['dunFee1', 'dunFee2', 'dunFee3'].forEach(k => { d.company[k] = Math.max(0, num(d.company[k])); });
   d.company.dunDays = num(d.company.dunDays) || 7;
   d.company.smallBusiness = !!d.company.smallBusiness;
@@ -746,6 +756,8 @@ function normalize(raw) {
     while (x.photoCaps.length < x.photos.length) x.photoCaps.push('');
   });
   d.logs.forEach(x => { x.kind = LOG_KINDS.includes(x.kind) ? x.kind : 'Sonstiges'; x.date = x.date || today(); if (!Array.isArray(x.photos)) x.photos = []; });
+  d.expenses.forEach(e => { e.gross = round2(num(e.gross)); e.vat = num(e.vat); e.photos = Array.isArray(e.photos) ? e.photos : []; e.method ||= 'Überweisung'; e.category ||= 'Sonstige Kosten'; });
+  d.cash.forEach(c => { c.amount = round2(Math.abs(num(c.amount))); if (!CASH_KINDS[c.kind]) c.kind = 'Privateinlage'; });
   d.contracts.forEach(x => {
     if (!Array.isArray(x.items)) x.items = [];
     x.items = x.items.map(i => ({ desc: i.desc || '', qty: num(i.qty), unit: i.unit || '', price: num(i.price) }));
@@ -860,6 +872,17 @@ function demoData() {
     invoices: [
       { id: 81, number: `RE-${y}-001`, customer: 'Wohnbau Süd', property: 'Bürokomplex Gartenweg', date: D(-40), serviceDate: 'Vormonat', dueDate: D(-26), status: 'Bezahlt', paidDate: D(-30), items: [{ desc: 'Hausmeistertätigkeiten', qty: 1, unit: 'Pauschal', price: 235.29 }], notes: '', footerText: '' },
       { id: 82, number: `RE-${y}-002`, customer: 'Immobilien Nord GmbH', property: 'Wohnanlage Hauptstraße', date: D(-25), serviceDate: fmtDate(D(-27)), dueDate: D(-11), status: 'Offen', items: [{ desc: 'Reparatur Haupteingangstür', qty: 3, unit: 'Std.', price: 45 }, { desc: 'Türschließer Größe 3', qty: 1, unit: 'Stück', price: 89, articleId: 34 }], booked: { 34: 1 }, notes: '', footerText: '' }
+    ],
+    expenses: [
+      { id: 141, no: `B-${y}-001`, date: D(-38), supplier: 'Raiffeisen Norden', desc: 'Streusalz 40 Sack', category: 'Material / Wareneinkauf', gross: 309.40, vat: 19, method: 'Überweisung', ref: 'R-44871', photos: [] },
+      { id: 142, no: `B-${y}-002`, date: D(-30), supplier: 'Tankstelle Norden', desc: 'Diesel Transporter', category: 'Fahrzeug: Kraftstoff & laufende Kosten', gross: 88.20, vat: 19, method: 'EC-Karte', photos: [] },
+      { id: 143, no: `B-${y}-003`, date: D(-21), supplier: 'Baumarkt Osteel', desc: 'Leuchtmittel, Schrauben', category: 'Material / Wareneinkauf', gross: 31.70, vat: 19, method: 'Bar', photos: [] },
+      { id: 144, no: `B-${y}-004`, date: D(-15), supplier: 'Gartentechnik Weber', desc: 'Laubbläser Akku', category: 'Werkzeug & Kleingeräte', gross: 279.00, vat: 19, method: 'Überweisung', photos: [] },
+      { id: 145, no: `B-${y}-005`, date: D(-9), supplier: 'Bäckerei Ennen', desc: 'Frühstück Winterdienst-Team', category: 'Bewirtung', gross: 16.40, vat: 7, method: 'Bar', photos: [] },
+      { id: 146, no: `B-${y}-006`, date: D(-5), supplier: 'Mobilfunk Nord', desc: 'Handyvertrag', category: 'Telefon & Internet', gross: 34.95, vat: 19, method: 'Lastschrift', photos: [] }
+    ],
+    cash: [
+      { id: 151, no: `KB-${y}-001`, date: D(-45), kind: 'Privateinlage', amount: 200, note: 'Wechselgeld' }
     ]
   });
 }
@@ -892,7 +915,7 @@ function totals(doc, rate) {
   const net = round2((doc.items || []).reduce((s, i) => s + num(i.qty) * num(i.price), 0));
   const r = rate ?? num(doc.vatRate);
   const vat = round2(net * r / 100);
-  return { net, vat, gross: round2(net + vat), rate: r };
+  return { net, vat, gross: round2(net + vat), rate: r, groups: [{ rate: r, net, vat }], mixed: false };
 }
 /* ---------- Rechnungen: Zahlungen & Status ---------- */
 const paidOf = i => round2((i.payments || []).reduce((s, p) => s + num(p.amount), 0));
@@ -1228,7 +1251,7 @@ function contactLinks(type, x) {
   if (c.email) h += `<a href="mailto:${esc(c.email)}?subject=${encodeURIComponent(`${kind} ${x.number} – ${data.company.name}`)}&body=${encodeURIComponent(msg)}">Per E-Mail senden</a>`;
   const wa = String(c.phone || '').replace(/[^\d]/g, '').replace(/^0/, '49');
   if (wa) h += `<a href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Per WhatsApp senden</a>`;
-  if (type === 'invoices' && x.status === 'Entwurf') return '';
+  if (type === 'invoices' && (x.status === 'Entwurf' || nummerOffen(x))) return '';
   return h;
 }
 
@@ -1497,6 +1520,7 @@ function render() {
   else if (view === 'times') app.innerHTML = viewTimes();
   else if (view === 'messages') app.innerHTML = viewMessages();
   else if (view === 'settings') { app.innerHTML = viewSettings(); fillAppStatus(); if (NZ.mode === 'host') nzHostInfo(); }
+  else if (view === 'fibu') app.innerHTML = viewFibu();
   else app.innerHTML = viewTable(view);
   applySearch();
 }
@@ -1552,6 +1576,7 @@ const FORMS = {
     { k: 'contact', label: 'Ansprechpartner' }, { k: 'phone', label: 'Telefon', type: 'tel' },
     { k: 'street', label: 'Straße & Hausnummer' }, { k: 'email', label: 'E-Mail', type: 'email' },
     { k: 'zip', label: 'PLZ' }, { k: 'city', label: 'Ort' },
+    { k: 'leitwegId', label: 'Leitweg-ID / Käufer-Referenz', ph: 'nur bei Behörden oder wenn der Kunde es verlangt', hint: 'Steht in der E-Rechnung (XRechnung). Behörden geben dir ihre Leitweg-ID vor.' },
     { k: 'notes', label: 'Notizen', type: 'textarea' }
   ],
   properties: [
@@ -1652,6 +1677,26 @@ const FORMS = {
     { k: 'notes', label: 'Notizen', type: 'textarea' },
     { k: 'photos', label: 'Fotos als Nachweis', type: 'photos' }
   ],
+  expenses: [
+    { k: 'date', label: 'Datum (bezahlt am)', type: 'date', req: 1 },
+    { k: 'no', label: 'Belegnummer', req: 1, hint: 'Wird automatisch vergeben – steht auch auf dem Export.' },
+    { k: 'supplier', label: 'Lieferant / Empfänger', req: 1, ph: 'z. B. Raiffeisen, Tankstelle, Baumarkt' },
+    { k: 'desc', label: 'Wofür?', ph: 'z. B. Streusalz, Diesel Transporter' },
+    { k: 'category', label: 'Kategorie', type: 'select', opts: () => Object.keys(FIBU_CATS) },
+    { k: 'gross', label: 'Betrag brutto in €', type: 'money', req: 1, ph: 'so wie auf dem Beleg' },
+    { k: 'vat', label: 'Umsatzsteuer auf dem Beleg', type: 'select2', opts: () => [['19', '19 %'], ['7', '7 %'], ['0', 'keine (z. B. Versicherung, Gebühren)']] },
+    { k: 'method', label: 'Bezahlt per', type: 'select', opts: () => PAY_METHODS, hint: '„Bar“ erscheint automatisch im Kassenbuch.' },
+    { k: 'ref', label: 'Rechnungsnr. des Lieferanten', ph: 'optional' },
+    { k: 'notes', label: 'Notiz', type: 'textarea' },
+    { k: 'photos', label: 'Beleg fotografieren', type: 'photos', hint: 'Foto vom Kassenbon oder der Rechnung – geht mit ins Paket für den Steuerberater.' }
+  ],
+  cash: [
+    { k: 'date', label: 'Datum', type: 'date', req: 1 },
+    { k: 'kind', label: 'Art', type: 'select', opts: () => Object.keys(CASH_KINDS) },
+    { k: 'amount', label: 'Betrag in €', type: 'money', req: 1 },
+    { k: 'no', label: 'Belegnummer', req: 1 },
+    { k: 'note', label: 'Text', ph: 'z. B. Wechselgeld, Einzahlung Sparkasse' }
+  ],
   team: [
     { k: 'name', label: 'Name', req: 1 }, { k: 'role', label: 'Rolle / Qualifikation' },
     { k: 'phone', label: 'Mobilnummer', type: 'tel' }, { k: 'email', label: 'E-Mail', type: 'email' }
@@ -1669,10 +1714,10 @@ function fieldHtml(f, v) {
   let input;
   switch (f.type) {
     case 'select': {
-      const opts = [...f.opts]; if (v && !opts.includes(v)) opts.unshift(v);
+      const opts = [...(typeof f.opts === 'function' ? f.opts() : f.opts)]; if (v && !opts.includes(v)) opts.unshift(v);
       input = `<select id="${id}" name="${f.k}">${opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`; break;
     }
-    case 'select2': input = `<select id="${id}" name="${f.k}">${f.opts.map(([val, lab]) => `<option value="${esc(val)}" ${val === v ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select>`; break;
+    case 'select2': input = `<select id="${id}" name="${f.k}">${(typeof f.opts === 'function' ? f.opts() : f.opts).map(([val, lab]) => `<option value="${esc(val)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select>`; break;
     case 'team': {
       const names = data.team.map(m => m.name); if (v && !names.includes(v)) names.unshift(v);
       input = `<select id="${id}" name="${f.k}"><option value="">– niemand –</option>${names.map(n => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; break;
@@ -1717,6 +1762,8 @@ function openForm(type, preset = null, opts = {}) {
     if (type === 'services') { v.unit ||= 'Pauschal'; }
     if (type === 'times') { v.date ||= t; v.pause ??= 0; }
     if (type === 'logs') { v.kind ||= 'Winterdienst'; v.date ||= t; v.photos ||= []; if (v.kind === 'Winterdienst') { v.wAction ||= 'Geräumt und gestreut'; v.wMaterial ||= 'Streusalz'; } }
+    if (type === 'expenses') { v.date ||= t; v.no ||= nextNumber('B', data.expenses.map(x => ({ number: x.no })), +String(v.date).slice(0, 4)); v.category ||= 'Material / Wareneinkauf'; v.vat ??= data.company.smallBusiness ? '0' : '19'; v.method ||= 'Überweisung'; v.photos ||= []; }
+    if (type === 'cash') { v.date ||= t; v.kind ||= 'Privateinlage'; v.no ||= nextNumber('KB', data.cash.map(x => ({ number: x.no })), +String(v.date).slice(0, 4)); }
     if (type === 'contracts') { v.interval ||= 'Monatlich'; v.start ||= today().slice(0, 8) + '01'; v.items ||= []; }
   }
   form = { type, item, link: opts.link || null, replaces: opts.replaces || null, fromLog: opts.fromLog || null, items: clone(v.items || []), photos: [...(v.photos || [])], caps: [...(v.photoCaps || [])], rate: item && type !== 'orders' && item.status !== 'Entwurf' ? num(item.vatRate) : currentRate() };
@@ -1923,6 +1970,15 @@ function submitForm(e) {
     if (v.date > today()) return formError('Zeiten können nicht für die Zukunft eingetragen werden.');
     if (item) { item.running = false; delete item.startTs; }
   }
+  if (type === 'expenses' || type === 'cash') {
+    const amt = type === 'expenses' ? v.gross : v.amount;
+    if (!(amt > 0)) return formError('Bitte einen Betrag größer 0 eintragen.');
+    if (v.date > today()) return formError('Das Datum liegt in der Zukunft – erfasst wird, was bezahlt ist.');
+    if (fibuLocked(v.date) || (item && fibuLocked(item.date))) return formError(lockMsg());
+    if (type === 'expenses') { v.vat = num(v.vat); v.gross = round2(v.gross); }
+    if (type === 'cash') v.amount = round2(v.amount);
+    const dup = data[type].find(x => x.no === v.no && x !== item); if (dup) return formError(`Die Belegnummer ${v.no} ist schon vergeben.`);
+  }
   if (type === 'logs') {
     if (v.date > today()) return formError('Ein Protokoll beschreibt Erledigtes – das Datum liegt in der Zukunft.');
     if (v.kind === 'Winterdienst' && v.wMaterial === 'ohne Streumittel') v.wAmount = 0;
@@ -1930,7 +1986,7 @@ function submitForm(e) {
   }
   if (FORMS[type].some(x => x.type === 'items')) v.items = form.items.filter(i => String(i.desc).trim() || num(i.price)).map(i => ({ ...i, desc: String(i.desc).trim(), qty: num(i.qty), price: num(i.price) }));
   const photoPut = {}, photoDel = [];
-  if (type === 'orders' || type === 'logs' || type === 'properties') {
+  if (type === 'orders' || type === 'logs' || type === 'properties' || type === 'expenses') {
     if (type === 'properties') v.photoCaps = form.photos.map((_, i) => String(form.caps[i] || '').trim());
     v.photos = form.photos.map(ph => { if (!String(ph).startsWith('data:')) return ph; const id = newPhotoId(); photoPut[PHOTO_PREFIX + id] = ph; photoCache.set(id, ph); return id; });
     (item?.photos || []).forEach(ph => { if (!v.photos.includes(ph) && !String(ph).startsWith('data:')) { photoDel.push(PHOTO_PREFIX + ph); photoCache.delete(ph); } });
@@ -2104,7 +2160,7 @@ function handleAct(spec) {
       { link: { type: 'offers', id: x.id }, note: `Übernommen aus Angebot ${x.number}. Das Angebot wird als angenommen markiert.` });
   }
   if (k.startsWith('status-')) { x.status = k.slice(7); return done(`${x.number}: ${x.status}.`); }
-  if (k === 'print') return printDoc(type, x);
+  if (k === 'print') { if (type === 'invoices' && x.number && belegGesperrt(x, 'Drucken')) return; return printDoc(type, x); }
   if (k === 'printJob') return printJob(x);
   if (k === 'issue') {
     if (!x.items.length) return toast('Füge zuerst Positionen hinzu.', { error: true });
@@ -2115,11 +2171,15 @@ function handleAct(spec) {
     if (!x.date || x.date !== t) { x.date = t; x.dueDate = addDays(t, c.paymentDays); }
     x.vatRate = currentRate(); x.status = 'Offen';
     const msg = onIssue(x); syncStock(x); save(); render(); toast(msg);
+    if (nummerOffen(x)) return nzErstBestaetigen(x.id, false, inv => printDoc('invoices', inv));
     return printDoc('invoices', x);
   }
   if (k === 'pay') return openPayModal(x);
   if (k === 'storno' || k === 'stornoFix') return stornoInvoice(x, k === 'stornoFix');
-  if (k === 'printStorno') return printStorno(x);
+  if (k === 'printStorno') { if (belegGesperrt(x, 'Drucken', true)) return; return printStorno(x); }
+  if (k === 'einvoice') { if (belegGesperrt(x, 'Die E-Rechnung')) return; return downloadXRechnung(x); }
+  if (k === 'einvoiceStorno') { if (belegGesperrt(x, 'Die E-Rechnung', true)) return; return downloadXRechnung(x, true); }
+  if (k === 'einvShow' && x?.einvoice) { try { return showEInvoice(parseEInvoice(x.einvoice.xml), x.einvoice.xml, x.einvoice.name); } catch (e) { return toast(e.message, { error: true }); } }
   if (k === 'remind') return openDunModal(x);
   if (k === 'duplicate') {
     const copy = clone(x); delete copy.id; ['invoiceId','orderId','offerId','booked','paidDate','reminders','lastReminder','payments','storno','replaces','dunning','contractId','period','addr'].forEach(p => delete copy[p]);
@@ -2146,6 +2206,7 @@ function deleteRecord(type, x) {
   if (!x) return;
   const label = x.number || x.name || x.title;
   let msg = `„${label}“ wirklich löschen?`;
+  if (['expenses', 'cash'].includes(type) && fibuLocked(x.date)) return toast(lockMsg(), { error: true, ms: 7000 });
   if (type === 'invoices' && x.status !== 'Entwurf') return toast(`Rechnung ${x.number} ist gestellt und muss aufbewahrt werden. Bitte stornieren statt löschen.`, { error: true, ms: 6000 });
   if (type === 'invoices') msg = 'Diesen Rechnungsentwurf löschen?';
   if (type === 'times' && lockedTime(x)) return toast(`Diese Zeit steht schon auf der Rechnung ${lockedTime(x).number} und muss erhalten bleiben.`, { error: true, ms: 6000 });
@@ -2179,7 +2240,7 @@ function deleteRecord(type, x) {
     data.invoices.forEach(i => { if (i.offerId === x.id) delete i.offerId; });
   }
   data[type] = data[type].filter(r => r !== x);
-  if (['orders', 'logs', 'properties'].includes(type) && (x.photos || []).length) {
+  if (['orders', 'logs', 'properties', 'expenses'].includes(type) && (x.photos || []).length) {
     const del = x.photos.filter(ph => !String(ph).startsWith('data:')); del.forEach(ph => photoCache.delete(ph));
     data.backup.changes = num(data.backup.changes) + 1; persist({ del: del.map(ph => PHOTO_PREFIX + ph) });
     toast(`${SINGULAR[type]} gelöscht.`); return render();
@@ -2319,7 +2380,7 @@ function itemsTable(doc, withTax = true) {
     <tr class="g"><td>Gesamtbetrag</td><td class="r">${euro(t.gross)}</td></tr></table>
     ${!t.rate && c.smallBusiness ? '<p style="font-size:9pt">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>' : ''}` : ''}`;
 }
-function printDoc(type, doc) {
+function invoiceParts(doc, type = 'invoices') {
   const c = data.company, isInv = type === 'invoices', t = totals(doc);
   const prop = propertyOf(doc.property);
   const title = isInv ? (doc.status === 'Storniert' ? 'Stornierte Rechnung' : doc.status === 'Entwurf' ? 'Rechnungsentwurf' : 'Rechnung') : 'Angebot';
@@ -2344,8 +2405,9 @@ function printDoc(type, doc) {
     ${doc.footerText ? `<p class="pre" style="margin-top:16px">${esc(doc.footerText)}</p>` : ''}
     <p style="margin-top:18px">Mit freundlichen Grüßen<br><br>${esc(c.owner)}</p>
     ${footerBlock()}`;
-  printHTML(`${title} ${doc.number || ''} – ${doc.customer}`, body);
+  return [`${title} ${doc.number || ''} – ${doc.customer}`, body];
 }
+function printDoc(type, doc) { const [title, body] = invoiceParts(doc, type); printHTML(title, body); }
 function dunIntro(level) {
   return level === 1 ? 'sicher ist es Ihrer Aufmerksamkeit entgangen: Für die unten genannte Rechnung ist noch ein Betrag offen. Wir bitten Sie freundlich um Ausgleich.'
     : level === 2 ? 'leider konnten wir bis heute keinen Zahlungseingang feststellen. Wir bitten Sie dringend, den offenen Betrag zu überweisen.'
@@ -2376,6 +2438,7 @@ function dunMail(inv, dn) {
   location.href = `mailto:${encodeURIComponent(cu?.email || '')}?subject=${encodeURIComponent(`${DUN_NAMES[dn.level]} zu Rechnung ${inv.number}`)}&body=${encodeURIComponent(body)}`;
 }
 function openDunModal(inv) {
+  if (belegGesperrt(inv, 'Mahnen')) return;
   const can = canDun(inv), next = dunLevel(inv) + 1, c = data.company;
   const hist = (inv.dunning || []).map((d, n) => `<div><span>${DUN_NAMES[d.level]} · ${fmtDate(d.date)} · Frist ${fmtDate(d.due)}${d.fee ? ' · Gebühr ' + euro(d.fee) : ''}</span><button type="button" class="btn btn-ghost btn-sm" onclick="printReminder(byId('invoices', ${inv.id}), byId('invoices', ${inv.id}).dunning[${n}])">Nochmal drucken</button></div>`).join('');
   openModal({
@@ -3018,6 +3081,601 @@ function billContracts() {
 /* =========================================================
    Feste Rechnungen: Stellen, Storno, Zahlungen
    ========================================================= */
+/* ---------- Hausmeister-Netz: Nummer erst nach Bestätigung durch den Haupt-PC verwenden ----------
+   Eine im Netz gestellte Rechnung (oder Stornorechnung) gilt als unbestätigt, bis der Haupt-PC sie gespeichert hat.
+   Bis dahin kann sich die Nummer noch ändern (anderer PC war schneller) – deshalb kein Druck, keine E-Rechnung, keine Mahnung, keine Mail. */
+const nzOffenKey = (inv, st) => (st ? 'st:' : '') + String(inv.id);
+const nzIstOffen = (inv, st) => !!inv && nzActive() && Array.isArray(NZ.offen) && NZ.offen.includes(nzOffenKey(inv, st));
+const nummerOffen = inv => nzIstOffen(inv, false);
+const stornoOffen = inv => nzIstOffen(inv, true);
+function nzOffenMerken(inv, st) { if (!nzActive()) return; const k = nzOffenKey(inv, st); NZ.offen = Array.isArray(NZ.offen) ? NZ.offen : []; if (!NZ.offen.includes(k)) { NZ.offen.push(k); nzSave(); } }
+/** liefert true = gesperrt (Meldung wurde gezeigt) */
+function belegGesperrt(inv, was = 'Drucken und Versenden', st = false) {
+  if (!nzIstOffen(inv, st)) return false;
+  toast(`${st ? 'Stornorechnung ' + (inv.storno?.number || '') : 'Rechnung ' + inv.number}: Die Nummer ist vom Haupt-PC noch nicht bestätigt. ${was} geht erst, wenn der Haupt-PC wieder erreichbar ist – so wird keine Nummer doppelt verschickt.`, { error: true, ms: 10000 });
+  return true;
+}
+const offenHinweis = inv => nummerOffen(inv) || stornoOffen(inv) ? `<div class="form-error"><b>Nummer noch nicht bestätigt.</b> Der Haupt-PC war beim Stellen nicht erreichbar. Bitte noch nicht drucken oder versenden – die Nummer kann sich noch ändern. Sobald der Haupt-PC erreichbar ist, ist alles freigegeben.</div>` : '';
+/** Nach dem Stellen im Netz: kurz auf die Bestätigung warten, dann drucken – sonst Hinweis */
+async function nzErstBestaetigen(id, st, tun) {
+  for (let i = 0; i < 24; i++) {
+    const inv = byId('invoices', id); if (!inv || !nzIstOffen(inv, st)) return inv && tun(inv);
+    if (net.on && !net.busy) { try { await nzTick(); } catch (e) {} }
+    await new Promise(r => setTimeout(r, 250));
+  }
+  const inv = byId('invoices', id);
+  if (inv && nzIstOffen(inv, st)) toast(`${st ? 'Stornorechnung ' + (inv.storno?.number || '') : 'Rechnung ' + inv.number} ist gespeichert, die Nummer ist vom Haupt-PC aber noch nicht bestätigt. Drucken geht, sobald der Haupt-PC erreichbar ist.`, { error: true, ms: 10000 });
+  else if (inv) tun(inv);
+}
+/* ---------- Gemeinsame Namen mit ZackService (Buchhaltung, E-Rechnung) ---------- */
+const FILEBASE = IS_DEMO ? 'hausmeister_pro_demo' : 'hausmeister_pro';
+const isKfz = () => false;
+const itemRate = (i, r) => r;
+const lineNet = i => round2(num(i.qty) * num(i.price));
+const vatLabel = t => `${fmtNum(t.rate)} %`;
+const pageWrap = b => `<table class="pl"><tbody><tr><td>${b}</td></tr></tbody><tfoot><tr><td><div class="pl-space"></div></td></tr></tfoot></table>`;
+/* =========================================================
+   Buchhaltung: Ausgaben, Kassenbuch, Übersicht, Export für den Steuerberater (DATEV + Listen + Belege)
+   ========================================================= */
+/** Kategorien mit Konten (SKR 03 / SKR 04). auto = Automatikkonto mit Vorsteuer, ohne Steuerschlüssel */
+const FIBU_CATS = {
+  'Material / Wareneinkauf': { a: ['3400', '5400'], a7: ['3300', '5300'], a0: ['3200', '5200'], auto: true },
+  'Fahrzeugeinkauf (Handel)': { a: ['3400', '5400'], a0: ['3220', '5220'], auto: true },
+  'Fremdleistungen / Subunternehmer': { a: ['3100', '5900'] },
+  'Werkzeug & Kleingeräte': { a: ['4985', '6845'] },
+  'Fahrzeug: Kraftstoff & laufende Kosten': { a: ['4530', '6530'] },
+  'Fahrzeug: Reparatur & Wartung': { a: ['4540', '6540'] },
+  'Miete & Nebenkosten': { a: ['4210', '6310'] },
+  'Strom, Gas, Wasser': { a: ['4240', '6325'] },
+  'Versicherungen': { a: ['4360', '6400'] },
+  'Beiträge (Kammer, Verbände)': { a: ['4380', '6420'] },
+  'Telefon & Internet': { a: ['4920', '6805'] },
+  'Büromaterial & Porto': { a: ['4930', '6815'] },
+  'Werbung': { a: ['4600', '6600'] },
+  'Fortbildung': { a: ['4945', '6821'] },
+  'Bewirtung': { a: ['4650', '6640'] },
+  'Reisekosten': { a: ['4660', '6650'] },
+  'Bankgebühren': { a: ['4970', '6855'] },
+  'Sonstige Kosten': { a: ['4900', '6300'] },
+  'Umsatzsteuer an das Finanzamt': { a: ['1780', '3820'], noResult: true }
+};
+const FIBU_ACC = { bank: ['1200', '1800'], cash: ['1000', '1600'], debtor: ['1400', '1200'], r19: ['8400', '4400'], r7: ['8300', '4300'], r0: ['8100', '4100'], rKU: ['8192', '4184'], d0: ['8193', '4138'], d19: ['8191', '4136'], offset: ['1590', '1370'], rOther: ['8200', '4200'], fee: ['2700', '4830'], privOut: ['1800', '2100'], privIn: ['1890', '2180'] };
+const FIBU_AUTO = ['3400', '3300', '8400', '8300', '5400', '5300', '4400', '4300'];
+const PAY_METHODS = ['Überweisung', 'EC-Karte', 'Lastschrift', 'PayPal', 'Bar', 'Sonstiges'];
+const CASH_KINDS = { 'Privateinlage': 1, 'Privatentnahme': -1, 'Bank → Kasse (abgehoben)': 1, 'Kasse → Bank (eingezahlt)': -1 };
+const fibuCfg = () => data.company.fibu;
+const skrIx = () => fibuCfg().skr === '04' ? 1 : 0;
+const isCash = m => m === 'Bar';
+const viaOf = m => m === 'Inzahlungnahme' ? 'offset' : isCash(m) ? 'cash' : 'bank';
+const rateNum = r => r === 'fee' || r === 'd0' ? 0 : r === 'd19' ? 19 : r;
+const rateLbl = r => r === 'd0' ? 'Gebrauchtwagen § 25a – Einkaufsanteil (ohne USt)' : r === 'd19' ? 'Gebrauchtwagen § 25a – Differenz (19 % USt)' : data.company.smallBusiness ? 'Erlöse (Kleinunternehmer)' : `Erlöse ${fmtNum(r)} % USt`;
+/** Anteile einer Rechnung je Steuer – bei Differenzbesteuerung: Einkaufsanteil ohne USt + Differenz mit 19 % */
+function revParts(inv, t = totals(inv)) {
+  if (inv.diff) { const price = t.gross, d0 = round2(Math.max(0, Math.min(num(inv.diff.buy), price))); return [{ rate: 'd0', gross: d0 }, { rate: 'd19', gross: round2(price - d0) }].filter(x => x.gross); }
+  return t.groups.filter(g => g.net || g.vat).map(g => ({ rate: g.rate, gross: round2(g.net + g.vat) }));
+}
+const fibuLocked = date => !!(fibuCfg().lockedUntil && date && date <= fibuCfg().lockedUntil);
+const lockMsg = () => `Der Zeitraum bis ${fmtDate(fibuCfg().lockedUntil)} ist an den Steuerberater übergeben und gesperrt. Änderungen bitte mit ihm absprechen (Freigabe unter Buchhaltung → Export).`;
+/** Ausgabe: netto/Vorsteuer aus dem Bruttobetrag (Kleinunternehmer: keine Vorsteuer) */
+function expSplit(e) {
+  const g = round2(num(e.gross)), r = data.company.smallBusiness || FIBU_CATS[e.category]?.noResult ? 0 : num(e.vat);
+  const net = round2(g / (1 + r / 100)); return { gross: g, rate: r, net, vat: round2(g - net) };
+}
+/* ---------- Zeitraum ---------- */
+let fibuTab = 'overview', fibuP = { mode: 'q', y: new Date().getFullYear(), n: Math.floor(new Date().getMonth() / 3) + 1 };
+function periodRange(p = fibuP) {
+  const y = p.y;
+  if (p.mode === 'y') return [`${y}-01-01`, `${y}-12-31`];
+  const m0 = p.mode === 'q' ? (p.n - 1) * 3 + 1 : p.n, m1 = p.mode === 'q' ? m0 + 2 : m0;
+  return [`${y}-${pad(m0)}-01`, toISO(new Date(y, m1, 0))];
+}
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const periodName = (p = fibuP) => p.mode === 'y' ? `Jahr ${p.y}` : p.mode === 'q' ? `${p.n}. Quartal ${p.y}` : `${MONTHS[p.n - 1]} ${p.y}`;
+const inRange = (d, [a, b]) => !!d && d >= a && d <= b;
+/* ---------- Einnahmen ---------- */
+/** Einnahmen im Zeitraum. Ist-Versteuerung: nach Zahlungseingang (anteilig je Steuersatz). Soll: nach Rechnungsdatum, Storno als Minus. */
+function fibuRevenue(range) {
+  const out = [], soll = fibuCfg().method === 'soll';
+  data.invoices.filter(i => i.status !== 'Entwurf' && i.number).forEach(inv => {
+    const t = totals(inv), gr = revParts(inv, t);
+    if (soll) {
+      const add = (date, sign, note) => gr.forEach(g => { const gross = round2(sign * g.gross), net = round2(gross / (1 + rateNum(g.rate) / 100)); out.push({ date, inv, rate: g.rate, net, vat: round2(gross - net), gross, via: 'debtor', text: note }); });
+      if (inRange(inv.date, range)) add(inv.date, 1, inv.customer);
+      if (inv.status === 'Storniert' && inv.storno && inRange(inv.storno.date, range)) add(inv.storno.date, -1, `Storno ${inv.storno.number || ''} ${inv.customer}`);
+      return;
+    }
+    const fees = feesOf(inv), base = round2(t.gross + fees);
+    if (base <= 0) return;
+    (inv.payments || []).filter(p => !isTransfer(p) && num(p.amount) && inRange(p.date, range)).forEach(p => {
+      const amt = round2(num(p.amount)), parts = gr.map(g => ({ rate: g.rate, share: g.gross / base }));
+      if (fees > 0) parts.push({ rate: 'fee', share: fees / base });
+      let left = amt;
+      parts.forEach((x, k) => {
+        const gross = k === parts.length - 1 ? round2(left) : round2(amt * x.share); left = round2(left - gross);
+        if (!gross) return;
+        const net = round2(gross / (1 + rateNum(x.rate) / 100));
+        out.push({ date: p.date, inv, pay: p, rate: x.rate, net, vat: round2(gross - net), gross, via: viaOf(p.method), text: inv.customer });
+      });
+    });
+  });
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+/** Zahlungseingänge (für Soll: Ausgleich der Forderungen) */
+const payEvents = range => data.invoices.flatMap(inv => (inv.payments || []).filter(p => !isTransfer(p) && num(p.amount) && inRange(p.date, range)).map(p => ({ date: p.date, inv, pay: p, amount: round2(num(p.amount)), via: viaOf(p.method) }))).sort((a, b) => a.date.localeCompare(b.date));
+const expensesIn = range => data.expenses.filter(e => inRange(e.date, range)).sort((a, b) => a.date.localeCompare(b.date) || String(a.no).localeCompare(String(b.no)));
+function fibuSummary(range) {
+  const rev = fibuRevenue(range), byRate = {}, byCat = {};
+  let fees = 0;
+  rev.forEach(r => { if (r.rate === 'fee') { fees = round2(fees + r.gross); return; } const k = r.rate; byRate[k] ||= { rate: k, net: 0, vat: 0, gross: 0 }; byRate[k].net = round2(byRate[k].net + r.net); byRate[k].vat = round2(byRate[k].vat + r.vat); byRate[k].gross = round2(byRate[k].gross + r.gross); });
+  expensesIn(range).forEach(e => { const s = expSplit(e), k = FIBU_CATS[e.category] ? e.category : 'Sonstige Kosten'; byCat[k] ||= { cat: k, net: 0, vat: 0, gross: 0, n: 0 }; const c = byCat[k]; c.net = round2(c.net + s.net); c.vat = round2(c.vat + s.vat); c.gross = round2(c.gross + s.gross); c.n++; });
+  const ord = r => r === 'd19' ? 18.5 : r === 'd0' ? -1 : r, rates = Object.values(byRate).sort((a, b) => ord(b.rate) - ord(a.rate)), cats = Object.values(byCat).sort((a, b) => b.net - a.net);
+  const revNet = round2(rates.reduce((s, x) => s + x.net, 0) + fees), ust = round2(rates.reduce((s, x) => s + x.vat, 0));
+  const costCats = cats.filter(c => !FIBU_CATS[c.cat]?.noResult);
+  const expNet = round2(costCats.reduce((s, c) => s + c.net, 0)), vst = round2(cats.reduce((s, c) => s + c.vat, 0));
+  const ustPaid = round2(cats.filter(c => FIBU_CATS[c.cat]?.noResult).reduce((s, c) => s + c.gross, 0));
+  return { rates, cats, fees, revNet, ust, expNet, vst, zahllast: round2(ust - vst), result: round2(revNet - expNet), ustPaid, nRev: rev.length };
+}
+/* ---------- Kassenbuch ---------- */
+function cashRows() {
+  const rows = [];
+  data.invoices.forEach(inv => (inv.payments || []).filter(p => !isTransfer(p) && isCash(p.method) && num(p.amount)).forEach(p => rows.push({ date: p.date, text: `Zahlung ${inv.number} · ${inv.customer}`, ref: inv.number, amount: round2(num(p.amount)), src: 'inv', id: inv.id })));
+  data.expenses.filter(e => isCash(e.method)).forEach(e => rows.push({ date: e.date, text: `${e.supplier}${e.desc ? ' · ' + e.desc : ''}`, ref: e.no, amount: -round2(num(e.gross)), src: 'exp', id: e.id }));
+  data.cash.forEach(c => rows.push({ date: c.date, text: `${c.kind}${c.note ? ' · ' + c.note : ''}`, ref: c.no || '', amount: round2((CASH_KINDS[c.kind] || 1) * num(c.amount)), src: 'cash', id: c.id }));
+  return rows.sort((a, b) => a.date.localeCompare(b.date) || (b.amount > 0) - (a.amount > 0));
+}
+function cashBook(range) {
+  const cfg = fibuCfg(), all = cashRows().filter(r => !cfg.cashStartDate || r.date >= cfg.cashStartDate);
+  let bal = round2(num(cfg.cashStart)), neg = null;
+  const before = all.filter(r => r.date < range[0]); before.forEach(r => { bal = round2(bal + r.amount); });
+  const start = bal, rows = all.filter(r => inRange(r.date, range)).map(r => { bal = round2(bal + r.amount); if (bal < -0.004 && !neg) neg = r.date; return { ...r, bal }; });
+  return { start, end: bal, rows, neg };
+}
+/* ---------- Ansicht ---------- */
+function viewFibu() {
+  const range = periodRange(), cfg = fibuCfg(), y0 = new Date().getFullYear();
+  const years = [...new Set([y0 + 1, y0, y0 - 1, y0 - 2, ...data.invoices.map(i => +String(i.date).slice(0, 4)), ...data.expenses.map(e => +String(e.date).slice(0, 4))].filter(Boolean))].sort((a, b) => b - a);
+  const sel = fibuP.mode === 'm' ? MONTHS.map((m, i) => [i + 1, m]) : fibuP.mode === 'q' ? [1, 2, 3, 4].map(q => [q, `${q}. Quartal`]) : [];
+  const bar = `<div class="fibu-bar">
+    <select id="fibuMode" class="inp">${[['m', 'Monat'], ['q', 'Quartal'], ['y', 'Jahr']].map(([v, l]) => `<option value="${v}" ${fibuP.mode === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    ${sel.length ? `<select id="fibuN" class="inp">${sel.map(([v, l]) => `<option value="${v}" ${fibuP.n === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}
+    <select id="fibuY" class="inp">${years.map(y => `<option ${fibuP.y === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
+    <span class="muted" style="font-size:13px">${fmtDate(range[0])} – ${fmtDate(range[1])}${cfg.lockedUntil && range[0] <= cfg.lockedUntil ? ` · <span class="pill">übergeben bis ${fmtDate(cfg.lockedUntil)}</span>` : ''}</span></div>
+    <div class="tabs">${[['overview', 'Übersicht'], ['expenses', 'Ausgaben'], ['cash', 'Kassenbuch'], ['export', 'Export für den Steuerberater']].map(([k, l]) => `<button class="tab ${fibuTab === k ? 'on' : ''}" data-do="fibuTab:${k}">${l}</button>`).join('')}</div>`;
+  const body = fibuTab === 'expenses' ? fibuExpenses(range) : fibuTab === 'cash' ? fibuCash(range) : fibuTab === 'export' ? fibuExport(range) : fibuOverview(range);
+  return `${pageHead('Buchhaltung', `Einnahmen, Ausgaben und Kassenbuch – und alles für deinen Steuerberater. ${cfg.method === 'soll' ? 'Soll-Versteuerung: Einnahmen nach Rechnungsdatum.' : 'Ist-Versteuerung: Einnahmen nach Zahlungseingang.'}`,
+    `<button class="btn btn-ghost" data-new="cash">Kassenbuchung</button><button class="btn btn-ghost" data-do="einvPick" title="XRechnung oder ZUGFeRD-PDF vom Lieferanten">E-Rechnung einlesen</button><button class="btn btn-primary" data-new="expenses">${svg('plus')} Ausgabe erfassen</button>`)}${bar}${body}`;
+}
+function fibuOverview(range) {
+  const s = fibuSummary(range), ku = data.company.smallBusiness, cb = cashBook(range);
+  const tile = (l, v, sub, cls = '') => `<div class="kpi" style="cursor:default"><div class="kpi-label">${l}</div><div class="kpi-value" style="${cls === 'bad' ? 'color:var(--bad-fg)' : ''}">${v}</div>${sub ? `<div class="kpi-note">${sub}</div>` : ''}</div>`;
+  const rateRows = s.rates.map(r => `<tr><td>${esc(rateLbl(r.rate))}</td><td class="r num">${euro(r.net)}</td><td class="r num">${ku ? '–' : euro(r.vat)}</td><td class="r num">${euro(r.gross)}</td></tr>`).join('') + (s.fees ? `<tr><td>Mahngebühren (ohne USt)</td><td class="r num">${euro(s.fees)}</td><td class="r">–</td><td class="r num">${euro(s.fees)}</td></tr>` : '');
+  const catRows = s.cats.map(c => `<tr class="${FIBU_CATS[c.cat]?.noResult ? 'muted' : ''}"><td>${esc(c.cat)} <span class="muted">(${c.n})</span>${FIBU_CATS[c.cat]?.noResult ? ' <span class="muted">– kein Aufwand</span>' : ''}</td><td class="r num">${euro(c.net)}</td><td class="r num">${ku ? '–' : euro(c.vat)}</td><td class="r num">${euro(c.gross)}</td></tr>`).join('');
+  const kz = (k, l, v, steuer) => `<tr><td><b>Kz ${k}</b> ${l}</td><td class="r num">${v}</td><td class="r num">${steuer ?? ''}</td></tr>`;
+  const r19a = s.rates.find(r => r.rate === 19), r19d = s.rates.find(r => r.rate === 'd19'), r19 = r19a || r19d ? { net: round2((r19a?.net || 0) + (r19d?.net || 0)), vat: round2((r19a?.vat || 0) + (r19d?.vat || 0)) } : null, r7 = s.rates.find(r => r.rate === 7), other = s.rates.filter(r => typeof r.rate === 'number' && r.rate !== 19 && r.rate !== 7 && r.rate !== 0);
+  return `<div class="kpis fibu-stats">${tile('Einnahmen netto', euro(s.revNet), ku ? 'ohne Umsatzsteuer' : `+ ${euro(s.ust)} USt`)}${tile('Ausgaben netto', euro(s.expNet), ku ? 'inkl. Umsatzsteuer (keine Vorsteuer)' : `+ ${euro(s.vst)} Vorsteuer`)}${tile('Ergebnis', euro(s.result), 'Einnahmen − Ausgaben (netto)', s.result < 0 ? 'bad' : 'ok')}${ku ? tile('Kassenbestand', euro(cb.end), `am ${fmtDate(range[1])}`) : tile(s.zahllast >= 0 ? 'USt an das Finanzamt' : 'Erstattung vom Finanzamt', euro(Math.abs(s.zahllast)), 'Umsatzsteuer − Vorsteuer')}</div>
+  <div class="settings-grid" style="margin-top:16px">
+    <div class="panel"><div class="panel-head"><h3>Einnahmen</h3><span class="muted" style="font-size:13px">${fibuCfg().method === 'soll' ? 'nach Rechnungsdatum' : 'nach Zahlungseingang'}</span></div>
+      ${s.rates.length || s.fees ? `<div class="table-wrap"><table class="data"><thead><tr><th></th><th class="r">netto</th><th class="r">USt</th><th class="r">brutto</th></tr></thead><tbody>${rateRows}</tbody></table></div>` : '<p class="empty-note">Keine Einnahmen in diesem Zeitraum.</p>'}</div>
+    <div class="panel"><div class="panel-head"><h3>Ausgaben</h3><button class="btn btn-ghost btn-sm" data-do="fibuTab:expenses">Alle Ausgaben</button></div>
+      ${s.cats.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Kategorie</th><th class="r">netto</th><th class="r">Vorsteuer</th><th class="r">brutto</th></tr></thead><tbody>${catRows}</tbody></table></div>` : '<p class="empty-note">Keine Ausgaben in diesem Zeitraum. Belege erfasst du über „Ausgabe erfassen“.</p>'}</div>
+  </div>
+  ${ku ? `<div class="form-note" style="margin-top:16px">Kleinunternehmer nach § 19 UStG: keine Umsatzsteuer-Voranmeldung. Die Ausgaben zählen mit dem vollen Betrag.</div>` : `<div class="panel" style="margin-top:16px"><div class="panel-head"><h3>Zahlen für die Umsatzsteuer-Voranmeldung</h3><span class="muted" style="font-size:13px">${periodName()} · zur Kontrolle</span></div>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Kennzahl</th><th class="r">Bemessungsgrundlage</th><th class="r">Steuer</th></tr></thead><tbody>
+    ${kz(81, 'Umsätze 19 %', euro(Math.floor(r19?.net || 0)), euro(r19?.vat || 0))}${kz(86, 'Umsätze 7 %', euro(Math.floor(r7?.net || 0)), euro(r7?.vat || 0))}${other.map(r => kz(35, `Umsätze ${fmtNum(r.rate)} %`, euro(Math.floor(r.net)), euro(r.vat))).join('')}
+    ${kz(66, 'Vorsteuer', '', euro(s.vst))}<tr><td><b>Kz 83 ${s.zahllast >= 0 ? 'Vorauszahlung' : 'Erstattung'}</b></td><td></td><td class="r num"><b>${euro(s.zahllast)}</b></td></tr></tbody></table></div>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">Die Voranmeldung selbst macht dein Steuerberater oder du über ELSTER. ${s.ustPaid ? `Im Zeitraum an das Finanzamt gezahlt: ${euro(s.ustPaid)}.` : ''}</p></div>`}
+  ${cb.neg ? `<div class="form-error" style="margin-top:16px">Kassenbuch: Am ${fmtDate(cb.neg)} wäre der Kassenbestand negativ. Das geht in einer echten Kasse nicht – bitte Anfangsbestand, Privateinlage oder Bank → Kasse prüfen.</div>` : ''}`;
+}
+function fibuExpenses(range) {
+  const list = expensesIn(range), ku = data.company.smallBusiness;
+  const sum = list.reduce((a, e) => { const s = expSplit(e); a.n += s.net; a.v += s.vat; a.g += s.gross; return a; }, { n: 0, v: 0, g: 0 });
+  const rows = list.map(e => { const s = expSplit(e), ph = (e.photos || [])[0];
+    return `<tr><td class="num">${fmtDate(e.date)}<div class="cell-sub">${esc(e.no || '')}</div></td>
+      <td><div class="cell-title" data-act="edit:expenses:${e.id}">${esc(e.supplier)}</div><div class="cell-sub">${esc(e.desc || '')}${e.ref ? ' · Beleg ' + esc(e.ref) : ''}</div></td>
+      <td class="cell-sub">${esc(e.category)}</td><td class="cell-sub">${esc(e.method)}</td>
+      <td class="r num">${euro(s.net)}<div class="cell-sub">${ku ? '' : fmtNum(s.rate) + ' % · ' + euro(s.vat)}</div></td><td class="r num"><b>${euro(s.gross)}</b></td>
+      <td>${e.einvoice ? `<button class="btn btn-ghost btn-sm" data-act="einvShow:expenses:${e.id}">E-Rechnung</button>` : ''}${ph ? `<button class="btn btn-ghost btn-sm" data-act="photos:expenses:${e.id}">Beleg</button>` : e.einvoice ? '' : '<span class="pill warn">ohne Foto</span>'}</td>
+      <td class="r">${fibuLocked(e.date) ? '<span class="pill">übergeben</span>' : `<button class="btn btn-ghost btn-sm" data-act="edit:expenses:${e.id}">Bearbeiten</button>`}</td></tr>`; }).join('');
+  return `<div class="panel"><div class="panel-head"><h3>Ausgaben · ${periodName()}</h3><span class="muted">${plural(list.length, 'Beleg', 'Belege')} · ${euro(sum.g)}</span></div>
+    ${list.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Datum</th><th>Lieferant / Wofür</th><th>Kategorie</th><th>Bezahlt</th><th class="r">netto</th><th class="r">brutto</th><th>Foto</th><th></th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><td colspan="4"><b>Summe</b></td><td class="r num"><b>${euro(sum.n)}</b>${ku ? '' : `<div class="cell-sub">Vorsteuer ${euro(sum.v)}</div>`}</td><td class="r num"><b>${euro(sum.g)}</b></td><td colspan="2"></td></tr></tfoot></table></div>`
+      : `<p class="empty-note">Noch keine Ausgaben in diesem Zeitraum. Tipp: Beleg direkt mit dem Handy fotografieren – „Ausgabe erfassen“.</p>`}</div>`;
+}
+function fibuCash(range) {
+  const cb = cashBook(range), cfg = fibuCfg();
+  const rows = cb.rows.map(r => `<tr class="${r.bal < -0.004 ? 'neg' : ''}"><td class="num">${fmtDate(r.date)}</td><td>${r.src === 'cash' && !fibuLocked(r.date) ? `<span class="cell-title" data-act="edit:cash:${r.id}">${esc(r.text)}</span>` : r.src === 'exp' ? `<span class="cell-title" data-act="edit:expenses:${r.id}">${esc(r.text)}</span>` : esc(r.text)}</td><td class="cell-sub">${esc(r.ref || '')}</td>
+    <td class="r num">${r.amount > 0 ? euro(r.amount) : ''}</td><td class="r num">${r.amount < 0 ? euro(-r.amount) : ''}</td><td class="r num"><b>${euro(r.bal)}</b></td></tr>`).join('');
+  return `<div class="panel"><div class="panel-head"><h3>Kassenbuch · ${periodName()}</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" data-do="cashStart">Anfangsbestand</button><button class="btn btn-ghost btn-sm" data-do="printCash">Drucken</button></div></div>
+    <p class="muted" style="margin-top:0;font-size:13.5px">Hier landen automatisch alle <b>Barzahlungen</b> von Kunden und alle bar bezahlten Ausgaben. Privateinlagen, Entnahmen und Geld von/zur Bank trägst du über „Kassenbuchung“ ein.</p>
+    ${cb.neg ? `<div class="form-error">Am ${fmtDate(cb.neg)} wird der Bestand negativ – das ist in einer echten Kasse unmöglich. Fehlt eine Einlage oder „Bank → Kasse“?</div>` : ''}
+    <div class="table-wrap"><table class="data cashbook"><thead><tr><th>Datum</th><th>Text</th><th>Beleg</th><th class="r">Einnahme</th><th class="r">Ausgabe</th><th class="r">Bestand</th></tr></thead>
+    <tbody><tr class="muted"><td class="num">${fmtDate(range[0])}</td><td colspan="4">Anfangsbestand${cfg.cashStartDate && cfg.cashStartDate > range[0] ? ` (Kasse geführt ab ${fmtDate(cfg.cashStartDate)})` : ''}</td><td class="r num"><b>${euro(cb.start)}</b></td></tr>${rows}
+    <tr><td class="num">${fmtDate(range[1])}</td><td colspan="4"><b>Endbestand</b></td><td class="r num"><b>${euro(cb.end)}</b></td></tr></tbody></table></div></div>`;
+}
+function fibuExport(range) {
+  const cfg = fibuCfg(), s = fibuSummary(range), ex = expensesIn(range), noPhoto = ex.filter(e => !(e.photos || []).length && !e.einvoice).length;
+  const F = (k, l, v, ph) => `<div class="field"><label for="fx_${k}">${l}</label><input id="fx_${k}" name="${k}" value="${esc(v || '')}" placeholder="${ph || ''}" inputmode="numeric"></div>`;
+  return `<div class="settings-grid">
+  <div class="panel"><div class="panel-head"><h3>Paket für ${esc(periodName())}</h3></div>
+    <p class="muted" style="margin-top:0">Ein ZIP-Paket mit allem, was dein Steuerberater braucht. Per E-Mail schicken oder auf einen USB-Stick kopieren.</p>
+    <ul class="check-list">
+      <li><b>DATEV-Buchungsstapel</b> (SKR ${cfg.skr}) – liest dein Steuerberater direkt ein</li>
+      <li><b>Excel-Listen:</b> Rechnungen, Zahlungseingänge, Ausgaben, Kassenbuch, Übersicht</li>
+      <li><b>Belegfotos</b> der Ausgaben (${ex.length - noPhoto} von ${ex.length})${noPhoto ? ` <span class="pill warn">${noPhoto} ohne Foto</span>` : ''}</li>
+      <li><b>Rechnungen</b> zum Öffnen und Drucken – und als <b>E-Rechnung</b> (XRechnung)</li>
+      <li><b>Empfangene E-Rechnungen</b> der Lieferanten</li>
+    </ul>
+    <div class="kv"><span>Einnahmen · Ausgaben</span><b>${plural(s.nRev, 'Buchung', 'Buchungen')} · ${plural(ex.length, 'Beleg', 'Belege')}</b></div>
+    ${!cfg.advisor || !cfg.client ? '<div class="form-note">Tipp: Berater- und Mandantennummer eintragen – dann kann der Steuerberater die DATEV-Datei ohne Nacharbeit einlesen.</div>' : ''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary" data-do="fibuZip">Paket erstellen</button><button class="btn btn-ghost" data-do="printFibu">Übersicht drucken</button></div>
+  </div>
+  <div class="panel"><div class="panel-head"><h3>Einstellungen für den Export</h3></div>
+    <form id="fibuForm"><div class="form-grid">
+      ${F('advisor', 'Beraternummer (DATEV)', cfg.advisor, 'vom Steuerberater')}${F('client', 'Mandantennummer (DATEV)', cfg.client, 'vom Steuerberater')}
+      <div class="field"><label for="fx_skr">Kontenrahmen</label><select id="fx_skr" name="skr"><option value="03" ${cfg.skr === '03' ? 'selected' : ''}>SKR 03</option><option value="04" ${cfg.skr === '04' ? 'selected' : ''}>SKR 04</option></select></div>
+      <div class="field"><label for="fx_method">Versteuerung</label><select id="fx_method" name="method"><option value="ist" ${cfg.method !== 'soll' ? 'selected' : ''}>Ist – nach Zahlungseingang</option><option value="soll" ${cfg.method === 'soll' ? 'selected' : ''}>Soll – nach Rechnungsdatum</option></select></div>
+    </div><p class="muted" style="font-size:13px">Welcher Kontenrahmen und welche Versteuerung gelten, weiß dein Steuerberater. Die meisten kleinen Betriebe: SKR 03, Ist-Versteuerung.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" type="submit">Speichern</button>${cfg.lockedUntil ? `<button type="button" class="btn btn-ghost" data-do="fibuUnlock">Sperre aufheben (bis ${fmtDate(cfg.lockedUntil)})</button>` : ''}</div></form>
+  </div></div>
+  <div class="form-note" style="margin-top:16px">Die Buchhaltung in ${APPNAME} ist eine <b>Vorbereitung für den Steuerberater</b> – sie ersetzt keine Finanzbuchhaltung und keine Steuerberatung. Kategorien und Konten bitte einmal mit ihm abstimmen.</div>`;
+}
+function saveFibuForm(f) {
+  const c = fibuCfg();
+  c.advisor = String(f.advisor.value).replace(/\D/g, '').slice(0, 7); c.client = String(f.client.value).replace(/\D/g, '').slice(0, 5);
+  c.skr = f.skr.value === '04' ? '04' : '03'; c.method = f.method.value === 'soll' ? 'soll' : 'ist';
+  save(); render(); toast('Export-Einstellungen gespeichert.');
+}
+function setCashStart() {
+  const c = fibuCfg();
+  const v = prompt('Kassenbestand zu Beginn (in €):', fmtIn(num(c.cashStart))); if (v === null) return;
+  const d = prompt(`Ab welchem Datum führst du die Kasse in ${APPNAME}? (TT.MM.JJJJ, leer = von Anfang an)`, c.cashStartDate ? fmtDate(c.cashStartDate) : ''); if (d === null) return;
+  let iso = '';
+  if (d.trim()) { const m = d.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); if (!m) return toast('Datum bitte als TT.MM.JJJJ eingeben.', { error: true }); iso = `${m[3]}-${pad(+m[2])}-${pad(+m[1])}`; }
+  if (num(v) < 0) return toast('Der Kassenbestand kann nicht negativ sein.', { error: true });
+  if (c.lockedUntil && (!iso || iso <= c.lockedUntil)) return toast(lockMsg(), { error: true, ms: 7000 });
+  c.cashStart = round2(num(v)); c.cashStartDate = iso; save(); render(); toast('Anfangsbestand gespeichert.');
+}
+/* ---------- Druck ---------- */
+function printCash() {
+  const range = periodRange(), cb = cashBook(range);
+  const rows = cb.rows.map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.text)}</td><td>${esc(r.ref || '')}</td><td class="r">${r.amount > 0 ? euro(r.amount) : ''}</td><td class="r">${r.amount < 0 ? euro(-r.amount) : ''}</td><td class="r">${euro(r.bal)}</td></tr>`).join('');
+  printHTML(`Kassenbuch ${periodName()}`, `${letterhead()}<h1>Kassenbuch · ${esc(periodName())}</h1>
+    <table class="items"><thead><tr><th>Datum</th><th>Text</th><th>Beleg</th><th class="r">Einnahme</th><th class="r">Ausgabe</th><th class="r">Bestand</th></tr></thead><tbody>
+    <tr><td>${fmtDate(range[0])}</td><td colspan="4">Anfangsbestand</td><td class="r">${euro(cb.start)}</td></tr>${rows}<tr><td>${fmtDate(range[1])}</td><td colspan="4"><b>Endbestand</b></td><td class="r"><b>${euro(cb.end)}</b></td></tr></tbody></table>${footerBlock()}`);
+}
+function fibuOverviewHTML(range) {
+  const s = fibuSummary(range), ku = data.company.smallBusiness;
+  const tr = (a, b, c = '', d = '') => `<tr><td>${a}</td><td class="r">${b}</td><td class="r">${c}</td><td class="r">${d}</td></tr>`;
+  return `${letterhead()}<h1>Übersicht Buchhaltung · ${esc(periodName())}</h1><p>${fmtDate(range[0])} – ${fmtDate(range[1])} · ${fibuCfg().method === 'soll' ? 'Soll-Versteuerung' : 'Ist-Versteuerung'}${ku ? ' · Kleinunternehmer § 19 UStG' : ''}</p>
+    <h3>Einnahmen</h3><table class="items"><thead><tr><th></th><th class="r">netto</th><th class="r">USt</th><th class="r">brutto</th></tr></thead><tbody>${s.rates.map(r => tr(esc(rateLbl(r.rate)), euro(r.net), euro(r.vat), euro(r.gross))).join('')}${s.fees ? tr('Mahngebühren', euro(s.fees), '–', euro(s.fees)) : ''}${tr('<b>Summe</b>', `<b>${euro(s.revNet)}</b>`, euro(s.ust))}</tbody></table>
+    <h3>Ausgaben</h3><table class="items"><thead><tr><th>Kategorie</th><th class="r">netto</th><th class="r">Vorsteuer</th><th class="r">brutto</th></tr></thead><tbody>${s.cats.map(c => tr(esc(c.cat) + (FIBU_CATS[c.cat]?.noResult ? ' (kein Aufwand)' : ''), euro(c.net), euro(c.vat), euro(c.gross))).join('')}${tr('<b>Summe Aufwand</b>', `<b>${euro(s.expNet)}</b>`, euro(s.vst))}</tbody></table>
+    <table class="tot" style="margin-top:12px"><tr><td>Ergebnis (Einnahmen − Ausgaben, netto)</td><td class="r"><b>${euro(s.result)}</b></td></tr>${ku ? '' : `<tr><td>Umsatzsteuer − Vorsteuer</td><td class="r"><b>${euro(s.zahllast)}</b></td></tr>`}</table>
+    <p style="font-size:9pt;margin-top:14px">Vorbereitung für den Steuerberater – ersetzt keine Finanzbuchhaltung. Erstellt mit ${APPNAME} am ${fmtDate(today())}.</p>${footerBlock()}`;
+}
+const printFibu = () => printHTML(`Buchhaltung ${periodName()}`, fibuOverviewHTML(periodRange()));
+/* ---------- Export: ZIP mit DATEV, CSV, Belegen, Rechnungen ---------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+/** ZIP ohne Kompression (Fotos sind schon komprimiert) – reicht für Windows, Mac und jeden Steuerberater */
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const now = new Date(), dt = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF, dd = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+  files.forEach(f => {
+    const name = enc.encode(f.name), data = f.data, crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + data.length;
+  });
+  const cSize = central.reduce((s, x) => s + x.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cSize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
+}
+/** DATEV erwartet Windows-1252 (ANSI) */
+const CP1252 = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '–': 0x96, '—': 0x97 };
+function toCp1252(s) { const out = new Uint8Array(s.length); let n = 0; for (const ch of s) { const c = ch.codePointAt(0); out[n++] = c < 0x80 || (c >= 0xA0 && c <= 0xFF) ? c : CP1252[ch] || 0x3F; } return out.slice(0, n); }
+const utf8Bom = s => { const b = new TextEncoder().encode(s), o = new Uint8Array(b.length + 3); o.set([0xEF, 0xBB, 0xBF]); o.set(b, 3); return o; };
+const csvCell = v => { const s = typeof v === 'number' ? String(round2(v)).replace('.', ',') : String(v ?? ''); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const csv = rows => rows.map(r => r.map(csvCell).join(';')).join('\r\n') + '\r\n';
+const fileSafe = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+function dataUrlBytes(u) {
+  const m = String(u).match(/^data:([^;]+);base64,(.*)$/); if (!m) return null;
+  const bin = atob(m[2]), out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return { bytes: out, ext: /png/.test(m[1]) ? 'png' : 'jpg' };
+}
+/** DATEV-Buchungsstapel (EXTF, Version 700) */
+function datevRows(range) {
+  const ix = skrIx(), A = k => FIBU_ACC[k][ix], ku = data.company.smallBusiness, soll = fibuCfg().method === 'soll', rows = [];
+  const revAcc = rate => rate === 'd0' ? A('d0') : rate === 'd19' ? A('d19') : ku ? A('rKU') : rate === 19 ? A('r19') : rate === 7 ? A('r7') : rate === 0 ? A('r0') : A('rOther');
+  const bu = (acc, rate, out) => FIBU_AUTO.includes(acc) || ku || !rate ? '' : out ? (rate === 19 ? '3' : rate === 7 ? '2' : '') : (rate === 19 ? '9' : rate === 7 ? '8' : '');
+  const push = (amount, konto, gegen, buKey, date, beleg, text) => { if (!amount) return; rows.push({ amount: Math.abs(amount), sh: amount < 0 ? 'H' : 'S', konto, gegen, bu: buKey, date, beleg, text }); };
+  fibuRevenue(range).forEach(r => {
+    const acc = r.rate === 'fee' ? A('fee') : revAcc(r.rate);
+    push(r.gross, soll ? A('debtor') : A(r.via), acc, r.rate === 'fee' || r.rate === 'd0' ? '' : bu(acc, rateNum(r.rate), true), r.date, r.inv.number, r.text);
+  });
+  if (soll) payEvents(range).forEach(p => push(p.amount, A(p.via), A('debtor'), '', p.date, p.inv.number, `Zahlung ${p.inv.customer}`));
+  expensesIn(range).forEach(e => {
+    const s = expSplit(e), cat = FIBU_CATS[e.category] || FIBU_CATS['Sonstige Kosten'];
+    const acc = (s.rate === 7 && cat.a7 ? cat.a7 : s.rate === 0 && cat.a0 ? cat.a0 : cat.a)[ix];
+    push(s.gross, acc, A(viaOf(e.method)), cat.noResult ? '' : bu(acc, s.rate, false), e.date, e.ref || e.no, `${e.supplier}${e.desc ? ' ' + e.desc : ''}`);
+  });
+  data.cash.filter(c => inRange(c.date, range)).forEach(c => {
+    const amt = round2(num(c.amount)), k = c.kind;
+    if (k === 'Privateinlage') push(amt, A('cash'), A('privIn'), '', c.date, c.no, c.note || k);
+    else if (k === 'Privatentnahme') push(amt, A('privOut'), A('cash'), '', c.date, c.no, c.note || k);
+    else if (k.startsWith('Bank')) push(amt, A('cash'), A('bank'), '', c.date, c.no, c.note || 'Geld von der Bank');
+    else push(amt, A('bank'), A('cash'), '', c.date, c.no, c.note || 'Geld zur Bank');
+  });
+  return rows.sort((a, b) => a.date.localeCompare(b.date));
+}
+function datevFile(range) {
+  const cfg = fibuCfg(), d = new Date(), q = s => `"${String(s ?? '').replace(/"/g, '')}"`, ymd = iso => iso.replace(/-/g, '');
+  const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}000`;
+  const head = [q('EXTF'), 700, 21, q('Buchungsstapel'), 13, stamp, '', q('ZS'), q(''), q(''), cfg.advisor || '', cfg.client || '', ymd(range[0]).slice(0, 4) + '0101', 4, ymd(range[0]), ymd(range[1]), q(`ZackService ${periodName()}`.slice(0, 30)), q(''), 1, 0, 0, q('EUR'), '', q(''), '', '', q(cfg.skr), '', '', q(''), q('')].join(';');
+  const cols = ['Umsatz (ohne Soll/Haben-Kz)', 'Soll/Haben-Kennzeichen', 'WKZ Umsatz', 'Kurs', 'Basis-Umsatz', 'WKZ Basis-Umsatz', 'Konto', 'Gegenkonto (ohne BU-Schlüssel)', 'BU-Schlüssel', 'Belegdatum', 'Belegfeld 1', 'Belegfeld 2', 'Skonto', 'Buchungstext'].join(';');
+  const lines = datevRows(range).map(r => [String(r.amount.toFixed(2)).replace('.', ','), q(r.sh), q('EUR'), '', '', q(''), r.konto, r.gegen, q(r.bu), r.date.slice(8, 10) + r.date.slice(5, 7), q(String(r.beleg || '').replace(/[^A-Za-z0-9$&%*+\-/]/g, '').slice(0, 36)), q(''), '', q(String(r.text || '').slice(0, 60))].join(';'));
+  return toCp1252([head, cols, ...lines].join('\r\n') + '\r\n');
+}
+function invoiceDocHTML(inv) { const [title, body] = invoiceParts(inv); return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${PRINT_CSS}</style></head><body>${pageWrap(body)}</body></html>`; }
+async function fibuZip() {
+  const range = periodRange(), tag = `${range[0].slice(0, 7)}_bis_${range[1].slice(0, 7)}`, enc = new TextEncoder(), files = [], cfg = fibuCfg();
+  if (!data.company.name) return toast('Bitte zuerst unter „Einstellungen“ den Firmennamen eintragen.', { error: true });
+  await saveChain;
+  const exps = expensesIn(range), invs = data.invoices.filter(i => i.number && i.status !== 'Entwurf' && (inRange(i.date, range) || (i.storno && inRange(i.storno.date, range)))).sort((a, b) => String(a.number).localeCompare(String(b.number)));
+  files.push({ name: `DATEV/EXTF_Buchungsstapel_${tag}.csv`, data: datevFile(range) });
+  files.push({ name: `Listen/Rechnungen_${tag}.csv`, data: utf8Bom(csv([['Rechnungsnr.', 'Datum', 'Kunde', 'Netto', 'USt', 'Brutto', 'Steuersätze', 'Status', 'Bezahlt', 'Offen', 'Storno-Nr.', 'Storno-Datum'], ...invs.map(i => { const t = totals(i); return [i.number, fmtDate(i.date), i.customer, t.net, t.vat, t.gross, vatLabel(t), i.status, paidOf(i), openOf(i), i.storno?.number || '', i.storno ? fmtDate(i.storno.date) : '']; })])) });
+  files.push({ name: `Listen/Zahlungseingaenge_${tag}.csv`, data: utf8Bom(csv([['Datum', 'Rechnungsnr.', 'Kunde', 'Betrag', 'Zahlungsart', 'Vermerk'], ...payEvents(range).map(p => [fmtDate(p.date), p.inv.number, p.inv.customer, p.amount, p.pay.method, p.pay.note || ''])])) });
+  const photoIds = exps.flatMap(e => e.photos || []), stored = photoIds.length ? await Store.getMany(photoIds.map(x => PHOTO_PREFIX + x)) : {};
+  const belegName = {};
+  exps.forEach(e => (e.photos || []).forEach((ph, k) => { const b = dataUrlBytes(stored[PHOTO_PREFIX + ph] || photoCache.get(ph) || ''); if (!b) return; const nm = `Belege/${fileSafe(e.no)}_${e.date}_${fileSafe(e.supplier)}${(e.photos.length > 1 ? '_' + (k + 1) : '')}.${b.ext}`; files.push({ name: nm, data: b.bytes }); (belegName[e.id] ||= []).push(nm.slice(7)); }));
+  exps.filter(e => e.einvoice?.xml).forEach(e => { const nm = `${fileSafe(e.no)}_${e.date}_${fileSafe(e.supplier)}_E-Rechnung.xml`; files.push({ name: `Belege/${nm}`, data: new TextEncoder().encode(e.einvoice.xml) }); (belegName[e.id] ||= []).push(nm); });
+  files.push({ name: `Listen/Ausgaben_${tag}.csv`, data: utf8Bom(csv([['Belegnr.', 'Datum', 'Lieferant', 'Wofür', 'Kategorie', 'Konto', 'Netto', 'USt-Satz', 'Vorsteuer', 'Brutto', 'Bezahlt per', 'Beleg-Nr. Lieferant', 'Belegfoto'], ...exps.map(e => { const s = expSplit(e), cat = FIBU_CATS[e.category] || FIBU_CATS['Sonstige Kosten']; return [e.no, fmtDate(e.date), e.supplier, e.desc || '', e.category, (s.rate === 7 && cat.a7 ? cat.a7 : s.rate === 0 && cat.a0 ? cat.a0 : cat.a)[skrIx()], s.net, s.rate, s.vat, s.gross, e.method, e.ref || '', (belegName[e.id] || []).join(', ') || 'fehlt']; })])) });
+  const cb = cashBook(range);
+  files.push({ name: `Listen/Kassenbuch_${tag}.csv`, data: utf8Bom(csv([['Datum', 'Text', 'Beleg', 'Einnahme', 'Ausgabe', 'Bestand'], [fmtDate(range[0]), 'Anfangsbestand', '', '', '', cb.start], ...cb.rows.map(r => [fmtDate(r.date), r.text, r.ref || '', r.amount > 0 ? r.amount : '', r.amount < 0 ? -r.amount : '', r.bal]), [fmtDate(range[1]), 'Endbestand', '', '', '', cb.end]])) });
+  const s = fibuSummary(range);
+  files.push({ name: `Listen/Uebersicht_${tag}.csv`, data: utf8Bom(csv([['Position', 'Netto', 'Steuer', 'Brutto'], ...s.rates.map(r => [rateLbl(r.rate), r.net, r.vat, r.gross]), ...(s.fees ? [['Mahngebühren', s.fees, 0, s.fees]] : []), ...s.cats.map(c => [c.cat, c.net, c.vat, c.gross]), [], ['Ergebnis netto', s.result, '', ''], ['Umsatzsteuer − Vorsteuer', '', s.zahllast, '']])) });
+  files.push({ name: `Uebersicht_${tag}.html`, data: enc.encode(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Übersicht</title><style>${PRINT_CSS}</style></head><body>${pageWrap(fibuOverviewHTML(range))}</body></html>`) });
+  invs.forEach(i => files.push({ name: `Rechnungen/${fileSafe(i.number)}_${fileSafe(i.customer)}.html`, data: enc.encode(invoiceDocHTML(i)) }));
+  invs.filter(i => !einvoiceMissing(i).length).forEach(i => { files.push({ name: `E-Rechnungen/${fileSafe(i.number)}_XRechnung.xml`, data: enc.encode(buildXRechnung(i).xml) }); if (i.storno?.number && inRange(i.storno.date, range)) files.push({ name: `E-Rechnungen/${fileSafe(i.storno.number)}_XRechnung.xml`, data: enc.encode(buildXRechnung(i, true).xml) }); });
+  files.push({ name: 'LIESMICH.txt', data: utf8Bom(`Export aus ${APPNAME} – ${data.company.name}\r\nZeitraum: ${fmtDate(range[0])} bis ${fmtDate(range[1])} (${periodName()})\r\nKontenrahmen: SKR ${cfg.skr} · ${cfg.method === 'soll' ? 'Soll' : 'Ist'}-Versteuerung${data.company.smallBusiness ? ' · Kleinunternehmer § 19 UStG' : ''}\r\nBerater-/Mandantennr.: ${cfg.advisor || '–'} / ${cfg.client || '–'}\r\n\r\nDATEV/      Buchungsstapel im DATEV-Format (EXTF 700), Windows-1252\r\nListen/     Rechnungen, Zahlungseingänge, Ausgaben, Kassenbuch, Übersicht (CSV für Excel)\r\nBelege/     Fotos der Ausgabenbelege (Dateiname = Belegnummer)\r\nRechnungen/ Ausgangsrechnungen zum Öffnen im Browser und Drucken\r\nE-Rechnungen/ Ausgangsrechnungen als XRechnung 3.0 (CII, EN 16931)\r\n\r\nErstellt am ${new Date().toLocaleString('de-DE')} – Vorbereitung für den Steuerberater.\r\n`) });
+  const blob = makeZip(files), name = `${FILEBASE}_steuerberater_${PROFILE.code ? PROFILE.code + '_' : ''}${tag}.zip`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  window.__lastZip = { name, n: files.length };
+  toast(`Paket gespeichert: ${plural(files.length, 'Datei', 'Dateien')}.`);
+  if (!(cfg.lockedUntil && cfg.lockedUntil >= range[1]) && range[1] < today() && confirm(`Zeitraum bis ${fmtDate(range[1])} als „an den Steuerberater übergeben“ markieren?\n\nDann lassen sich Ausgaben, Kassenbuchungen und Zahlungen bis zu diesem Tag nicht mehr versehentlich ändern. Die Sperre kannst du jederzeit wieder aufheben.`)) { cfg.lockedUntil = range[1]; save(); render(); }
+}
+
+/* =========================================================
+   E-Rechnung: XRechnung 3.0 (UN/CEFACT CII, EN 16931) erzeugen – und E-Rechnungen (XRechnung/ZUGFeRD, CII oder UBL) einlesen
+   ========================================================= */
+const UNIT_CODES = { 'Pauschal': 'LS', 'Std.': 'HUR', 'Stück': 'H87', 'm': 'MTR', 'lfd. m': 'MTR', 'm²': 'MTK', 'm³': 'MTQ', 'kg': 'KGM', 't': 'TNE', 'l': 'LTR', 'Paar': 'PR', 'Satz': 'SET', 'km': 'KMT', 'Person': 'IE' };
+const UNIT_NAMES = { LS: 'Pauschal', HUR: 'Std.', H87: 'Stück', C62: 'Stk.', EA: 'Stk.', XPP: 'Stk.', MTR: 'm', MTK: 'm²', MTQ: 'm³', KGM: 'kg', TNE: 't', LTR: 'l', PR: 'Paar', SET: 'Satz', KMT: 'km', IE: 'Person', DAY: 'Tag', MIN: 'Min.', WEE: 'Woche', MON: 'Monat', ANN: 'Jahr' };
+const xesc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+const d102 = iso => String(iso || '').replace(/-/g, '').slice(0, 8);
+const amt = n => round2(n).toFixed(2);
+const qtyS = n => String(Math.round(num(n) * 10000) / 10000);
+const splitZipCity = s => { const m = String(s || '').trim().match(/^(\d{4,5})\s+(.+)$/); return m ? { zip: m[1], city: m[2] } : { zip: '', city: String(s || '').trim() }; };
+const ibanClean = s => String(s || '').replace(/\s+/g, '').toUpperCase();
+function serviceIso(s) { const m = String(s || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? `${m[3]}-${pad(+m[2])}-${pad(+m[1])}` : ''; }
+/** Was fehlt für eine gültige E-Rechnung? */
+function einvoiceMissing(inv) {
+  const c = data.company, cu = customerOf(inv.customer), z = splitZipCity(c.zipCity), miss = [];
+  if (!c.name) miss.push('Firmenname'); if (!c.street) miss.push('Firmen-Straße'); if (!z.zip || !z.city) miss.push('Firmen-PLZ und Ort (z. B. „26529 Osteel“)');
+  if (!c.email) miss.push('Firmen-E-Mail'); if (!c.phone) miss.push('Firmen-Telefon'); if (!c.owner) miss.push('Inhaber / Ansprechpartner');
+  if (!c.vatId && !c.taxNo) miss.push('Steuernummer oder USt-IdNr.'); if (!ibanClean(c.iban)) miss.push('IBAN');
+  if (!cu) miss.push(`Kunde „${inv.customer}“ in der Kundenliste`);
+  else { if (!cu.street) miss.push('Straße des Kunden'); if (!cu.zip || !cu.city) miss.push('PLZ und Ort des Kunden'); if (!cu.email) miss.push('E-Mail des Kunden (dorthin geht die E-Rechnung)'); }
+  return miss;
+}
+/** XRechnung als CII-XML. credit = Storno als Gutschrift (381) */
+function buildXRechnung(inv, credit = false) {
+  const c = data.company, cu = customerOf(inv.customer) || {}, z = splitZipCity(c.zipCity), ku = c.smallBusiness;
+  const r = num(inv.vatRate), lines = [], groups = {};
+  (inv.items || []).filter(i => num(i.qty) && (num(i.price) || i.desc)).forEach(i => {
+    const rate = ku ? 0 : itemRate(i, r), net = round2(num(i.qty) * num(i.price));
+    const neg = num(i.price) < 0, q = neg ? -num(i.qty) : num(i.qty), p = Math.abs(num(i.price));
+    lines.push({ name: String(i.desc || 'Position').split('\n')[0].slice(0, 200), desc: String(i.desc || '').includes('\n') ? String(i.desc) : '', q, p, net, rate, unit: UNIT_CODES[i.unit] || 'C62' });
+    groups[rate] = round2((groups[rate] || 0) + net);
+  });
+  const cat = rate => ku || (inv.diff && !(rate > 0)) ? 'E' : rate > 0 ? 'S' : 'Z';
+  const taxes = Object.entries(groups).map(([k, n]) => ({ rate: num(k), net: n, vat: round2(n * num(k) / 100) })).sort((a, b) => b.rate - a.rate);
+  const lineTotal = round2(taxes.reduce((s, x) => s + x.net, 0)), taxTotal = round2(taxes.reduce((s, x) => s + x.vat, 0)), grand = round2(lineTotal + taxTotal);
+  const paid = credit ? 0 : Math.min(grand, round2(paidOf(inv))), due = round2(grand - paid);
+  const isPart = !!inv.abschlag || /abschlag/i.test(inv.items?.[0]?.desc || '');
+  const typeCode = credit ? '381' : isPart ? '326' : '380', number = credit ? inv.storno.number : inv.number, date = credit ? inv.storno.date : inv.date;
+  const svc = serviceIso(inv.serviceDate), dueDate = credit ? '' : inv.dueDate;
+  const addr = (zip, street, city) => `<ram:PostalTradeAddress><ram:PostcodeCode>${xesc(zip)}</ram:PostcodeCode><ram:LineOne>${xesc(street)}</ram:LineOne><ram:CityName>${xesc(city)}</ram:CityName><ram:CountryID>DE</ram:CountryID></ram:PostalTradeAddress>`;
+  const notes = [credit ? `Stornorechnung zu Rechnung ${inv.number} vom ${fmtDate(inv.date)}.` : '', inv.property ? (isKfz() ? `Fahrzeug: ${inv.property}` : `Objekt / Leistungsort: ${inv.property}`) : '', ku ? 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.' : '', inv.notes || ''].filter(Boolean);
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:qdt="urn:un:unece:uncefact:data:standard:QualifiedDataType:100" xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
+  <rsm:ExchangedDocumentContext>
+    <ram:BusinessProcessSpecifiedDocumentContextParameter><ram:ID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</ram:ID></ram:BusinessProcessSpecifiedDocumentContextParameter>
+    <ram:GuidelineSpecifiedDocumentContextParameter><ram:ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ram:ID></ram:GuidelineSpecifiedDocumentContextParameter>
+  </rsm:ExchangedDocumentContext>
+  <rsm:ExchangedDocument>
+    <ram:ID>${xesc(number)}</ram:ID>
+    <ram:TypeCode>${typeCode}</ram:TypeCode>
+    <ram:IssueDateTime><udt:DateTimeString format="102">${d102(date)}</udt:DateTimeString></ram:IssueDateTime>
+${notes.map(n => `    <ram:IncludedNote><ram:Content>${xesc(n)}</ram:Content></ram:IncludedNote>`).join('\n')}
+  </rsm:ExchangedDocument>
+  <rsm:SupplyChainTradeTransaction>
+${lines.map((l, k) => `    <ram:IncludedSupplyChainTradeLineItem>
+      <ram:AssociatedDocumentLineDocument><ram:LineID>${k + 1}</ram:LineID></ram:AssociatedDocumentLineDocument>
+      <ram:SpecifiedTradeProduct><ram:Name>${xesc(l.name)}</ram:Name>${l.desc ? `<ram:Description>${xesc(l.desc)}</ram:Description>` : ''}</ram:SpecifiedTradeProduct>
+      <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${amt(l.p)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
+      <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${l.unit}">${qtyS(l.q)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+      <ram:SpecifiedLineTradeSettlement>
+        <ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${cat(l.rate)}</ram:CategoryCode><ram:RateApplicablePercent>${fmtPct(l.rate)}</ram:RateApplicablePercent></ram:ApplicableTradeTax>
+        <ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${amt(l.net)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation>
+      </ram:SpecifiedLineTradeSettlement>
+    </ram:IncludedSupplyChainTradeLineItem>`).join('\n')}
+    <ram:ApplicableHeaderTradeAgreement>
+      <ram:BuyerReference>${xesc(cu.leitwegId || inv.number)}</ram:BuyerReference>
+      <ram:SellerTradeParty>
+        <ram:Name>${xesc(c.name)}</ram:Name>
+        <ram:DefinedTradeContact><ram:PersonName>${xesc(c.owner || c.name)}</ram:PersonName><ram:TelephoneUniversalCommunication><ram:CompleteNumber>${xesc(c.phone)}</ram:CompleteNumber></ram:TelephoneUniversalCommunication><ram:EmailURIUniversalCommunication><ram:URIID>${xesc(c.email)}</ram:URIID></ram:EmailURIUniversalCommunication></ram:DefinedTradeContact>
+        ${addr(z.zip, c.street, z.city)}
+        <ram:URIUniversalCommunication><ram:URIID schemeID="EM">${xesc(c.email)}</ram:URIID></ram:URIUniversalCommunication>
+${c.vatId ? `        <ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${xesc(String(c.vatId).replace(/\s+/g, ''))}</ram:ID></ram:SpecifiedTaxRegistration>\n` : ''}${c.taxNo ? `        <ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">${xesc(c.taxNo)}</ram:ID></ram:SpecifiedTaxRegistration>\n` : ''}      </ram:SellerTradeParty>
+      <ram:BuyerTradeParty>
+        <ram:Name>${xesc(inv.customer)}</ram:Name>
+${cu.contact ? `        <ram:DefinedTradeContact><ram:PersonName>${xesc(cu.contact)}</ram:PersonName></ram:DefinedTradeContact>\n` : ''}        ${addr(cu.zip, cu.street, cu.city)}
+${cu.email ? `        <ram:URIUniversalCommunication><ram:URIID schemeID="EM">${xesc(cu.email)}</ram:URIID></ram:URIUniversalCommunication>\n` : ''}      </ram:BuyerTradeParty>
+    </ram:ApplicableHeaderTradeAgreement>
+    <ram:ApplicableHeaderTradeDelivery>${svc ? `<ram:ActualDeliverySupplyChainEvent><ram:OccurrenceDateTime><udt:DateTimeString format="102">${d102(svc)}</udt:DateTimeString></ram:OccurrenceDateTime></ram:ActualDeliverySupplyChainEvent>` : ''}</ram:ApplicableHeaderTradeDelivery>
+    <ram:ApplicableHeaderTradeSettlement>
+      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
+      <ram:SpecifiedTradeSettlementPaymentMeans><ram:TypeCode>58</ram:TypeCode><ram:PayeePartyCreditorFinancialAccount><ram:IBANID>${xesc(ibanClean(c.iban))}</ram:IBANID></ram:PayeePartyCreditorFinancialAccount>${c.bic ? `<ram:PayeeSpecifiedCreditorFinancialInstitution><ram:BICID>${xesc(String(c.bic).replace(/\s+/g, ''))}</ram:BICID></ram:PayeeSpecifiedCreditorFinancialInstitution>` : ''}</ram:SpecifiedTradeSettlementPaymentMeans>
+${taxes.map(t => `      <ram:ApplicableTradeTax><ram:CalculatedAmount>${amt(t.vat)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>${cat(t.rate) === 'E' ? `<ram:ExemptionReason>${inv.diff ? 'Gebrauchtgegenstände / Sonderregelung – Differenzbesteuerung nach § 25a UStG' : 'Kleinunternehmer gemäß § 19 UStG'}</ram:ExemptionReason>` : ''}<ram:BasisAmount>${amt(t.net)}</ram:BasisAmount><ram:CategoryCode>${cat(t.rate)}</ram:CategoryCode><ram:RateApplicablePercent>${fmtPct(t.rate)}</ram:RateApplicablePercent></ram:ApplicableTradeTax>`).join('\n')}
+      <ram:SpecifiedTradePaymentTerms><ram:Description>${xesc(credit ? 'Gutschrift – Betrag wird verrechnet bzw. erstattet.' : `Zahlbar bis ${fmtDate(dueDate)} ohne Abzug.`)}</ram:Description>${dueDate ? `<ram:DueDateDateTime><udt:DateTimeString format="102">${d102(dueDate)}</udt:DateTimeString></ram:DueDateDateTime>` : ''}</ram:SpecifiedTradePaymentTerms>
+      <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+        <ram:LineTotalAmount>${amt(lineTotal)}</ram:LineTotalAmount>
+        <ram:TaxBasisTotalAmount>${amt(lineTotal)}</ram:TaxBasisTotalAmount>
+        <ram:TaxTotalAmount currencyID="EUR">${amt(taxTotal)}</ram:TaxTotalAmount>
+        <ram:GrandTotalAmount>${amt(grand)}</ram:GrandTotalAmount>
+        <ram:TotalPrepaidAmount>${amt(paid)}</ram:TotalPrepaidAmount>
+        <ram:DuePayableAmount>${amt(due)}</ram:DuePayableAmount>
+      </ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+${credit ? `      <ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${xesc(inv.number)}</ram:IssuerAssignedID><ram:FormattedIssueDateTime><qdt:DateTimeString format="102">${d102(inv.date)}</qdt:DateTimeString></ram:FormattedIssueDateTime></ram:InvoiceReferencedDocument>\n` : ''}    </ram:ApplicableHeaderTradeSettlement>
+  </rsm:SupplyChainTradeTransaction>
+</rsm:CrossIndustryInvoice>
+`;
+  return { xml, grand, lineTotal, taxTotal, taxes, typeCode, number };
+}
+const fmtPct = n => String(round2(num(n)));
+function downloadXRechnung(inv, credit = false) {
+  if (!inv || inv.status === 'Entwurf' || !inv.number) return toast('Eine E-Rechnung gibt es erst für gestellte Rechnungen.', { error: true });
+  if (credit && !inv.storno?.number) return;
+  const miss = einvoiceMissing(inv);
+  if (miss.length) return toast(`Für die E-Rechnung fehlt noch: ${miss.join(', ')}.`, { error: true, ms: 10000 });
+  const x = buildXRechnung(inv, credit), t = totals(inv);
+  if (!credit && Math.abs(x.grand - t.gross) > 0.004) return toast('Die Summen der E-Rechnung weichen von der Rechnung ab – bitte die Positionen prüfen.', { error: true });
+  const name = `${fileSafe(x.number)}_XRechnung.xml`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x.xml], { type: 'application/xml' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  (inv.einvoiced ||= []).includes(x.number) || inv.einvoiced.push(x.number); save();
+  toast(`E-Rechnung ${x.number} gespeichert. Einfach als Anhang per E-Mail an ${customerOf(inv.customer)?.email || 'den Kunden'} schicken – am besten zusammen mit dem PDF.`, { ms: 8000 });
+}
+/* ---------- E-Rechnungen empfangen ---------- */
+const xq = (el, ...path) => { let cur = [el]; for (const p of path) { cur = cur.flatMap(e => [...e.children].filter(ch => ch.localName === p)); if (!cur.length) return null; } return cur[0]; };
+const xqa = (el, ...path) => { let cur = [el]; for (const p of path) cur = cur.flatMap(e => [...e.children].filter(ch => ch.localName === p)); return cur; };
+const xt = (el, ...path) => (xq(el, ...path)?.textContent || '').trim();
+const isoFrom = s => { s = String(s || '').trim(); if (/^\d{8}$/.test(s)) return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`; if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10); return ''; };
+/** Liest CII (XRechnung/ZUGFeRD/Factur-X) und UBL (XRechnung) */
+function parseEInvoice(xmlText) {
+  const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('Die Datei ist keine gültige XML-Datei.');
+  const root = doc.documentElement, n = root.localName;
+  if (n === 'CrossIndustryInvoice') {
+    const tr = xq(root, 'SupplyChainTradeTransaction'), ag = xq(tr, 'ApplicableHeaderTradeAgreement'), st = xq(tr, 'ApplicableHeaderTradeSettlement'), sum = xq(st, 'SpecifiedTradeSettlementHeaderMonetarySummation');
+    const seller = xq(ag, 'SellerTradeParty'), type = xt(root, 'ExchangedDocument', 'TypeCode'), sign = ['381', '261', '262', '296', '308', '396', '420', '458', '532'].includes(type) ? -1 : 1;
+    const sAddr = xq(seller, 'PostalTradeAddress');
+    return {
+      format: 'CII', type, sign, number: xt(root, 'ExchangedDocument', 'ID'), date: isoFrom(xt(root, 'ExchangedDocument', 'IssueDateTime', 'DateTimeString')),
+      due: isoFrom(xt(st, 'SpecifiedTradePaymentTerms', 'DueDateDateTime', 'DateTimeString')),
+      seller: xt(seller, 'Name'), sellerAddr: sAddr ? [xt(sAddr, 'LineOne'), `${xt(sAddr, 'PostcodeCode')} ${xt(sAddr, 'CityName')}`.trim()].filter(Boolean).join(', ') : '',
+      sellerVat: xqa(seller, 'SpecifiedTaxRegistration').map(e => xt(e, 'ID')).join(' / '),
+      buyer: xt(ag, 'BuyerTradeParty', 'Name'), iban: xt(st, 'SpecifiedTradeSettlementPaymentMeans', 'PayeePartyCreditorFinancialAccount', 'IBANID'),
+      net: num(xt(sum, 'TaxBasisTotalAmount')), vat: num(xt(sum, 'TaxTotalAmount')), gross: num(xt(sum, 'GrandTotalAmount')), due2: num(xt(sum, 'DuePayableAmount') || xt(sum, 'GrandTotalAmount')),
+      taxes: xqa(st, 'ApplicableTradeTax').map(t => ({ rate: num(xt(t, 'RateApplicablePercent')), net: num(xt(t, 'BasisAmount')), vat: num(xt(t, 'CalculatedAmount')) })),
+      lines: xqa(tr, 'IncludedSupplyChainTradeLineItem').map(l => ({ name: xt(l, 'SpecifiedTradeProduct', 'Name'), qty: num(xt(l, 'SpecifiedLineTradeDelivery', 'BilledQuantity')), unit: xq(l, 'SpecifiedLineTradeDelivery', 'BilledQuantity')?.getAttribute('unitCode') || '', price: num(xt(l, 'SpecifiedLineTradeAgreement', 'NetPriceProductTradePrice', 'ChargeAmount')), net: num(xt(l, 'SpecifiedLineTradeSettlement', 'SpecifiedTradeSettlementLineMonetarySummation', 'LineTotalAmount')) }))
+    };
+  }
+  if (n === 'Invoice' || n === 'CreditNote') {
+    const sp = xq(root, 'AccountingSupplierParty', 'Party'), lm = xq(root, 'LegalMonetaryTotal'), sign = n === 'CreditNote' ? -1 : 1;
+    const sAddr = xq(sp, 'PostalAddress');
+    return {
+      format: 'UBL', type: xt(root, n === 'Invoice' ? 'InvoiceTypeCode' : 'CreditNoteTypeCode'), sign, number: xt(root, 'ID'), date: isoFrom(xt(root, 'IssueDate')), due: isoFrom(xt(root, 'DueDate') || xt(root, 'PaymentMeans', 'PaymentDueDate')),
+      seller: xt(sp, 'PartyLegalEntity', 'RegistrationName') || xt(sp, 'PartyName', 'Name'), sellerAddr: sAddr ? [xt(sAddr, 'StreetName'), `${xt(sAddr, 'PostalZone')} ${xt(sAddr, 'CityName')}`.trim()].filter(Boolean).join(', ') : '',
+      sellerVat: xqa(sp, 'PartyTaxScheme').map(e => xt(e, 'CompanyID')).join(' / '),
+      buyer: xt(root, 'AccountingCustomerParty', 'Party', 'PartyLegalEntity', 'RegistrationName') || xt(root, 'AccountingCustomerParty', 'Party', 'PartyName', 'Name'),
+      iban: xt(root, 'PaymentMeans', 'PayeeFinancialAccount', 'ID'),
+      net: num(xt(lm, 'TaxExclusiveAmount')), vat: round2(num(xt(lm, 'TaxInclusiveAmount')) - num(xt(lm, 'TaxExclusiveAmount'))), gross: num(xt(lm, 'TaxInclusiveAmount')), due2: num(xt(lm, 'PayableAmount')),
+      taxes: xqa(root, 'TaxTotal', 'TaxSubtotal').map(t => ({ rate: num(xt(t, 'TaxCategory', 'Percent')), net: num(xt(t, 'TaxableAmount')), vat: num(xt(t, 'TaxAmount')) })),
+      lines: xqa(root, n === 'Invoice' ? 'InvoiceLine' : 'CreditNoteLine').map(l => { const q = xq(l, n === 'Invoice' ? 'InvoicedQuantity' : 'CreditedQuantity'); return { name: xt(l, 'Item', 'Name'), qty: num(q?.textContent), unit: q?.getAttribute('unitCode') || '', price: num(xt(l, 'Price', 'PriceAmount')), net: num(xt(l, 'LineExtensionAmount')) }; })
+    };
+  }
+  throw new Error('Das ist keine E-Rechnung (weder XRechnung noch ZUGFeRD).');
+}
+/** ZUGFeRD/Factur-X: XML aus dem PDF holen (eingebettete Datei, meist komprimiert) */
+async function xmlFromPdf(buf) {
+  const u8 = new Uint8Array(buf), txt = new TextDecoder('latin1').decode(u8), found = [];
+  const re = /stream\r?\n/g; let m;
+  while ((m = re.exec(txt))) {
+    const start = m.index + m[0].length, end = txt.indexOf('endstream', start); if (end < 0) break;
+    const dict = txt.slice(Math.max(0, m.index - 600), m.index);
+    const lastDict = dict.slice(dict.lastIndexOf('<<'));
+    if (/\/EmbeddedFile|text#2Fxml|text\/xml|\/Subtype\s*\/XML/i.test(dict.slice(-600)) || end - start < 400000) {
+      let bytes = u8.slice(start, end); while (bytes.length && (bytes[bytes.length - 1] === 0x0A || bytes[bytes.length - 1] === 0x0D)) bytes = bytes.slice(0, -1);
+      let out = null;
+      if (/FlateDecode/.test(lastDict)) { try { out = new TextDecoder('utf-8').decode(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); } catch (e) { out = null; } }
+      else out = new TextDecoder('utf-8').decode(bytes);
+      if (out && /CrossIndustryInvoice|<(\w+:)?Invoice[\s>]/.test(out)) { found.push(out.slice(out.indexOf('<'))); if (/CrossIndustryInvoice/.test(out)) break; }
+    }
+    re.lastIndex = end + 9;
+  }
+  if (!found.length) throw new Error('In diesem PDF steckt keine E-Rechnung (kein ZUGFeRD/Factur-X). Ein normales PDF bitte als Foto/Beleg erfassen.');
+  return found[0];
+}
+async function importEInvoice(file) {
+  try {
+    const buf = await file.arrayBuffer(), head = new TextDecoder('latin1').decode(new Uint8Array(buf).slice(0, 8));
+    const xml = head.startsWith('%PDF') ? await xmlFromPdf(buf) : new TextDecoder('utf-8').decode(buf).replace(/^﻿/, '');
+    const e = parseEInvoice(xml);
+    showEInvoice(e, xml, file.name);
+  } catch (err) { toast(err.message || 'Die Datei konnte nicht gelesen werden.', { error: true, ms: 8000 }); }
+}
+let pendingEInv = null;
+function showEInvoice(e, xml, fileName) {
+  pendingEInv = { e, xml, fileName };
+  const s = e.sign, dup = data.expenses.find(x => x.ref === e.number && x.supplier === e.seller);
+  const taxes = e.taxes.filter(t => t.net || t.vat);
+  openModal({
+    title: `E-Rechnung ${esc(e.number)}`, wide: true,
+    body: `<div class="modal-body inv-view">
+      <div class="form-note">${e.format === 'CII' ? 'XRechnung / ZUGFeRD (CII)' : 'XRechnung (UBL)'} gelesen${e.sign < 0 ? ' · <b>Gutschrift</b>' : ''}. So sieht die Rechnung für Menschen aus:</div>
+      ${dup ? `<div class="form-error">Diese Rechnung ist schon als Ausgabe ${esc(dup.no)} erfasst.</div>` : ''}
+      <div class="settings-grid">
+        <div><div class="kv"><span class="muted">Von</span><span><b>${esc(e.seller)}</b>${e.sellerAddr ? `<br><span class="muted">${esc(e.sellerAddr)}</span>` : ''}</span></div>
+          <div class="kv"><span class="muted">An</span><span>${esc(e.buyer)}</span></div>
+          <div class="kv"><span class="muted">Rechnungsdatum</span><span>${fmtDate(e.date)}</span></div>
+          <div class="kv"><span class="muted">Fällig</span><span>${e.due ? fmtDate(e.due) : '–'}</span></div>
+          ${e.iban ? `<div class="kv"><span class="muted">IBAN</span><span>${esc(e.iban)}</span></div>` : ''}</div>
+        <div><div class="kv"><span class="muted">Netto</span><span>${euro(s * e.net)}</span></div>
+          ${taxes.map(t => `<div class="kv"><span class="muted">USt ${fmtNum(t.rate)} %</span><span>${euro(s * t.vat)}</span></div>`).join('')}
+          <div class="kv"><span class="muted"><b>Gesamt</b></span><span><b>${euro(s * e.gross)}</b></span></div>
+          ${Math.abs(e.due2 - e.gross) > 0.004 ? `<div class="kv"><span class="muted">Zu zahlen</span><span>${euro(s * e.due2)}</span></div>` : ''}</div>
+      </div>
+      <div class="field full" style="margin-top:16px"><span class="lbl">Positionen</span><div class="pay-list">${e.lines.map(l => `<div><span>${esc(l.name)} <span class="muted">· ${fmtNum(l.qty)} ${esc(UNIT_NAMES[l.unit] || l.unit)} × ${euro(l.price)}</span></span><b class="num">${euro(s * l.net)}</b></div>`).join('') || '<div class="muted">keine Positionen</div>'}</div></div>
+      <p class="muted" style="font-size:13px">„Als Ausgabe übernehmen“ legt ${taxes.length > 1 ? `je Steuersatz eine Ausgabe an (${taxes.length})` : 'eine Ausgabe an'} – die E-Rechnung wird dabei mitgespeichert und geht mit ins Paket für den Steuerberater.</p>
+    </div>`,
+    foot: `<div class="modal-foot"><button class="btn btn-ghost" data-close>Schließen</button>${s > 0 ? `<button class="btn btn-primary" data-do="einvTake">Als Ausgabe übernehmen</button>` : ''}</div>`
+  });
+}
+function takeEInvoice() {
+  if (!pendingEInv) return;
+  const { e, xml, fileName } = pendingEInv, d = today();
+  if (fibuLocked(d)) return toast(lockMsg(), { error: true, ms: 7000 });
+  const taxes = e.taxes.filter(t => t.net || t.vat);
+  const parts = taxes.length ? taxes : [{ rate: e.net ? round2(e.vat / e.net * 100) : 0, net: e.net, vat: e.vat }];
+  const made = parts.map((t, k) => {
+    const rate = [19, 7, 0].includes(round2(t.rate)) ? round2(t.rate) : 19;
+    const exp = { id: nextId(), no: nextNumber('B', data.expenses.map(x => ({ number: x.no })), +d.slice(0, 4)), date: d, supplier: e.seller || 'Lieferant', desc: (e.lines[0]?.name || '') + (e.lines.length > 1 ? ` u. a. (${e.lines.length} Pos.)` : '') + (parts.length > 1 ? ` · ${fmtNum(t.rate)} %` : ''),
+      category: 'Material / Wareneinkauf', gross: round2(t.net + t.vat), vat: rate, method: 'Überweisung', ref: e.number, notes: `E-Rechnung vom ${fmtDate(e.date)}${e.due ? `, fällig ${fmtDate(e.due)}` : ''}${e.iban ? `, IBAN ${e.iban}` : ''}.`, photos: [], ...(k === 0 ? { einvoice: { name: fileName.replace(/\.pdf$/i, '.xml'), xml } } : {}) };
+    data.expenses.push(exp); return exp;
+  });
+  pendingEInv = null; save(); closeModal(); fibuTab = 'expenses'; go('fibu');
+  toast(`${plural(made.length, 'Ausgabe', 'Ausgaben')} angelegt. Bitte Kategorie und Zahldatum prüfen.`, { ms: 7000 });
+  openForm('expenses', made[0], { edit: true });
+}
+function pickEInvoice() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xml,.pdf,application/xml,text/xml,application/pdf';
+  inp.onchange = () => inp.files[0] && importEInvoice(inp.files[0]); inp.click();
+}
 function lastIssuedDate() { return data.invoices.filter(i => i.number && i.status !== 'Entwurf').map(i => i.date).sort().pop() || ''; }
 /** Rechnung wird gestellt: lückenlose Nummer, Zahlungen einer stornierten Vorgängerin übernehmen */
 function onIssue(inv) {
@@ -3036,6 +3694,7 @@ function onIssue(inv) {
     }
   }
   refreshPaid(inv);
+  nzOffenMerken(inv, false);
   return msg;
 }
 function stornoInvoice(x, fix) {
@@ -3046,9 +3705,9 @@ function stornoInvoice(x, fix) {
   if (!confirm(`Rechnung ${x.number} über ${euro(totals(x).gross)} stornieren?\n\nEs entsteht eine Stornorechnung mit eigener Nummer. Lagerbuchungen werden zurückgenommen.${info}`)) return;
   x.status = 'Storniert';
   x.storno = { number: nextNumber('ST', data.invoices.filter(i => i.storno && i.storno.number).map(i => ({ number: i.storno.number })), new Date().getFullYear()), date: today() };
-  syncStock(x); save(); render();
+  syncStock(x); nzOffenMerken(x, true); save(); render();
   toast(`${x.number} storniert – Stornorechnung ${x.storno.number}.`);
-  printStorno(x);
+  if (stornoOffen(x)) nzErstBestaetigen(x.id, true, printStorno); else printStorno(x);
   if (fix) {
     const copy = clone(x);
     ['id', 'number', 'invoiceId', 'booked', 'paidDate', 'reminders', 'lastReminder', 'payments', 'storno', 'replaces', 'dunning', 'addr'].forEach(k => delete copy[k]);
@@ -3082,6 +3741,7 @@ function openPayModal(inv) {
       e.preventDefault();
       const amount = round2(num(e.target.amount.value));
       if (!(amount > 0)) return toast('Bitte einen Betrag größer 0 eingeben.', { error: true });
+      if (fibuLocked(e.target.date.value || today())) return toast(lockMsg(), { error: true, ms: 7000 });
       if (amount > openOf(inv) + 0.004 && !confirm(`Der Betrag ist höher als der offene Rest (${euro(openOf(inv))}). Trotzdem speichern?`)) return;
       inv.payments.push({ id: pid(), date: e.target.date.value || today(), amount, method: e.target.method.value, note: e.target.note.value.trim() });
       refreshPaid(inv); save(); closeModal(); render();
@@ -3092,6 +3752,7 @@ function openPayModal(inv) {
 function removePayment(invId, payId) {
   const inv = byId('invoices', invId); if (!inv) return;
   const p = inv.payments.find(x => x.id === payId); if (!p) return;
+  if (fibuLocked(p.date)) return toast(lockMsg(), { error: true, ms: 7000 });
   if (isTransfer(p)) return toast('Das ist eine Umbuchung von einer stornierten Rechnung und kann nicht einzeln entfernt werden.', { error: true });
   if (!confirm(`Zahlung vom ${fmtDate(p.date)} über ${euro(p.amount)} entfernen?`)) return;
   inv.payments = inv.payments.filter(x => x.id !== payId);
@@ -3105,6 +3766,7 @@ function invoiceView(inv) {
   openModal({
     title: `Rechnung ${esc(inv.number)}`, wide: true,
     body: `<div class="modal-body inv-view">
+      ${offenHinweis(inv)}
       ${inv.status === 'Storniert' ? `<div class="form-error">Storniert am ${fmtDate(inv.storno?.date)}${inv.storno?.number ? ` mit Stornorechnung ${esc(inv.storno.number)}` : ''}.${paidOf(inv) > 0.004 ? ` Es wurden ${euro(paidOf(inv))} gezahlt – bitte erstatten oder verrechnen.` : ''}</div>`
         : `<div class="form-note">Gestellte Rechnungen sind fest und können nicht mehr geändert werden. Bei Fehlern: „Stornieren &amp; korrigieren“.</div>`}
       <div class="settings-grid">
@@ -3117,7 +3779,8 @@ function invoiceView(inv) {
     </div>`,
     foot: `<div class="modal-foot">
       <button class="btn btn-ghost" data-act="print:invoices:${inv.id}">Drucken / PDF</button>
-      ${inv.storno?.number ? `<button class="btn btn-ghost" data-act="printStorno:invoices:${inv.id}">Stornorechnung drucken</button>` : ''}
+      <button class="btn btn-ghost" data-act="einvoice:invoices:${inv.id}" title="XRechnung (EN 16931) für Firmen und Behörden">E-Rechnung</button>
+      ${inv.storno?.number ? `<button class="btn btn-ghost" data-act="printStorno:invoices:${inv.id}">Stornorechnung drucken</button><button class="btn btn-ghost" data-act="einvoiceStorno:invoices:${inv.id}">Storno als E-Rechnung</button>` : ''}
       ${['Offen', 'Bezahlt'].includes(inv.status) ? `<button class="btn btn-ghost" data-act="stornoFix:invoices:${inv.id}">Stornieren &amp; korrigieren</button>` : ''}
       ${canDun(inv) ? `<button class="btn btn-ghost" data-act="remind:invoices:${inv.id}">${DUN_NAMES[dunLevel(inv) + 1]}</button>` : ''}
       ${openOf(inv) > 0.004 ? `<button class="btn btn-primary" data-act="pay:invoices:${inv.id}">Zahlung erfassen</button>` : ''}
@@ -3234,16 +3897,37 @@ async function importData(file) {
   try { incoming = JSON.parse(await file.text()); } catch (e) { return toast('Die Datei ist keine gültige Sicherung dieser App.', { error: true }); }
   const src = incoming && typeof incoming.data === 'object' && incoming.data ? incoming.data : incoming;
   if (!src || typeof src !== 'object' || !COLLECTIONS.some(k => Array.isArray(src[k]))) return toast('Die Datei ist keine gültige Sicherung dieser App.', { error: true });
+  const kaputt = sicherungFehler(src);
+  if (kaputt) return toast(`Die Sicherung ist beschädigt (${kaputt}). Es wurde nichts geändert.`, { error: true, ms: 9000 });
+  if (Number(incoming.version) > Number(APP_VERSION) && !confirm(`Diese Sicherung stammt aus einer neueren Version (${incoming.version}) – diese App ist Version ${APP_VERSION}. Angaben, die es hier noch nicht gibt, können beim Laden verloren gehen. Besser zuerst die App aktualisieren.\n\nTrotzdem laden?`)) return;
   let next;
   try { next = normalize(clone(src)); } catch (e) { return toast('Die Sicherung konnte nicht gelesen werden.', { error: true }); }
   const n = COLLECTIONS.reduce((s, k) => s + next[k].length, 0);
   if (!confirm(`Die Sicherung enthält ${n} Datensätze. Alle aktuellen Daten auf diesem Gerät werden ersetzt. Fortfahren?`)) return;
-  photoCache.clear();
-  const put = extractPhotos(next);
-  Object.entries(incoming.photos || {}).forEach(([id, img]) => { put[PHOTO_PREFIX + id] = img; photoCache.set(id, img); });
-  try { await saveChain; await Store.clear(); data = next; resetSyncState(); msgDraft = null; await persist({ put }); }
-  catch (e) { return toast('Import fehlgeschlagen: ' + (e.message || e), { error: true }); }
+  const put = extractPhotos(next), fotos = {};
+  Object.entries(incoming.photos || {}).forEach(([id, img]) => { put[PHOTO_PREFIX + id] = img; fotos[id] = img; });
+  /* ausfallsicher: neue Daten und Fotos in EINEM Schreibvorgang, alte Einträge werden darin gelöscht – geht etwas schief, bleibt alles wie vorher */
+  try {
+    await saveChain;
+    const alle = { data: JSON.parse(JSON.stringify(next)), sync: emptySync(), device: { ...device }, ...put };
+    const weg = (await Store.keys()).filter(k => !(k in alle));
+    await Store.write(alle, weg);
+  } catch (e) { return toast('Laden fehlgeschlagen: ' + (e && e.name === 'QuotaExceededError' ? 'Der Speicher ist voll.' : (e.message || e)) + ' Deine bisherigen Daten sind unverändert.', { error: true, ms: 10000 }); }
+  photoCache.clear(); Object.entries(fotos).forEach(([id, img]) => photoCache.set(id, img));
+  data = next; resetSyncState(); msgDraft = null; await persist().catch(() => {});
   toast('Sicherung importiert.'); go('dashboard');
+}
+/** Prüft eine Sicherung auf beschädigte Teile, bevor etwas ersetzt wird. Liefert eine kurze Beschreibung oder ''. */
+function sicherungFehler(src) {
+  for (const k of COLLECTIONS) {
+    if (!(k in src) || src[k] == null) continue;
+    if (!Array.isArray(src[k])) return `„${k}“ ist keine Liste`;
+    const i = src[k].findIndex(x => !x || typeof x !== 'object' || Array.isArray(x));
+    if (i >= 0) return `Eintrag ${i + 1} in „${k}“ fehlt`;
+    if (['invoices', 'offers', 'orders', 'contracts'].includes(k)) { const j = src[k].findIndex(x => x.items != null && !Array.isArray(x.items)); if (j >= 0) return `Positionen in „${k}“ Nr. ${j + 1} unlesbar`; }
+  }
+  if (src.company != null && (typeof src.company !== 'object' || Array.isArray(src.company))) return 'Firmendaten unlesbar';
+  return '';
 }
 function exportCSV() {
   const rows = [['Rechnungsnr.','Datum','Leistungsdatum','Kunde','Netto','USt-Satz','USt','Brutto','Mahngebühren','Bezahlt','Offen','Status','Fällig','Bezahlt am','Storno-Nr.','Storno-Datum']];
@@ -3356,7 +4040,7 @@ async function nzMergeIn(doc, replace) {
   let res;
   if (replace) res = { data: nzPick(remote), sync: doc.sync || emptySync() };
   else res = mergeSync({ data: nzPick(data), sync }, { data: nzPick(remote), sync: doc.sync || emptySync() });
-  const serverIds = {}; SYNC_COLS.forEach(c => { serverIds[c] = new Set((remote[c] || []).map(r => String(r.id))); });
+  const serverIds = {}; SYNC_COLS.forEach(c => { serverIds[c] = new Map((remote[c] || []).map(r => [String(r.id), r])); });
   SYNC_COLS.forEach(c => { data[c] = res.data[c]; });
   data.company = { ...res.data.company, lastBackup: data.company.lastBackup };
   data = normalize(data); sync = res.sync;
@@ -3369,30 +4053,52 @@ async function nzMergeIn(doc, replace) {
   nzFetchPhotos();
   return res;
 }
-/** Zwei PCs haben gleichzeitig eine Nummer vergeben (z. B. RE-2026-014): die eigene, neue bekommt die nächste freie */
+/** Zwei PCs haben gleichzeitig eine Nummer vergeben (z. B. RE-2026-014): die eigene, noch nicht bestätigte bekommt die nächste freie.
+ *  Bestätigt ist eine Nummer, wenn der Haupt-PC denselben Eintrag mit derselben Nummer hat – auch wenn er ihn vorher nur als Entwurf kannte.
+ *  Gilt ebenso für Stornonummern. */
 function nzRenumber(serverIds) {
   let n = 0;
+  const neu = (alt, belegt) => { const m = String(alt).match(/^(.*?)(\d+)$/); if (!m) return ''; let k = parseInt(m[2], 10), nr; do { k++; nr = m[1] + String(k).padStart(m[2].length, '0'); } while (belegt.has(nr)); return nr; };
   ['invoices', 'offers', 'orders', 'contracts'].forEach(c => {
-    const list = data[c] || [], taken = new Set(list.filter(r => serverIds[c].has(String(r.id))).map(r => r.number).filter(Boolean));
-    list.filter(r => r.number && !serverIds[c].has(String(r.id)) && taken.has(r.number)).forEach(r => {
-      const m = String(r.number).match(/^(.*?)(\d+)$/); if (!m) return;
-      let k = parseInt(m[2], 10), nr;
-      const all = new Set(list.map(x => x.number));
-      do { k++; nr = m[1] + String(k).padStart(m[2].length, '0'); } while (all.has(nr));
+    const list = data[c] || [], srv = serverIds[c] || new Map(), fest = r => { const s = srv.get(String(r.id)); return !!s && s.number === r.number; };
+    const taken = new Set(list.filter(fest).map(r => r.number).filter(Boolean));
+    list.filter(r => r.number && !fest(r) && taken.has(r.number)).forEach(r => {
+      const nr = neu(r.number, new Set(list.map(x => x.number))); if (!nr) return;
       toast(`Nummer ${r.number} war schon vergeben (anderer PC) – neu: ${nr}`, { ms: 8000 });
       r.number = nr; taken.add(nr); n++;
+      if (c === 'invoices' && typeof nzOffenMerken === 'function') nzOffenMerken(r, false);
+    });
+    if (c !== 'invoices') return;
+    const stFest = r => { const s = srv.get(String(r.id)); return !!s && !!s.storno && s.storno.number === r.storno.number; };
+    const mitSt = list.filter(r => r.storno && r.storno.number), stTaken = new Set(mitSt.filter(stFest).map(r => r.storno.number));
+    mitSt.filter(r => !stFest(r) && stTaken.has(r.storno.number)).forEach(r => {
+      const nr = neu(r.storno.number, new Set(mitSt.map(x => x.storno.number))); if (!nr) return;
+      toast(`Stornonummer ${r.storno.number} war schon vergeben (anderer PC) – neu: ${nr}`, { ms: 8000 });
+      r.storno = { ...r.storno, number: nr }; stTaken.add(nr); n++;
+      if (typeof nzOffenMerken === 'function') nzOffenMerken(r, true);
     });
   });
   return n;
+}
+/** Nach erfolgreichem Senden: alles, was der Haupt-PC jetzt mit gleicher Nummer hat, gilt als bestätigt */
+function nzBestaetigt(gesendet) {
+  if (!Array.isArray(NZ.offen) || !NZ.offen.length) return 0;
+  const inv = new Map((gesendet.invoices || []).map(r => [String(r.id), r])), vor = NZ.offen.length;
+  NZ.offen = NZ.offen.filter(k => { const st = k.startsWith('st:'), id = st ? k.slice(3) : k, r = inv.get(id), lokal = byId('invoices', id);
+    if (!lokal) return false;
+    return !(r && (st ? r.storno && lokal.storno && r.storno.number === lokal.storno.number : r.number && r.number === lokal.number)); });
+  if (NZ.offen.length !== vor) { nzSave(); return vor - NZ.offen.length; }
+  return 0;
 }
 async function nzPull() { const r = await nzFetch('/api/daten', { timeout: 60000 }); if (!r.ok) throw new Error('Haupt-PC: Fehler ' + r.status); return r.json(); }
 async function nzPush() {
   for (let tries = 0; tries < 5; tries++) {
     await saveChain; stampChanges();
     const gen = net.gen;
-    const body = JSON.stringify({ v: 1, app: EDITION, at: Date.now(), by: nzName(), data: nzPick(data), sync });
+    const gesendet = JSON.parse(JSON.stringify(nzPick(data)));
+    const body = JSON.stringify({ v: 1, app: EDITION, at: Date.now(), by: nzName(), data: gesendet, sync });
     const r = await nzFetch('/api/daten?basis=' + net.rev, { method: 'PUT', body, timeout: 60000 });
-    if (r.ok) { net.rev = (await r.json()).rev; net.pushedGen = gen; await nzPushPhotos(); return true; }
+    if (r.ok) { net.rev = (await r.json()).rev; net.pushedGen = gen; if (nzBestaetigt(gesendet)) nzRefresh(); await nzPushPhotos(); return true; }
     if (r.status !== 409) throw new Error('Haupt-PC: Speichern fehlgeschlagen (' + r.status + ')');
     const s = await nzPull();
     if (s.doc) await nzMergeIn(s.doc);
@@ -3643,6 +4349,14 @@ document.addEventListener('click', e => {
   if (ds.do) {
     const k = ds.do;
     if (k === 'export') return exportData();
+    if (k.startsWith('fibuTab:')) { fibuTab = k.slice(8); return render(); }
+    if (k === 'fibuZip') return fibuZip();
+    if (k === 'einvPick') return pickEInvoice();
+    if (k === 'einvTake') return takeEInvoice();
+    if (k === 'printFibu') return printFibu();
+    if (k === 'printCash') return printCash();
+    if (k === 'cashStart') return setCashStart();
+    if (k === 'fibuUnlock') { if (!confirm(`Sperre bis ${fmtDate(fibuCfg().lockedUntil)} aufheben? Änderungen an übergebenen Zeiträumen bitte immer mit dem Steuerberater absprechen.`)) return; fibuCfg().lockedUntil = ''; save(); render(); return toast('Sperre aufgehoben.'); }
     if (k === 'share') return shareBackup();
     if (k === 'install') return installApp();
     if (k === 'persist') return requestPersist(true);
@@ -3694,6 +4408,9 @@ document.addEventListener('change', e => {
   if (t.id === 'importFile' && t.files[0]) { importData(t.files[0]); t.value = ''; }
   if (t.id === 'syncFile' && t.files[0]) { readSyncFile(t.files[0]); t.value = ''; }
   if (t.id === 'billMonth' && t.value) { billMonth = t.value; return render(); }
+  if (t.id === 'fibuMode') { const m0 = new Date().getMonth(); fibuP.mode = t.value; fibuP.n = t.value === 'q' ? Math.floor(m0 / 3) + 1 : t.value === 'm' ? m0 + 1 : 1; return render(); }
+  if (t.id === 'fibuN') { fibuP.n = +t.value; return render(); }
+  if (t.id === 'fibuY') { fibuP.y = +t.value; return render(); }
   if (t.id === 'timeMonth' && t.value) { timeMonth = t.value; return render(); }
   if (t.id === 'timeMember') { timeMember = t.value; return render(); }
   if (t.dataset.rc) { syncDraftFields(); t.checked ? msgDraft.selected.add(t.dataset.rc) : msgDraft.selected.delete(t.dataset.rc); return render(); }
@@ -3705,7 +4422,7 @@ document.addEventListener('change', e => {
   if (t.id === 'backupEvery') { data.backup.every = Math.max(0, parseInt(t.value, 10) || 0); save(false); render(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'search') { search = e.target.value; applySearch(); } if (e.target.id === 'msgText' || e.target.id === 'msgSubject') updatePreview(); });
-document.addEventListener('submit', e => { if (e.target.id === 'companyForm') saveCompany(e); });
+document.addEventListener('submit', e => { if (e.target.id === 'companyForm') saveCompany(e); if (e.target.id === 'fibuForm') { e.preventDefault(); saveFibuForm(e.target); } });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if ($('details.more[open]')) return closeMenus(); if ($('#modalRoot').innerHTML) return closeModal(); closeSidebar(); }
   if (e.key === '/' && !e.target.closest('input,textarea,select') && $('#search')) { e.preventDefault(); $('#search').focus(); }
