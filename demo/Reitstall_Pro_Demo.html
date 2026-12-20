@@ -1610,7 +1610,7 @@ let state;
 /* =========================================================
    Speicher: IndexedDB (großer Speicher), Fotos einzeln
    ========================================================= */
-const APP_VERSION = '7.8';
+const APP_VERSION = '7.9';
 const COPYRIGHT = '© 2026 Michael Gieser – Osteel';
 const IS_PWA = !!window.__RS_PWA__;
 const IS_DEMO = !!window.__RS_DEMO__;
@@ -4386,15 +4386,36 @@ function renderOwnerInfo() {
 }
 function newCustomerFromHorse() { openCustomerModal(null, true); }
 
+/** Prüft eine Sicherung, bevor etwas ersetzt wird. '' = in Ordnung. */
+function sicherungFehler(data, listen, version) {
+  const istDatum = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const d = new Date(v + 'T12:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
+  if (version && Number(version) > Number(APP_VERSION) + 0.001) return `Sie stammt aus Version ${version} – neuer als diese (${APP_VERSION}).`;
+  for (const k of listen) {
+    if (data[k] === undefined || data[k] === null) continue;
+    if (!Array.isArray(data[k])) return `Der Bereich „${k}“ ist beschädigt.`;
+    const ids = new Set();
+    for (const x of data[k]) {
+      if (!x || typeof x !== 'object' || Array.isArray(x)) return `Im Bereich „${k}“ ist ein Eintrag beschädigt.`;
+      if (x.id !== undefined && x.id !== '') { if (ids.has(String(x.id))) return `Doppelte Kennung im Bereich „${k}“.`; ids.add(String(x.id)); }
+      for (const f of ['date', 'checkIn', 'checkOut', 'due']) if (typeof x[f] === 'string' && /^\d{4}-\d\d-\d\d/.test(x[f]) && !istDatum(x[f].slice(0, 10))) return `Ungültiges Datum (${x[f]}) im Bereich „${k}“.`;
+      for (const f of ['rate', 'total', 'amount', 'price', 'cleaning', 'deposit']) if (typeof x[f] === 'string' && x[f].trim() && !/^-?\d+([.,]\d+)?$/.test(x[f].trim())) return `Im Bereich „${k}“ ist „${f}“ keine Zahl.`;
+    }
+  }
+  return '';
+}
 function importData(event) {
   const file = event.target.files[0]; if (!file) return;
   const reader = new FileReader();
   reader.onload = async e => {
+    let alterStand = null;
     try {
       const file = JSON.parse(e.target.result);
       const data = file && file.state && Array.isArray(file.state.horses) ? file.state : file; // v7: { state, photos }
       if (!data || typeof data !== 'object' || !Array.isArray(data.horses)) throw new Error('Keine Reitstall-Sicherung');
+      const fehler = sicherungFehler(data, ['horses', 'customers', 'invoices', 'appointments', 'charges', 'cards', 'lessons', 'services'], file.app === 'Reitstall Pro' ? file.version : 0);
+      if (fehler) { toast(`Nicht geladen: ${fehler} Es wurde nichts geändert.`, 'bad'); return; }
       if (!confirm(`Sicherung mit ${data.horses.length} Pferden laden? Die aktuellen Daten auf diesem Gerät werden ersetzt.`)) return;
+      alterStand = state;
       state = sanitize(data.version >= 6 ? data : migrateV5(data));
       photoCache.clear(); resetSyncState();
       const put = extractPhotos(state);
@@ -4402,9 +4423,13 @@ function importData(event) {
       state.horses.forEach(h => { if (h.photo && photos[h.photo]) { put[PHOTO_PREFIX + h.photo] = photos[h.photo]; photoCache.set(h.photo, photos[h.photo]); } else if (h.photo && !put[PHOTO_PREFIX + h.photo]) h.photo = ''; });
       state.backup.last = state.backup.last || today(); state.backup.changes = 0;
       ensureDaily();
-      await saveChain; await Store.clear(); await persist({ put });
+      // alles in EINEM Schritt: entweder neuer Stand komplett oder der alte bleibt
+      await saveChain; const del = (await Store.keys()).filter(k => k.startsWith(PHOTO_PREFIX) && !(k in put)); await persist({ put, del });
       applyDark(); render(); toast('Sicherung geladen');
-    } catch (err) { toast('Datei ist keine gültige Reitstall-Sicherung.', 'bad'); }
+    } catch (err) {
+      if (alterStand) { state = alterStand; photoCache.clear(); render(); toast(err && err.name === 'QuotaExceededError' ? 'Speicher voll – nicht geladen. Deine Daten sind unverändert.' : 'Nicht geladen. Deine Daten sind unverändert.', 'bad'); }
+      else toast('Datei ist keine gültige Reitstall-Sicherung.', 'bad');
+    }
     finally { event.target.value = ''; }
   };
   reader.readAsText(file);
