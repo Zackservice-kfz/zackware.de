@@ -319,7 +319,7 @@ def index():
     faq = (f'<section class="sec alt" id="fragen"><div class="wrap"><div class="kicker-c rv"><span class="over">Gut zu wissen</span><h2>Das werde ich oft gefragt.</h2>'
            f'<p class="lead">Die Antworten stehen in meinem Karteikasten. Zieh einfach eine Karte.</p></div>{kartei()}</div></section>')
     kontakt = (f'<section class="sec contact" id="kontakt"><div class="wrap"><div class="rv"><span class="over">Kontakt</span><h2>Erst testen,<br>dann entscheiden.</h2>'
-               f'<p class="lead">Schreib mir per WhatsApp oder E-Mail. Ich zeige dir die App gern persönlich – auch bei dir vor Ort in Ostfriesland.</p>'
+               f'<p class="lead">Schreib mir per WhatsApp oder E-Mail.</p>'
                f'<div class="cta"><a class="btn" href="bestellen.html">{I("cart")} Testen &amp; bestellen</a><a class="btn dk" href="mailto:service@zackware.de">{I("mail")} E-Mail schreiben</a></div></div>'
                f'<div class="vk-stage"><div class="vk" data-tilt="big"><div class="vk-top">{LOGO}<b>Zack<i>Ware</i></b></div>'
                f'<div class="vk-n">Michael Gieser</div><div class="vk-r">Software ohne Abo · Kleiner Weg 5 · 26529 Osteel</div>'
