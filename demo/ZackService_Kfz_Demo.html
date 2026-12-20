@@ -641,7 +641,7 @@ details.vf-sec summary{cursor:pointer;margin-bottom:6px}
    © 2026 Michael Gieser – Osteel. Alle Rechte vorbehalten.
    Daten bleiben auf dem Gerät (IndexedDB, Fotos getrennt gespeichert).
    ========================================================= */
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 const COPYRIGHT = '© 2026 Michael Gieser – Osteel';
 const IS_PWA = !!window.__HW_PWA__;
 const IS_DEMO = !!window.__HW_DEMO__;
@@ -3285,7 +3285,7 @@ function fieldHtml(f, v) {
       const opts = [...(typeof f.opts === 'function' ? f.opts() : f.opts)]; if (v && !opts.includes(v)) opts.unshift(v);
       input = `<select id="${id}" name="${f.k}">${opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`; break;
     }
-    case 'select2': input = `<select id="${id}" name="${f.k}">${(typeof f.opts === 'function' ? f.opts() : f.opts).map(([val, lab]) => `<option value="${esc(val)}" ${val === v ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select>`; break;
+    case 'select2': input = `<select id="${id}" name="${f.k}">${(typeof f.opts === 'function' ? f.opts() : f.opts).map(([val, lab]) => `<option value="${esc(val)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select>`; break;
     case 'team': {
       const names = data.team.map(m => m.name); if (v && !names.includes(v)) names.unshift(v);
       input = `<select id="${id}" name="${f.k}"><option value="">– niemand –</option>${names.map(n => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`; break;
