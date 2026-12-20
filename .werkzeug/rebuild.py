@@ -57,7 +57,7 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 12  # nach Stil-Änderungen hochzählen
+CSSV = 13  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
@@ -69,6 +69,7 @@ def header(pre, active=''):
             f'<nav id="nav"><div class="dd"><a href="{pre}index.html#apps" class="ddt">Apps {I("down", "i s")}</a><div class="ddm">{dd}<a class="ddall" href="{pre}index.html#apps">Alle {len(ORDER)} Apps ansehen {I("arrow", "i s")}</a></div></div>'
             f'<a href="{pre}profi.html" class="pro{" on" if active == "profi" else ""}">{I("chip", "i s")} Für IT-Profis</a><a href="{pre}index.html#preise">Preise</a><a href="{pre}index.html#kein-abo">Kein Abo</a><a href="{pre}index.html#ueber-mich">Über mich</a>'
             f'<a href="{pre}index.html#kontakt">Kontakt</a><a class="btn sm" href="{pre}bestellen.html">{I("cart")} Testen &amp; bestellen</a></nav>'
+            f'<button type="button" class="zs-open" data-pre="{pre}" aria-label="App-Finder: passende App suchen">{I("search")}<span>App finden</span></button>'
             f'<button class="burger" aria-label="Menü" onclick="document.body.classList.toggle(\'open\')">{I("menu")}</button></div></header>')
 
 def footer(pre):
@@ -118,6 +119,8 @@ if(hov)d.querySelectorAll('[data-tilt]').forEach(function(el){var mx=el.dataset.
 '''
 
 SCRIPT = ("<script>document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',()=>document.body.classList.remove('open')));\n"
+          "document.querySelectorAll('.zs-open').forEach(b=>b.addEventListener('click',()=>{const p=b.dataset.pre;if(window.ZWS&&ZWS.open)return ZWS.open(p);const s=document.createElement('script');s.src=p+'suche.js?v=" + str(CSSV) + "';s.onload=()=>ZWS.open(p);document.head.appendChild(s)}));\n"
+
           r'''document.querySelectorAll('[data-zoom]').forEach(i=>i.addEventListener('click',()=>{const d=document.createElement('div');d.className='lb';d.innerHTML='<img src="'+i.src+'" alt="">';d.onclick=()=>d.remove();document.body.appendChild(d);}));'''
           + _JS + "</script>")
 
@@ -282,6 +285,10 @@ def index():
               f'<p class="lead">Die meisten kommen zu mir, weil eins davon nervt. Für jedes gibt es eine App.</p></div>'
               f'<div class="pains">{pains()}</div>'
               f'<p class="pain-more rv">Dein Problem ist nicht dabei? <a href="#kontakt">Schreib mir</a> – oft gibt es die Lösung schon, sonst baue ich sie.</p></div></section>')
+    finder = (f'<section class="sec zs-sec" id="app-finden"><div class="wrap"><div class="zs-head rv"><span class="over">App-Finder</span><h2>Sag mir, was du brauchst.</h2>'
+              f'<p class="lead">Beschreib in deinen eigenen Worten, was in deinem Betrieb, Verein oder zu Hause anliegt. Der App-Finder schlägt dir die passende App vor – mit Preis und Demo.</p></div>'
+              f'<div class="zs-sheet" data-zs-inline=""><noscript><p>Der App-Finder braucht JavaScript. Alle Apps findest du <a href="#apps">im Regal</a>.</p></noscript></div>'
+              f'<p class="zs-note">Die Suche läuft nur in deinem Browser – nichts wird verschickt.</p></div></section>')
     regal = (f'<section class="sec" id="apps"><div class="wrap kicker-c rv"><span class="over">Das Regal</span><h2>{n} Apps. Such dir deine aus.</h2>'
              f'<p class="lead">Fahr mit der Maus über eine Schachtel – oder tipp sie an. Jede App kannst du sofort kostenlos im Browser testen.</p></div>'
              f'<div class="shelves">{"".join(shelf(w) for w in WORLDS)}</div>'
@@ -317,8 +324,8 @@ def index():
                f'<div class="vk-stage"><div class="vk" data-tilt="big"><div class="vk-top">{LOGO}<b>Zack<i>Ware</i></b></div>'
                f'<div class="vk-n">Michael Gieser</div><div class="vk-r">Software ohne Abo · Kleiner Weg 5 · 26529 Osteel</div>'
                f'<div class="vk-c"><span>{I("wa")} WhatsApp @zacksoftware</span><a href="mailto:service@zackware.de">{I("mail")} service@zackware.de</a></div></div></div></div></section>')
-    body = '<main>' + hero + kennst + regal + rueck + me + abo + preise + faq + kontakt + '</main>'
-    wr('index.html', head + '</head><body class="home">\n' + INKF + header('') + body + footer('') + SCRIPT + '\n</body></html>\n')
+    body = '<main>' + hero + finder + kennst + regal + rueck + me + abo + preise + faq + kontakt + '</main>'
+    wr('index.html', head + '</head><body class="home">\n' + INKF + header('') + body + footer('') + SCRIPT + f'<script src="suche.js?v={CSSV}" defer></script>\n</body></html>\n')
 
 # ---------- Profi-Seite ----------
 def profi():
@@ -406,6 +413,97 @@ def frame(path, pre):
         s = s.replace('<body>', f'<body class="appage w-{w[0]}">', 1)
         s = re.sub(r'<body class="appage[^"]*">', f'<body class="appage w-{w[0]}">', s, count=1)
     wr(path, s)
+
+# ---------- App-Finder: Suchindex für suche.js ----------
+# Stichwörter: .werkzeug/suche.json (wer/was/auch), dazu Name, Texte aus apps.json und die App-Seiten.
+# norm() und stem() müssen genau wie in .werkzeug/suche_engine.js arbeiten.
+import unicodedata
+SUCHE_W = {'wer': 10, 'was': 5, 'auch': 2, 'name': 14, 'text': 1}
+SUCHE_CFG = {'min': 2.5, 'rel': 0.5, 'max': 3, 'sure': 6, 'vage': 0.3}
+NIE = {'zackzentrale'}  # nie vorschlagen
+STOP = set('''ich du er sie es wir ihr mein meine meinen meinem meiner meines dein deine deinen unser unsere unseren unserem unserer euer eure euren
+bin bist ist sind war waren sei habe hab hast hat haben hatte hatten brauche brauch brauchst braucht brauchen suche such suchst sucht suchen moechte moechten moecht will willst wollen wuerde wuerden gerne gern
+ein eine einen einem einer eines der die das den dem des und oder aber auch mit ohne fuer von vom zu zum zur in im an am auf aus bei beim nach ueber unter vor
+so wie was wer wo wann warum welche welcher welches welchen etwas alles alle allem allen viel viele vielen mehr sehr noch schon nur mal dann denn weil dass ob wenn
+kann kannst koennen koennte muss musst muessen soll sollte mir mich dir dich uns sich man kein keine keinen nicht nix ja nein bitte danke hallo moin hi hey
+app apps software programm programme programms tool tools loesung sache sachen ding dinge irgendwas irgendwie sowas sowie bzw usw etc dabei damit dazu
+eigene eigenen eigener eigenes selbst selber ganz einfach einfache einfachen gut gute guten klein kleine kleinen kleiner neu neue neuen jetzt immer jeden jede jeder
+machen mache machst macht verwalten verwalte verwaltet schreiben schreibe erstellen erstelle fuehren fuehre organisieren hilft helfen gibt geben geht gehen laeuft
+leute person personen dort hier da the and for of ab bis per je pro zack zackware oft endlich mehrere einige paar zwei drei'''.split())
+
+def s_norm(t):
+    t = str(t).lower().replace('ä', 'ae').replace('ö', 'oe').replace('ü', 'ue').replace('ß', 'ss')
+    t = ''.join(c for c in unicodedata.normalize('NFD', t) if not unicodedata.combining(c))
+    t = re.sub(r"[\-'’.]", '', t); t = re.sub(r'[^a-z0-9]+', ' ', t).strip()
+    return t.split() if t else []
+
+def s_stem(w):
+    if len(w) <= 5: return w
+    for x in ['ungen', 'innen', 'en', 'er', 'es', 'em', 'e', 'n', 's']:
+        if len(w) - len(x) >= 4 and w.endswith(x): return w[:-5] + 'ung' if x == 'ungen' else w[:-len(x)]
+    return w
+
+def s_tok(text): return [s_stem(w) for w in s_norm(text) if len(w) >= 2 and w not in STOP]
+
+def seite_text(slug):
+    s = rd(f'apps/{slug}.html')
+    demo = re.search(r'href="\.\./(demo/[^"]+)"', s)
+    s = re.sub(r'<header.*?</header>|<footer.*?</footer>|<script.*?</script>|<style.*?</style>', '', s, flags=re.S)
+    t = html.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', s)))
+    m = re.search(r'Für: (.*?) (?:· Infos:.*?)?ZackWare Kauflizenz', t)
+    a, b = t.find('Das kann'), t.find('Das bekommst du')
+    return (m.group(1).strip() if m else ''), (t[a:b] if a > -1 and b > a else ''), (demo.group(1) if demo else '')
+
+def suche():
+    kw = json.load(open(os.path.join(W, 'suche.json'), encoding='utf-8'))
+    fehlt = [s for s in ORDER if s not in kw]; assert not fehlt, f'suche.json: Stichwörter fehlen für {fehlt}'
+    apps, post, labels, lab_i, phrases = [], {}, [], {}, []
+    def lab(x):
+        if x not in lab_i: lab_i[x] = len(labels); labels.append(x)
+        return lab_i[x]
+    def add(t, ai, w, l):
+        p = post.setdefault(t, {})
+        if ai not in p or w > p[ai][0]: p[ai] = (w, l)
+    for ai, slug in enumerate(s for s in ORDER if s not in NIE):
+        a = A[slug]; fuer, feat, demo = seite_text(slug)
+        apps.append({'s': slug, 'n': a['name'], 'p': a['price'], 't': a['tagline'], 'f': fuer, 'd': demo, 'c': a['color']})
+        k = kw[slug]
+        # Name der App (ZackBüro, Hausmeister Pro ...)
+        nm = s_norm(a['name'])
+        for whole in {''.join(nm), ''.join(w for w in nm if w != 'pro')}:
+            if len(whole) >= 4: add(s_stem(whole), ai, SUCHE_W['name'], lab(a['name']))
+        for w in s_tok(a['name']):
+            if w not in ('pro', 'zack') and len(w) >= 4: add(w, ai, SUCHE_W['name'], lab(a['name']))
+        for cls in ('wer', 'was', 'auch'):
+            for entry in k.get(cls, []):
+                tk = s_tok(entry); wt = SUCHE_W[cls]
+                if not tk: continue
+                joined = ''.join(s_norm(entry))
+                if len(tk) == 1 or len(joined) <= 12:
+                    add(s_stem(joined) if len(tk) > 1 else tk[0], ai, wt, lab(entry))
+                if len(tk) > 1:
+                    phrases.append([tk, ai, wt, lab(entry)])
+                    for w in tk:
+                        if len(w) >= 3: add(w, ai, min(wt, SUCHE_W['auch']), lab(entry))
+        # Text aus apps.json und der App-Seite: schwach
+        for src in (a['tagline'], a['text'], fuer, feat):
+            for orig in re.findall(r'[A-Za-zÄÖÜäöüß][\wÄÖÜäöüß\-]{4,}', src):
+                ws = s_tok(orig)
+                if len(ws) == 1 and len(ws[0]) >= 5: add(ws[0], ai, SUCHE_W['text'], lab(orig))
+    # sehr häufige Seitenwörter (Cloud, Daten, Mehrplatz ...) bringen nichts
+    terms = {}
+    for t, p in post.items():
+        if all(w <= SUCHE_W['text'] for w, _ in p.values()) and len(p) > 10: continue
+        terms[t] = [x for ai, (w, l) in sorted(p.items()) for x in (ai, w, l)]
+    used = sorted({terms[t][i + 2] for t in terms for i in range(0, len(terms[t]), 3)} | {ph[3] for ph in phrases})
+    remap = {o: n for n, o in enumerate(used)}
+    for t in terms: terms[t] = [v if i % 3 != 2 else remap[v] for i, v in enumerate(terms[t])]
+    for ph in phrases: ph[3] = remap[ph[3]]
+    data = {'apps': apps, 'labels': [labels[o] for o in used], 'terms': terms, 'phrases': phrases, 'stop': sorted(STOP), 'cfg': SUCHE_CFG}
+    js = ('/* ZackWare App-Finder – erzeugt von .werkzeug/rebuild.py, nicht von Hand ändern. © 2026 Michael Gieser – Osteel */\n'
+          '(typeof window!=="undefined"?window:globalThis).ZWS_DATA=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n' + open(os.path.join(W, 'suche_engine.js'), encoding='utf-8').read())
+    wr('suche.js', js)
+    return len(terms)
 
 def sitemap():
     t = datetime.date.today().isoformat(); urls = ['', 'profi.html', 'bestellen.html', 'impressum.html', 'datenschutz.html', 'sicherheit.html'] + [f'apps/{s}.html' for s in ORDER]
@@ -537,7 +635,7 @@ def wartung():
     return cfg.get('an')
 
 if __name__ == '__main__':
-    index(); profi(); bestellen()
+    print('App-Finder:', suche(), 'Suchwörter'); index(); profi(); bestellen()
     for f in ['impressum.html', 'datenschutz.html', 'sicherheit.html', '404.html']: frame(f, '/' if f == '404.html' else '')
     for s in ORDER: frame(f'apps/{s}.html', '../')
     sitemap(); print('fertig:', len(ORDER), 'App-Seiten'); print('WARTUNG AN – Webseite fuer Besucher zu' if wartung() else 'Webseite offen')
