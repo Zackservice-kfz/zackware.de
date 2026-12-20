@@ -1,4 +1,5 @@
 <!doctype html>
+<script>window.__ZS_DEMO__=true;</script>
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -6,9 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
 <meta name="description" content="ZackScan – der Netzwerk-Scanner für IT-Profis: Geräte, Hersteller, Modelle und Firmware finden, Switch-Ports und VLANs zuordnen, Sicherheits-Check mit Ampel, Drucker-Füllstände, Vorher-Nachher-Vergleich, IP-Plan, Freigabe mit Unterschrift, Kunden-Bericht und Übergabe an NOR::NET Pro und ZackBüro. Windows-Programm, offline, ohne Abo.">
-<title>ZackScan – Demo</title>
+<title>ZackScan</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Ccircle cx='32' cy='34' r='20' fill='none' stroke='%23fff' stroke-width='4' opacity='.55'/%3E%3Ccircle cx='32' cy='34' r='11' fill='none' stroke='%23fff' stroke-width='4' opacity='.85'/%3E%3Cpath d='M32 34 49 22' stroke='%235eead4' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='34' r='4' fill='%235eead4'/%3E%3Ccircle cx='44' cy='17' r='3.6' fill='%23fff'/%3E%3C/svg%3E">
-<script>window.__ZS_DEMO__=true;</script>
 
 <style>:root{--g:#0f766e;--g2:#115e59;--g3:#134e4a;--gl:#d5f5ef;--gll:#f0fbf9;--sea:#2f7d6d;--seal:#dcefe9;--gold:#d99a2b;--goldl:#fbefd6;--red:#c0392b;--redl:#fbe6e3;--blue:#2c6e9b;--bluel:#e3eef6;--ink:#1d2329;--ink2:#3a434c;--muted:#6c737a;--bg:#f3f5f8;--card:#fff;--line:#dfe5ec;--line2:#edf1f5;--side-bg:#0b2422;--side-ink:#d9e1e7;--side-mut:#8fa0ad;--sh:0 1px 2px rgba(15,30,55,.05),0 6px 20px rgba(15,30,55,.06);--r:16px;--side:256px;color-scheme:light}
 [data-theme=dark]{--g:#2dd4bf;--g2:#5eead4;--g3:#99f6e4;--gl:#123b37;--gll:#0d2826;--sea:#5cc0a8;--seal:#183630;--gold:#f2b84b;--goldl:#3a2e14;--red:#ff7b6b;--redl:#3d1d19;--blue:#7fb5e0;--bluel:#172b3b;--ink:#ece7e1;--ink2:#cfc7bf;--muted:#9a938c;--bg:#14171a;--card:#1d2125;--line:#2d3237;--line2:#24282c;--side-bg:#0e1418;--sh:0 1px 2px rgba(0,0,0,.35);color-scheme:dark}
@@ -512,7 +512,7 @@ body:has(.modal-bg) .zl-b{display:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZS_DEMO__;
 const APPNAME = 'ZackScan';
-const VERSION = '1.1';
+const VERSION = '1.2';
 const DB_NAME = 'zackscan' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zs' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -795,7 +795,7 @@ function normalize(d) {
   d.owner = { ...f.owner, ...(d.owner || {}) };
   d.settings = { ...f.settings, ...(d.settings || {}) };
   d.counters = { orders: {}, ...(d.counters || {}) };
-  COLLECTIONS.forEach(c => { if (!Array.isArray(d[c])) d[c] = []; });
+  COLLECTIONS.forEach(c => { d[c] = Array.isArray(d[c]) ? d[c].filter(x => x && typeof x === 'object') : []; });
   d.customers.forEach(c => { c.nets ||= []; c.risk ||= {}; c.watch ||= []; c.ranges ||= []; });
   d.devices.forEach(x => { x.hist ||= []; x.facts ||= {}; x.tags ||= []; });
   d.scans.forEach(s => { s.devs ||= []; s.findings ||= []; s.stats ||= {}; });
@@ -2357,20 +2357,21 @@ ACTS.printProtocol = async id => {
    ========================================================= */
 const REPORT_PARTS = [['summary', 'Zusammenfassung mit Ampel'], ['findings', 'Befunde in einfachen Worten'], ['measures', 'Empfohlene Maßnahmen mit Preis'], ['compare', 'Änderungen seit dem letzten Scan'], ['devices', 'Geräteliste'], ['ports', 'Switch-Ports'], ['printers', 'Drucker und Füllstände'], ['wifi', 'WLAN-Messung'], ['net', 'Internet-Check']];
 const vatRate = () => S().small ? 0 : (num(S().vat) || 19);
+const zeile = m => Math.round((num(m.qty) * num(m.price) + Number.EPSILON) * 100) / 100;
 const custMeasures = cid => data.measures.filter(m => m.cust === cid && m.status !== 'erledigt');
 VIEWS.report = () => {
   const cu = curCust(); if (!cu) return head('Bericht & Maßnahmen', '') + noScanBox();
   const s = lastScan(cu.id); if (!s) return head('Bericht & Maßnahmen', esc(cu.name)) + noScanBox();
   const ms = custMeasures(cu.id), open = openFindings(cu, s), inM = new Set(ms.map(m => m.fid));
   const missing = open.filter(f => f.m && !inM.has(f.id) && f.sev > 0);
-  const net = ms.reduce((t, m) => t + num(m.qty) * num(m.price), 0);
+  const net = ms.reduce((t, m) => t + zeile(m), 0);
   const parts = data.meta.reportParts || REPORT_PARTS.map(p => p[0]).filter(k => k !== 'ports');
   return head('Bericht & Maßnahmen', `Für ${esc(cu.name)} · Grundlage: Scan vom ${fmtDT(s.at)}`, `<button class="btn btn-p" data-act="printReport">${svg('print')} Bericht drucken / PDF</button>`) +
     `<div class="grid g2 repgrid"><div class="card pad"><h3 style="margin-top:0">${svg('file')} Was soll in den Bericht?</h3>${REPORT_PARTS.map(([k, l]) => `<label class="radio"><input type="checkbox" data-rp="${k}" ${parts.includes(k) ? 'checked' : ''}> ${esc(l)}${k === 'wifi' && !cu.wifi ? ' <span class="small muted">(keine Messung)</span>' : ''}${k === 'net' && !cu.netcheck ? ' <span class="small muted">(nicht geprüft)</span>' : ''}</label>`).join('')}
       <div class="f full" style="margin-top:10px"><label for="rpI">Persönliche Einleitung (freiwillig)</label><textarea id="rpI" rows="3" placeholder="z. B. Vielen Dank für Ihren Auftrag. Hier die Ergebnisse der Prüfung vom …">${esc(cu.reportIntro || '')}</textarea></div>
       <p class="small muted">Der Bericht ist für den Kunden geschrieben: wenig Fachwörter, klare Ampel, konkrete Empfehlungen.</p></div>
     <div class="card pad"><div class="sec-t"><h3>${svg('wrench')} Maßnahmen</h3>${missing.length ? `<button class="btn btn-sm" data-act="measureAll">${svg('plus')} ${plural(missing.length, 'offener Befund', 'offene Befunde')} übernehmen</button>` : ''}</div>
-      ${ms.length ? `<div class="tbl-wrap"><table class="tbl items mtbl"><thead><tr><th>Maßnahme</th><th class="r">Std.</th><th class="r">€/Std.</th><th class="r">Summe</th><th></th></tr></thead><tbody>${ms.map(m => `<tr><td><input class="ttext" data-mf="${m.id}:title" value="${esc(m.title)}"><div class="small muted">${esc(m.dev)} · ${esc(m.ip)}</div></td><td class="r"><input class="qtyin" data-mf="${m.id}:qty" value="${fmtNum(m.qty, 2)}"></td><td class="r"><input class="qtyin" data-mf="${m.id}:price" value="${fmtNum(m.price, 2)}"></td><td class="r"><b>${fmtMoney(num(m.qty) * num(m.price))}</b></td><td class="r"><button class="iconbtn sm" data-act="measureDel:${m.id}" title="Entfernen">${svg('trash')}</button></td></tr>`).join('')}</tbody>
+      ${ms.length ? `<div class="tbl-wrap"><table class="tbl items mtbl"><thead><tr><th>Maßnahme</th><th class="r">Std.</th><th class="r">€/Std.</th><th class="r">Summe</th><th></th></tr></thead><tbody>${ms.map(m => `<tr><td><input class="ttext" data-mf="${m.id}:title" value="${esc(m.title)}"><div class="small muted">${esc(m.dev)} · ${esc(m.ip)}</div></td><td class="r"><input class="qtyin" data-mf="${m.id}:qty" value="${fmtNum(m.qty, 2)}"></td><td class="r"><input class="qtyin" data-mf="${m.id}:price" value="${fmtNum(m.price, 2)}"></td><td class="r"><b>${fmtMoney(zeile(m))}</b></td><td class="r"><button class="iconbtn sm" data-act="measureDel:${m.id}" title="Entfernen">${svg('trash')}</button></td></tr>`).join('')}</tbody>
         <tfoot><tr><td colspan="3">Summe netto${S().small ? ' (Kleinunternehmer, keine USt.)' : ''}</td><td class="r">${fmtMoney(net)}</td><td></td></tr>${S().small ? '' : `<tr><td colspan="3">zzgl. ${vatRate()} % USt.</td><td class="r">${fmtMoney(net * vatRate() / 100)}</td><td></td></tr><tr><td colspan="3"><b>Gesamt</b></td><td class="r"><b>${fmtMoney(net * (1 + vatRate() / 100))}</b></td><td></td></tr>`}</tfoot></table></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-p" data-act="toBuero">${svg('upload')} Als Angebot an ZackBüro</button><button class="btn" data-act="measureNew">${svg('plus')} Eigene Position</button></div>` :
         `<p class="muted">Noch keine Maßnahmen. Übernimm die offenen Befunde mit einem Klick – Aufwand und Stundensatz (${fmtMoney(num(S().rate))}) werden vorgeschlagen.</p><button class="btn" data-act="measureNew">${svg('plus')} Eigene Position</button>`}
@@ -2394,13 +2395,13 @@ ACTS.printReport = async () => {
   const open = openFindings(cu, s), score = scoreOf(open), amp = ampelOf(open), prev = custScans(cu.id)[1];
   const col = { red: '#dc2626', gold: '#d97706', g: '#16a34a' }[amp];
   const types = Object.entries(s.stats.byType || {}).sort((a, b) => b[1] - a[1]);
-  const ms = custMeasures(cu.id), net = ms.reduce((t, m) => t + num(m.qty) * num(m.price), 0);
+  const ms = custMeasures(cu.id), net = ms.reduce((t, m) => t + zeile(m), 0);
   const accepted = (s.findings || []).filter(f => (cu.risk[f.id] || {}).st === 'accepted');
   let h = `${letterhead()}<h1>Netzwerk-Bericht</h1><p><b>${esc(cu.name)}</b>${cu.city ? ', ' + esc(cu.city) : ''}<br>Prüfung vom ${fmtDT(s.at)} · Netz ${esc(s.targets.join(', '))}</p>${cu.reportIntro ? `<p>${esc(cu.reportIntro).replace(/\n/g, '<br>')}</p>` : ''}`;
   if (parts.has('summary')) h += `<h2>Auf einen Blick</h2><div class="box" style="display:flex;gap:6mm;align-items:center"><div style="display:flex;flex-direction:column;gap:1.5mm;background:#222;padding:2mm;border-radius:3mm">${['red', 'gold', 'g'].map(c => `<span style="width:7mm;height:7mm;border-radius:50%;background:${c === amp ? { red: '#ef4444', gold: '#f59e0b', g: '#22c55e' }[c] : '#555'}"></span>`).join('')}</div><div><div class="big" style="color:${col}">${score} von 100 Punkten</div><div>${amp === 'red' ? 'Es gibt dringenden Handlungsbedarf.' : amp === 'gold' ? 'Grundsätzlich in Ordnung, aber es gibt einiges zu verbessern.' : 'Das Netz ist gut aufgestellt.'}</div><div class="small muted">${plural(s.stats.hosts || 0, 'Gerät', 'Geräte')} gefunden · ${open.filter(f => f.sev === 3).length} hoch · ${open.filter(f => f.sev === 2).length} mittel · ${open.filter(f => f.sev === 1).length} niedrig</div></div></div>
     <p>Gefundene Geräte: ${types.map(([t, n]) => `${n} × ${esc(typeLabel(t))}`).join(', ')}.</p>`;
   if (parts.has('findings')) { const l = open.filter(f => f.sev > 0); h += `<h2>Befunde</h2>${l.length ? l.map(f => `<div class="box" style="border-color:${['#999', '#999', '#d97706', '#dc2626'][f.sev]}"><b>${esc(SEV[f.sev])}: ${esc(f.title)}</b> – ${esc(f.dev)} (${esc(f.ip)})<br>${esc(f.text)}<br><i>Empfehlung:</i> ${esc(f.fix)}</div>`).join('') : '<p>Keine offenen Befunde.</p>'}${accepted.length ? `<p class="small">Bewusst akzeptierte Risiken: ${accepted.map(f => `${esc(f.title)} (${esc(f.dev)}${cu.risk[f.id].note ? ': ' + esc(cu.risk[f.id].note) : ''})`).join('; ')}.</p>` : ''}`; }
-  if (parts.has('measures') && ms.length) h += `<h2>Empfohlene Maßnahmen</h2><table><thead><tr><th>Maßnahme</th><th>Gerät</th><th class="r">Std.</th><th class="r">Preis</th></tr></thead><tbody>${ms.map(m => `<tr><td>${esc(m.title)}</td><td>${esc(m.dev)}</td><td class="r">${fmtNum(m.qty, 2)}</td><td class="r">${fmtMoney(num(m.qty) * num(m.price))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">Summe netto</td><td class="r">${fmtMoney(net)}</td></tr>${S().small ? '' : `<tr><td colspan="3">Gesamt inkl. ${vatRate()} % USt.</td><td class="r">${fmtMoney(net * (1 + vatRate() / 100))}</td></tr>`}</tfoot></table>${S().small ? '<p class="small">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>' : ''}<p class="small">Unverbindliche Schätzung. Ein Angebot erhalten Sie gesondert.</p>`;
+  if (parts.has('measures') && ms.length) h += `<h2>Empfohlene Maßnahmen</h2><table><thead><tr><th>Maßnahme</th><th>Gerät</th><th class="r">Std.</th><th class="r">Preis</th></tr></thead><tbody>${ms.map(m => `<tr><td>${esc(m.title)}</td><td>${esc(m.dev)}</td><td class="r">${fmtNum(m.qty, 2)}</td><td class="r">${fmtMoney(zeile(m))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">Summe netto</td><td class="r">${fmtMoney(net)}</td></tr>${S().small ? '' : `<tr><td colspan="3">Gesamt inkl. ${vatRate()} % USt.</td><td class="r">${fmtMoney(net * (1 + vatRate() / 100))}</td></tr>`}</tfoot></table>${S().small ? '<p class="small">Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>' : ''}<p class="small">Unverbindliche Schätzung. Ein Angebot erhalten Sie gesondert.</p>`;
   if (parts.has('compare') && prev) { const c = compareScans(prev, s); h += `<h2>Seit der letzten Prüfung (${fmtDT(prev.at)})</h2><p>${c.added.length} neue Geräte, ${c.gone.length} nicht mehr gefunden, ${c.changed.length} geändert. Sicherheits-Punkte: ${scoreOf(prev.findings || [])} → ${scoreOf(s.findings || [])}.</p>${c.added.length ? `<p class="small">Neu: ${c.added.map(d => esc((d.name || d.vendor || typeLabel(d.type)) + ' (' + d.ip + ')')).join(', ')}</p>` : ''}`; }
   if (parts.has('devices')) h += `<h2>Geräteliste</h2><table><thead><tr><th>IP</th><th>Name</th><th>Typ</th><th>Hersteller / Modell</th></tr></thead><tbody>${s.devs.slice().sort((a, b) => ipCmp(a.ip, b.ip)).map(d => { const inv = invOf(cu.id, d.key); return `<tr><td>${esc(d.ip)}</td><td>${esc((inv && inv.name) || d.name || '')}</td><td>${esc(typeLabel((inv && inv.type) || d.type))}</td><td>${esc([d.vendor, d.model].filter(Boolean).join(' · '))}</td></tr>`; }).join('')}</tbody></table>`;
   if (parts.has('ports') && an && an.switches.length) { const byKey = new Map(an.hosts.map(x => [x.key, x])); h += `<h2>Switch-Ports</h2>${an.switches.map(sw => `<h3>${esc(sw.host.name || sw.ip)} ${esc(sw.host.model || '')}</h3><table><tbody>${sw.ports.filter(p => p.up).map(p => `<tr><td style="width:28%">${esc(p.name)}</td><td>${esc(vlanText(p, sw))}</td><td>${[...p.nb.map(n => '↔ ' + esc(n.name || n.ip || '')), ...(p.devs || []).map(k => byKey.get(k)).filter(Boolean).map(d => esc(d.name || d.ip))].join(', ')}</td></tr>`).join('')}</tbody></table>`).join('')}`; }
@@ -2421,7 +2422,7 @@ VIEWS.export = () => {
       <div class="list"><div class="li"><div class="grow"><b>ZackScan-Datei (empfohlen)</b><div class="small muted">Mit Switch-Ports, Verbindungen und VLANs. In NOR::NET Pro (ab v22.2): Knopf „CSV Import“, Datei wählen.</div></div><button class="btn btn-p btn-sm" data-act="toNornetJSON">${svg('download')} Datei</button></div>
       <div class="li"><div class="grow"><b>CSV (jede NOR::NET-Version)</b><div class="small muted">Name; IP; MAC; Typ; Notiz – ohne Verbindungen. In NOR::NET Pro: Knopf „CSV Import“.</div></div><button class="btn btn-sm" data-act="toNornetCSV">${svg('download')} CSV</button></div></div></div>
     <div class="card pad xcard"><h3 style="margin-top:0">${svg('receipt')} An ZackBüro</h3><p class="muted">Die Maßnahmen als fertiges Angebot – mit Kundendaten. In ZackBüro (ab 1.3): Angebote & Rechnungen → „Übergabe einlesen“.</p>
-      ${ms.length ? `<p>${plural(ms.length, 'Position', 'Positionen')} · netto ${fmtMoney(ms.reduce((t, m) => t + num(m.qty) * num(m.price), 0))}</p><button class="btn btn-p" data-act="toBuero">${svg('download')} Übergabe-Datei</button>` : `<p class="small">Noch keine Maßnahmen. <a href="#" data-go="report">Bericht & Maßnahmen öffnen</a></p>`}</div>
+      ${ms.length ? `<p>${plural(ms.length, 'Position', 'Positionen')} · netto ${fmtMoney(ms.reduce((t, m) => t + zeile(m), 0))}</p><button class="btn btn-p" data-act="toBuero">${svg('download')} Übergabe-Datei</button>` : `<p class="small">Noch keine Maßnahmen. <a href="#" data-go="report">Bericht & Maßnahmen öffnen</a></p>`}</div>
     <div class="card pad xcard"><h3 style="margin-top:0">${svg('table')} Tabellen (Excel)</h3><div class="list">
       <div class="li"><div class="grow"><b>Geräte dieses Scans</b></div><button class="btn btn-sm" data-act="exportDevicesCSV:${s.id}">CSV</button></div>
       <div class="li"><div class="grow"><b>Inventar</b><div class="small muted">alle bekannten Geräte mit Seriennummer und Firmware</div></div><button class="btn btn-sm" data-act="exportInventory">CSV</button></div>
@@ -2555,17 +2556,75 @@ async function snapshot() {
   await flushSave(); const photos = {}, raws = {};
   for (const [k, v] of photoCache) photos[k] = v;
   for (const k of await store.keys()) if (k.startsWith('raw_')) raws[k] = await store.get(k);
-  return { app: APPNAME, version: VERSION, demo: IS_DEMO, created: new Date().toISOString(), data, photos, raws };
+  return { app: APPNAME, version: VERSION, demo: IS_DEMO, created: new Date().toISOString(), integrity: await sha256(JSON.stringify({ data, photos, raws })), data, photos, raws };
 }
 ACTS.backup = async () => { const s = await snapshot(); downloadFile(`${FILE_KEY}_sicherung_${today()}.json`, JSON.stringify(s), 'application/json'); data.meta.lastBackup = new Date().toISOString(); save(); render(); toast('Sicherung gespeichert. Sie enthält Netzwerk-Daten – sicher aufbewahren.'); };
-async function readJsonFile() { const f = await pickFile('.json,application/json'); if (!f) return null; try { return JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine gültige Sicherung.', { err: true }); return null; } }
+async function readJsonFile() {
+  const f = await pickFile('.json,application/json'); if (!f) return null;
+  let s; try { s = JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine gültige Sicherung.', { err: true }); return null; }
+  if (s && s.integrity && s.integrity !== await sha256(JSON.stringify({ data: s.data, photos: s.photos, raws: s.raws }))) { toast('Die Sicherungsdatei wurde verändert oder ist beschädigt. Es wurde nichts geändert.', { err: true, ms: 10000 }); return null; }
+  return s;
+}
+/* ---------- Sicherungsdatei prüfen (vor dem Laden) ---------- */
+const SICH_NAMEN = { customers: 'Kunden', devices: 'Geräte', scans: 'Scans', orders: 'Freigaben', measures: 'Maßnahmen' };
+const vNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
+const vNeuer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+const istDatum = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return false; const d = new Date(v + 'T12:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
+const istZahl = v => v === undefined || v === null || v === '' || (typeof v === 'number' ? isFinite(v) : typeof v === 'string' && /^-?\d+([.,]\d+)?$/.test(v.trim()));
+function sicherungPruefen(s) {
+  const fehler = [], warn = [], F = t => { if (fehler.length < 8) fehler.push(t); };
+  if (!s || typeof s !== 'object') return { fehler: ['Die Datei ist keine gültige Sicherung.'], warn };
+  if (!String(s.app || '').startsWith('ZackScan')) return { fehler: ['Das ist keine ZackScan-Sicherung.'], warn };
+  if (s.version && vNeuer(s.version, VERSION)) F(`Die Sicherung stammt aus Version ${esc(String(s.version))} – neuer als diese Version ${VERSION}. Bitte zuerst ${APPNAME} aktualisieren.`);
+  const d = s.data;
+  if (!d || typeof d !== 'object' || Array.isArray(d)) { F('Die Sicherung ist beschädigt: Der Datenteil fehlt.'); return { fehler, warn }; }
+  ['meta', 'owner', 'settings', 'counters'].forEach(k => { if (k in d && (typeof d[k] !== 'object' || Array.isArray(d[k]) || d[k] === null)) F(`Die Sicherung ist beschädigt: „${k}“ hat einen falschen Datentyp.`); });
+  ['customers', 'devices'].forEach(c => { if (!(c in d)) F(`Der Bereich „${SICH_NAMEN[c]}“ fehlt – die Sicherung ist unvollständig.`); });
+  COLLECTIONS.forEach(c => {
+    if (!(c in d)) return; if (!Array.isArray(d[c])) { F(`Der Bereich „${SICH_NAMEN[c]}“ hat einen falschen Datentyp (keine Liste) – die Sicherung ist beschädigt.`); return; }
+    const ids = new Set(), doppelt = new Set();
+    d[c].forEach((x, i) => { if (!x || typeof x !== 'object' || Array.isArray(x)) { F(`${SICH_NAMEN[c]}: Eintrag ${i + 1} ist beschädigt (falscher Datentyp).`); return; }
+      const id = x.id; if (id === undefined || id === null || id === '') { F(`${SICH_NAMEN[c]}: Eintrag ${i + 1} hat keine Kennung (ID).`); return; }
+      if (ids.has(String(id))) doppelt.add(String(id)); ids.add(String(id)); });
+    if (doppelt.size) F(`${SICH_NAMEN[c]}: doppelte Kennung (ID) ${[...doppelt].slice(0, 3).join(', ')} – die Sicherung ist beschädigt.`);
+  });
+  if (fehler.length) return { fehler, warn };
+  const L = c => d[c] || [];
+  const D = (n, x, keys) => keys.forEach(k => { if (x[k] && !istDatum(String(x[k]).slice(0, 10))) F(`${n}: ungültiges Datum (${esc(String(x[k]))}).`); });
+  const LI = (n, x, keys) => keys.forEach(k => { if (x[k] != null && !Array.isArray(x[k])) F(`${n}: „${k}“ hat einen falschen Datentyp.`); });
+  L('customers').forEach(c => LI(`Kunde ${esc(c.name || c.id)}`, c, ['nets', 'watch', 'ranges']));
+  L('devices').forEach(x => LI(`Gerät ${esc(x.ip || x.id)}`, x, ['hist', 'tags']));
+  L('scans').forEach(x => LI(`Scan ${esc(x.id)}`, x, ['devs', 'findings']));
+  L('orders').forEach(o => D(`Freigabe ${esc(o.no || '')}`, o, ['from', 'to']));
+  L('measures').forEach(m => ['qty', 'price'].forEach(k => { if (!istZahl(m[k])) F(`Maßnahme: „${k}“ ist keine Zahl (falscher Datentyp).`); }));
+  const kunden = new Set(L('customers').map(c => String(c.id)));
+  const lose = ['devices', 'scans', 'orders', 'measures'].reduce((n, c) => n + L(c).filter(x => x.cust && !kunden.has(String(x.cust))).length, 0);
+  if (lose) warn.push(`${plural(lose, 'Eintrag verweist', 'Einträge verweisen')} auf einen fehlenden Kunden. Sie werden geladen, die Zuordnung fehlt dann.`);
+  const fotos = new Set(Object.keys(s.photos && typeof s.photos === 'object' ? s.photos : {})), refs = new Set(JSON.stringify(d).match(/ph_[\w-]+/g) || []), fehlen = [...refs].filter(k => !fotos.has(k)).length;
+  if (fehlen) warn.push(`<b>Achtung: ${plural(fehlen, 'Bild fehlt', 'Bilder fehlen')} in der Sicherung.</b>`);
+  return { fehler, warn };
+}
 ACTS.restore = async () => {
-  const s = await readJsonFile(); if (!s) return; if (!String(s.app || '').startsWith('ZackScan') || !s.data) return toast('Das ist keine ZackScan-Sicherung.', { err: true, ms: 6000 });
-  if (!await confirmBox(`Sicherung vom ${fmtDate(String(s.created).slice(0, 10))} laden? Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
-  await store.clear(); photoCache.clear(); rawCache.clear(); anCache.clear();
-  for (const [k, v] of Object.entries(s.photos || {})) { await store.set(k, v); photoCache.set(k, v); }
-  for (const [k, v] of Object.entries(s.raws || {})) if (k.startsWith('raw_')) await store.set(k, v);
-  data = normalize(s.data); data.meta.setupDone = true; await flushSave(); applyTheme(); document.body.innerHTML = ''; render(); toast('Sicherung geladen.');
+  const s = await readJsonFile(); if (!s) return;
+  const pr = sicherungPruefen(s); if (pr.fehler.length) return toast(`Die Sicherung wurde nicht geladen: ${pr.fehler.slice(0, 3).join(' ')} Es wurde nichts geändert.`, { err: true, ms: 12000 });
+  const wann = /^\d{4}-\d\d-\d\d/.test(String(s.created || '')) ? 'vom ' + fmtDate(String(s.created).slice(0, 10)) : '(ohne Datum)';
+  let neu; try { neu = normalize(JSON.parse(JSON.stringify(s.data))); } catch (e) { return toast('Die Sicherung ist beschädigt oder unvollständig. Es wurde nichts geändert.', { err: true, ms: 8000 }); }
+  const dazu = [...Object.entries(s.photos && typeof s.photos === 'object' ? s.photos : {}).filter(([k, v]) => String(k).startsWith('ph_') && typeof v === 'string'), ...Object.entries(s.raws && typeof s.raws === 'object' ? s.raws : {}).filter(([k]) => String(k).startsWith('raw_'))];
+  if (!await confirmBox(`Sicherung ${wann} laden?<br>Sie enthält ${plural(neu.customers.length, 'Kunde', 'Kunden')}, ${plural(neu.devices.length, 'Gerät', 'Geräte')} und ${plural(neu.scans.length, 'Scan', 'Scans')}.${pr.warn.map(w => '<br>' + w).join('')}<br><br>Alle Daten auf diesem Gerät werden ersetzt.`, 'Laden', true)) return;
+  await flushSave(); const altData = JSON.parse(JSON.stringify(data)), altKeys = new Set(await store.keys());
+  try {
+    for (const [k, v] of dazu) await store.set(k, v);          // 1. neue Bilder/Rohdaten dazuschreiben (die alten bleiben noch)
+    await store.set('data', neu);                                // 2. neue Daten schreiben
+    const chk = await store.get('data');                         // 3. nachlesen und vergleichen
+    if (!chk || COLLECTIONS.some(c => (chk[c] || []).length !== neu[c].length)) throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');
+  } catch (e) {
+    console.warn('Sicherung laden abgebrochen:', e); try { await store.set('data', altData); } catch (e2) {}
+    for (const [k] of dazu) if (!altKeys.has(k)) { try { await store.del(k); } catch (e3) {} }
+    return toast(`Die Sicherung konnte nicht geladen werden (${e.name === 'QuotaExceededError' ? 'Speicher voll' : e.message}). Deine bisherigen Daten sind unverändert.`, { err: true, ms: 10000 });
+  }
+  const keep = new Set(dazu.map(([k]) => k)); for (const k of altKeys) if ((k.startsWith('ph_') || k.startsWith('raw_')) && !keep.has(k)) { try { await store.del(k); } catch (e) {} }   // 4. erst jetzt: Altes aufräumen
+  photoCache.clear(); rawCache.clear(); anCache.clear(); dazu.forEach(([k, v]) => { if (k.startsWith('ph_')) photoCache.set(k, v); });
+  data = neu; data.meta.setupDone = true; await flushSave(); applyTheme(); document.body.innerHTML = ''; render(); toast('Sicherung geladen.');
 };
 ACTS.wipe_all = async () => {
   const md = openModal({ title: 'Alle Daten löschen', body: `<p>Das löscht <b>alle</b> Daten auf diesem Gerät: Kunden, Scans, Inventar, Freigaben, Einstellungen. Zur Sicherheit bitte <b>LÖSCHEN</b> eintippen.</p><div class="f"><input id="wpT" autocomplete="off"></div>`, foot: `<button class="btn" data-close>Abbrechen</button><button class="btn btn-red" id="wpOk">Endgültig löschen</button>` });
