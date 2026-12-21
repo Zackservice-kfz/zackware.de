@@ -43,8 +43,8 @@ label.f{display:block;font-weight:600;margin:10px 0 3px}label.chk{display:flex;a
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.leg i.b2{background:var(--cy)}.leg i.b3{background:#16a34a}
 .chart{width:100%;height:auto;display:block}.chart .gl{stroke:var(--line);stroke-width:1}.chart .ax{fill:var(--mut);font-size:11px}.chart .dn{fill:var(--ink);font-size:24px;font-weight:800}.chartbox{overflow-x:auto}.chart.lad{min-width:560px}.chart .lt{fill:var(--ink);font-weight:700;font-size:12px}.chart .ll,.chart .ll2{fill:var(--ink);font-size:11px}.chart .ll2{fill:var(--mut)}.lrow{cursor:pointer}.lrow:hover{opacity:.7}[data-pk]{cursor:pointer}
 .donut{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.donut .dn{font-size:22px}
-.gauge{width:130px;height:130px}.gb{fill:none;stroke:var(--soft);stroke-width:12}.gf{fill:none;stroke:var(--ok);stroke-width:12;stroke-linecap:round;transform:rotate(-90deg);transform-origin:65px 65px}.gauge.warn .gf,.gauge.yellow .gf,.gauge.orange .gf{stroke:#f59e0b}.gauge.bad .gf,.gauge.red .gf{stroke:var(--bad)}.gauge.ok .gf,.gauge.green .gf{stroke:var(--ok)}.gn{fill:var(--ink);font-size:30px;font-weight:800}
-.hg{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.hk{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em}.hv{font-size:22px;font-weight:800}.hv.ok,.hv.green{color:var(--ok)}.hv.warn,.hv.yellow,.hv.orange{color:var(--warn)}.hv.bad,.hv.red{color:var(--bad)}
+.gauge{width:130px;height:130px}.gb{fill:none;stroke:var(--soft);stroke-width:12}.gf{fill:none;stroke:var(--ok);stroke-width:12;stroke-linecap:round;transform:rotate(-90deg);transform-origin:65px 65px}.gauge.mid .gf,.gauge.warn .gf,.gauge.yellow .gf,.gauge.orange .gf{stroke:#f59e0b}.gauge.bad .gf,.gauge.red .gf{stroke:var(--bad)}.gauge.ok .gf,.gauge.green .gf{stroke:var(--ok)}.gn{fill:var(--ink);font-size:30px;font-weight:800}
+.hg{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.hk{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em}.hv{font-size:22px;font-weight:800}.hv.ok,.hv.green{color:var(--ok)}.hv.mid,.hv.warn,.hv.yellow,.hv.orange{color:var(--warn)}.hv.bad,.hv.red{color:var(--bad)}
 .story ul{margin:.3em 0 0;padding-left:18px}.story li{margin:3px 0}
 .hero{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:center;margin:8px 0 22px}.hero h1{font-size:34px;line-height:1.15}.lead{font-size:16px;color:var(--mut)}.hart{width:100%;max-width:380px;margin:0 auto;display:block}
 .dz{border:2px dashed var(--acc);background:var(--accbg);border-radius:14px;padding:26px;text-align:center;cursor:pointer;margin:14px 0;display:flex;flex-direction:column;gap:3px}.dz:hover,body.drag .dz{background:var(--acc);color:#fff}.dz1{font-size:34px}.dz span{font-size:12.5px;opacity:.8}
@@ -1339,9 +1339,9 @@ function classifyExt(ip){return ipClass(ip)==='extern'}
 function healthScore(M){
   let s=100;const st=M.stats;const dp=Math.max(1,st.tcpData||0);
   const rr=(st.retr||0)/dp;s-=Math.min(30,rr*400);s-=Math.min(10,((st.zw||0)>0?5:0));
-  const e=M.finds.filter(f=>f.sev==='err').length,w=M.finds.filter(f=>f.sev==='warn').length;s-=Math.min(40,e*8);s-=Math.min(20,w*3);
+  const e=M.finds.filter(f=>f.sev==='err').length,w=M.finds.filter(f=>f.sev==='warn').length;s-=Math.min(45,e*12);s-=Math.min(20,w*3);
   const dq=Math.max(1,st.dnsQ||0);s-=Math.min(10,(st.dnsFail||0)/dq*40);
-  s=Math.max(0,Math.round(s));return {score:s,grade:s>=90?'sehr gut':s>=75?'gut':s>=55?'mittel':s>=35?'schwach':'schlecht',color:s>=75?'ok':s>=55?'mid':'bad'}}
+  if(e>0)s=Math.min(s,74);s=Math.max(0,Math.round(s));return {score:s,grade:s>=90?'sehr gut':s>=75?'gut':s>=55?'mittel':s>=35?'schwach':'schlecht',color:s>=75?'ok':s>=55?'mid':'bad'}}
 
 /* ---------- Anzeigefilter (wie bei Wireshark, plus Klartext-Suche) ---------- */
 const PROTO_KW={ip:p=>p.ip&&p.ip.v===4,ipv4:p=>p.ip&&p.ip.v===4,ipv6:p=>p.ip&&p.ip.v===6,tcp:p=>!!p.tcp,udp:p=>!!p.udp,arp:p=>!!p.arp,icmp:p=>p.icmp&&!p.icmp.v6,icmpv6:p=>p.icmp&&p.icmp.v6,
