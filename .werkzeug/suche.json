@@ -2315,7 +2315,10 @@
    "Netzwerkbericht",
    "Kundenbericht",
    "Ist-Aufnahme",
-   "Neukunde Netzwerk"
+   "Neukunde Netzwerk",
+   "Geräte im Netz",
+   "Geräte hängen im Netz",
+   "Neukunde Netz"
   ],
   "auch": [
    "Netzwerk",
@@ -2541,11 +2544,11 @@
    "IT-Service",
    "Admin",
    "Administrator",
-   "Netzwerkplaner"
+   "Netzwerkplaner",
+   "Netzplaner"
   ],
   "was": [
    "Netzwerk planen",
-   "Netzplan",
    "Netzwerkplan",
    "Netzwerk simulieren",
    "Simulator",
@@ -2566,7 +2569,22 @@
    "Konfiguration",
    "Kundenmappe",
    "Netzwerk Angebot",
-   "Ausfallsicherheit"
+   "Ausfallsicherheit",
+   "Netzwerk",
+   "Netzwerkplanung",
+   "Netzwerk Software",
+   "WLAN",
+   "LAN",
+   "Switch",
+   "Router",
+   "IP-Adressen",
+   "Netz",
+   "Netzplan",
+   "Netz planen",
+   "Netz überwachen",
+   "Netz testen",
+   "Netz simulieren",
+   "Netz aufbauen"
   ],
   "auch": [
    "Netzwerk",
