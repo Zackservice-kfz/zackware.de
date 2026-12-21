@@ -514,6 +514,17 @@ function mkDev(type,name,x,y){
   if(type==='inet')d.ifs.forEach((f,i)=>{f.ip=`203.0.113.${i*4+1}`;f.pre=30});
   return normDev(d);
 }
+/* Gerätetyp nachträglich ändern (nur Endgeräte): Anschlüsse gleicher Art bleiben samt Kabel, IP und MAC bleiben erhalten */
+function changeType(net,id,nt){
+  const d=dev(net,id),T=TYPES[nt];if(!d||!T||!T.host||!TYPES[d.type].host||d.type===nt)return 0;
+  const old=d.ifs,used=new Set(),map={},nif=[];
+  T.ports.forEach(([n,k],ni)=>{const oi=old.findIndex((f,i)=>f.k===k&&!used.has(i));if(oi>=0){used.add(oi);map[oi]=ni;nif[ni]={...old[oi],n}}});
+  T.ports.forEach(([n,k],ni)=>{if(nif[ni])return;const oi=old.findIndex((f,i)=>!used.has(i)&&f.k!=='sub');
+    if(oi>=0){used.add(oi);nif[ni]={...old[oi],n,k}}else nif[ni]={n,k,ip:'',pre:24,mac:randMac()}});
+  const rest=old.find((f,i)=>!used.has(i)&&f.k!=='sub'&&f.ip);if(rest&&!nif[0].ip){nif[0].ip=rest.ip;nif[0].pre=rest.pre;nif[0].mac=rest.mac}
+  let drop=0;net.links=net.links.filter(l=>{let keep=true;['a','b'].forEach(s=>{if(l[s].d!==id)return;const ni=map[l[s].i];if(ni==null)keep=false;else l[s].i=ni});if(!keep)drop++;return keep});
+  d.ifs=nif;d.type=nt;if(!T.ports.some(p=>p[1]==='wl'))delete d.wl;normDev(d);return drop+1;
+}
 function mkLink(net,a,ai,b,bi){const l={id:uid(),a:{d:a.id,i:ai},b:{d:b.id,i:bi},k:a.ifs[ai].k};net.links.push(l);return l}
 function setIp(d,i,ipc){const c=ipc.split('/');d.ifs[i].ip=c[0];d.ifs[i].pre=+c[1]}
 function addSub(R,p,vlan,ipc){const c=ipc.split('/');R.ifs.push({n:R.ifs[p].n+'.'+vlan,k:'sub',p,vlan,ip:c[0],pre:+c[1],mac:R.ifs[p].mac});return R.ifs.length-1}
@@ -1444,6 +1455,7 @@ function devPanel(net,d){
   if(RT.ptab==='term')return h+termHTML(d);
   if(RT.ptab==='tab')return h+tablesHTML(net,d);
   h+=`<label class="f">Name</label><input data-c="name" value="${esc(d.name)}">`;
+  if(isHost(d))h+=`<label class="f">Gerätetyp</label><select data-c="dtype" title="Falls ein Scan das Gerät falsch erkannt hat: hier ändern. IP und MAC bleiben.">${ORDER.filter(k=>TYPES[k].host).map(k=>`<option value="${k}" ${d.type===k?'selected':''}>${TYPES[k].n}</option>`).join('')}</select>`;
   if(!isInet(d))h+=`<label class="chk"><input type="checkbox" data-c="on" ${d.on?'checked':''}><span>Eingeschaltet<small>Ausgeschaltete Geräte antworten nicht und leiten nichts weiter.</small></span></label>`;
   if(isHost(d))h+=hostCfg(net,d);
   else if(isRt(d))h+=routerCfg(net,d);
@@ -2157,6 +2169,7 @@ document.addEventListener('change',e=>{
   if(c==='wallm')return mut(N=>{N.walls.find(x=>x.id===id).m=t.value},true);
   if(c==='P')return setField(id,t);
   if(c==='name'){if(!v)return render();return mut(N=>{dev(N,id).name=v},true)}
+  if(c==='dtype'){let r=0;mut(N=>{r=changeType(N,id,v)});if(r>1)toast(`Typ geändert. ${r-1} Kabel passte nicht mehr zum neuen Typ und wurde entfernt (Strg+Z holt es zurück).`);else if(r===1)toast(`Typ geändert: ${TYPES[v].n}`,'ok');return}
   if(c==='on')return mut(N=>{dev(N,id).on=v});
   if(c==='gw'){if(v&&ip2n(v)===null)toast('Gateway ist keine gültige IP-Adresse','bad');return mut(N=>{dev(N,id).gw=v})}
   if(c==='ip'){const i=+t.dataset.i;let ip=v,pre=null;
