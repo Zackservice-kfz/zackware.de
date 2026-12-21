@@ -452,9 +452,9 @@ const TYPES={
   phone:  {n:'Handy',       host:1,ttl:64, col:'#db2777',ports:[['wlan0','wl']],desc:'Smartphone (nur WLAN)'},
   server: {n:'Server',      host:1,ttl:64, col:'#7c3aed',ports:[['eth0','cu']],desc:'Server (Linux) – Web, DNS, DHCP, Mail, FTP'},
   nas:    {n:'NAS',         host:1,ttl:64, col:'#9333ea',ports:[['eth0','cu']],desc:'Netzwerk-Speicher für Dateien'},
-  printer:{n:'Drucker',     host:1,ttl:64, col:'#475569',ports:[['eth0','cu']],desc:'Netzwerk-Drucker'},
+  printer:{n:'Drucker',     host:1,ttl:64, col:'#475569',ports:[['eth0','cu'],['wlan0','wl']],desc:'Netzwerk-Drucker (Kabel oder WLAN)'},
   voip:   {n:'IP-Telefon',  host:1,ttl:64, col:'#0d9488',ports:[['eth0','cu']],desc:'Telefon am Netzwerkkabel'},
-  cam:    {n:'Kamera',      host:1,ttl:64, col:'#57534e',ports:[['eth0','cu']],desc:'Überwachungskamera am Netzwerkkabel (Strom per PoE)'},
+  cam:    {n:'Kamera',      host:1,ttl:64, col:'#57534e',ports:[['eth0','cu'],['wlan0','wl']],desc:'IP-Kamera: am Netzwerkkabel (Strom per PoE) oder per WLAN'},
   iot:    {n:'Smart-Home',  host:1,ttl:64, col:'#65a30d',ports:[['wlan0','wl']],desc:'Kamera, Steckdose, Thermostat (nur WLAN, nur WPA2)'},
   switch: {n:'Switch',      l2:1,sw:1,  ttl:0,  col:'#0891b2',ports:[...cuPorts('P',8,1),['F1','fo'],['F2','fo']],desc:'Verbindet Geräte im selben Netz, kann VLANs (8 Kupfer, 2 Glasfaser)'},
   sw24:   {n:'Switch 24',   l2:1,sw:1,ttl:0,col:'#0e7490',ports:[...cuPorts('P',24,1),['F1','fo'],['F2','fo']],desc:'Großer Switch: 24 Kupfer, 2 Glasfaser, VLANs'},
@@ -1246,6 +1246,18 @@ function connect(aId,bId){
   const net=NET(),A=dev(net,aId),B=dev(net,bId);
   if(aId===bId)return toast('Ein Gerät kann nicht mit sich selbst verbunden werden','bad');
   if(physLink(net,A,B))return toast('Die beiden sind schon verbunden','bad');
+  if(RT.cable==='wl'){
+    const ap=isAp(A)?A:isAp(B)?B:null,cl=ap===A?B:A;
+    if(!ap)return toast('WLAN: eines der beiden Geräte muss ein Access Point sein','bad');
+    if(isAp(cl))return toast('Zwei Access Points verbindest du mit einem Kabel – ein Gerät (Laptop, Kamera, Handy …) hängt per WLAN am Access Point','bad');
+    if(!isHost(cl)||wlIdx(cl)<0)return toast(`${cl.name} hat kein WLAN – nimm einen Laptop, ein Handy, eine Kamera, einen Drucker oder ein Smart-Home-Gerät`,'bad');
+    if(!ap.on)return toast(`${ap.name} ist ausgeschaltet`,'bad');
+    mut(n=>{const c=dev(n,cl.id),a=dev(n,ap.id);c.wl={...(c.wl||{}),ssid:a.wl.ssid,pw:a.wl.pw}});
+    const w=wlInfo(NET()).info[cl.id];
+    if(w&&w.why)toast(`${cl.name} ist mit „${ap.wl.ssid}“ eingetragen, kommt aber nicht ins WLAN: ${w.why}`,'bad');
+    else toast(`WLAN: ${cl.name} ist mit ${ap.name} („${ap.wl.ssid}“) verbunden${w&&w.r!=null?' · '+w.r+' dBm':''}`,'ok');
+    [cl].forEach(X=>{if(X.dhcp&&!X.ifs[0].ip)uiDhcp(X.id,true)});
+    return}
   const k=RT.cable;const ai=firstFree(net,A,k),bi=firstFree(net,B,k);
   const miss=ai<0?A:bi<0?B:null;
   if(miss){const has=miss.ifs.some(f=>f.k===k),onlyWl=!miss.ifs.some(f=>f.k==='cu'||f.k==='fo');
@@ -1949,13 +1961,13 @@ function pageHTML(){
 function netzPage(){
   const tool=(k,n,t)=>`<button class="tb ${RT.tool===k?'on':''}" data-a="tool" data-x="${k}" title="${t}">${n}</button>`;
   const P=phys(),net=NET();if(P&&RT.tool==='text')RT.tool='sel';if(!P&&RT.tool==='wall')RT.tool='sel';
-  const tip={cable:'Kabel: erstes Gerät anklicken, dann das zweite.',ping:'Ping: erst den Absender anklicken, dann das Ziel.',del:'Löschen: Gerät, Kabel, Wand oder Text anklicken.',text:'Text: auf eine freie Stelle klicken.',wall:'Wand: Anfang anklicken, dann jedes Eck. Esc = fertig.'}[RT.tool];
+  const tip={cable:'Verbinden: erstes Gerät anklicken, dann das zweite. Bei „WLAN (Funk)“: Laptop/Kamera/Handy und dann den Access Point anklicken.',ping:'Ping: erst den Absender anklicken, dann das Ziel.',del:'Löschen: Gerät, Kabel, Wand oder Text anklicken.',text:'Text: auf eine freie Stelle klicken.',wall:'Wand: Anfang anklicken, dann jedes Eck. Esc = fertig.'}[RT.tool];
   return `<div id="mission">${missionBar()}</div><div class="netgrid"><div>
     <div class="card topo"><div class="tbar">
       <div class="pal">${ORDER.map(t=>`<button class="pb" draggable="true" data-a="add" data-x="${t}" title="${esc(TYPES[t].desc)} – anklicken oder auf den Plan ziehen"><span style="background:${TYPES[t].col}">${iconSvg(t,18)}</span>${TYPES[t].n}</button>`).join('')}</div>
       <span class="sep"></span>
       ${tool('sel','↖ Auswählen','Auswählen und verschieben')}
-      <span class="tbk">${tool('cable','🔌 Kabel','Geräte verbinden')}<select id="cablek" title="Kabelart"><option value="cu" ${RT.cable==='cu'?'selected':''}>Kupfer</option><option value="fo" ${RT.cable==='fo'?'selected':''}>Glasfaser</option></select></span>
+      <span class="tbk">${tool('cable','🔌 Kabel','Geräte verbinden')}<select id="cablek" title="Kabelart"><option value="cu" ${RT.cable==='cu'?'selected':''}>Kupfer</option><option value="fo" ${RT.cable==='fo'?'selected':''}>Glasfaser</option><option value="wl" ${RT.cable==='wl'?'selected':''}>WLAN (Funk)</option></select></span>
       ${tool('ping','✉ Ping','Ping senden')}${P?`<span class="tbk">${tool('wall','▮ Wand','Wände zeichnen')}<select id="wallk" title="Material">${Object.entries(WALLS).map(([k,w])=>`<option value="${k}" ${RT.wall===k?'selected':''}>${w.n}</option>`).join('')}</select></span>`:tool('text','T Text','Beschriftung setzen')}${tool('del','🗑','Löschen')}
       <span class="sp"></span>
       <div class="seg" title="Logisch: wie die Geräte verbunden sind. Gebäude: wo sie stehen (WLAN, Wände, Grundriss)."><button class="${P?'':'on'}" data-a="view" data-x="log">Logisch</button><button class="${P?'on':''}" data-a="view" data-x="phys">Gebäude</button></div>
