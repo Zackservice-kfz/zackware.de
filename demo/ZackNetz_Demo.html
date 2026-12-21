@@ -3321,10 +3321,15 @@ function echtAuswerten(net,st){
 
 /* ----- Vorschläge aus dem Scan in den Plan übernehmen ----- */
 function echtTyp(h){
-  const P=h.ports||[],v=h.vendor||'';
-  if(P.some(p=>[9100,515,631].includes(p)))return'printer';
-  if(/hikvision|dahua|axis comm|reolink|vivotek/i.test(v)||P.includes(554))return'cam';
-  if(/synology|qnap|western digital|buffalo/i.test(v))return'nas';
+  const P=h.ports||[],v=h.vendor||'',nm=h.name||'',all=v+' '+nm;
+  if(P.some(p=>[9100,515,631].includes(p))||/drucker|printer|laserjet|officejet|deskjet|ecotank|kyocera|ricoh|brother/i.test(all))return'printer';
+  if(/hikvision|dahua|axis comm|reolink|vivotek|amcrest|tapo.?c|eufy|wyze/i.test(v)||P.includes(554)||/kamera|camera|cam[-_ ]?\d|ipcam/i.test(nm))return'cam';
+  if(/synology|qnap|western digital|buffalo|diskstation|\bnas\b/i.test(all))return'nas';
+  if(P.includes(5060)||/yealink|snom|gigaset|grandstream|fanvil|polycom|mitel|telefon/i.test(all))return'voip';
+  /* reine WLAN-Geräte (Smart Home, Stromzähler-Leser, Lautsprecher, Streaming) */
+  if(/espressif|tuya|shelly|allterco|sonoff|itead|sonos|signify|philips lighting|lifx|tado|homematic|eq-3|ecoflow|amazon technologies|ring llc|nest labs|belkin|wiz\b|yeelight|xiaomi|roborock|ecovacs|irobot|meross|lwip|ecotracker|everhome|tasmota|esphome|esp[-_]?\d|shelly|echo|alexa|chromecast|roku|fire ?tv|homepod|apple ?tv|wallbox|heizung|thermostat|steckdose|plug|bulb|lampe|sensor/i.test(all))return'iot';
+  if(/iphone|ipad|galaxy|pixel|android|oneplus|huawei|honor|oppo|handy|phone|redmi/i.test(all))return'phone';
+  if(/macbook|laptop|notebook|thinkpad|latitude|elitebook|surface/i.test(all))return'laptop';
   if(P.filter(p=>[22,80,443,3306,5432,1433,25,53].includes(p)).length>=2&&!P.includes(3389))return'server';
   if(h.rnd)return'phone';
   return'pc';
