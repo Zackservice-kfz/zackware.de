@@ -2593,5 +2593,49 @@
    "Sicherheit",
    "Wächter"
   ]
+ },
+ "zackshark": {
+  "wer": [
+   "Netzwerktechniker",
+   "Systemhaus",
+   "IT-Service",
+   "Admin",
+   "Administrator",
+   "Azubi",
+   "Fachinformatiker",
+   "Umschüler",
+   "Lehrer"
+  ],
+  "was": [
+   "Wireshark",
+   "Mitschnitt",
+   "Netzwerk analysieren",
+   "Netzwerkanalyse",
+   "Paketanalyse",
+   "pcap",
+   "pcapng",
+   "Paketmitschnitt",
+   "Netzwerkfehler",
+   "Fehlersuche",
+   "Netzwerk Fehler finden",
+   "Port-Scan",
+   "Sicherheitscheck",
+   "Kennwörter im Klartext",
+   "DNS Fehler",
+   "DHCP Fehler",
+   "TCP",
+   "Netzwerk lernen",
+   "Netzwerk"
+  ],
+  "auch": [
+   "Packet Capture",
+   "Sniffer",
+   "tcpdump",
+   "pktmon",
+   "Analyzer",
+   "Netzwerkprobleme",
+   "Internet langsam",
+   "Internet geht nicht"
+  ]
  }
 }

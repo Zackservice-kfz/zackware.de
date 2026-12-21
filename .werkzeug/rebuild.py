@@ -27,7 +27,7 @@ WORLDS = [
   ('vereine', 'Vereine & Ehrenamt', 'Für Vorstand, Kasse und Mannschaft', 'Mitglieder, Beiträge, Kasse und Versammlung – plus alles, was euren Sport oder eure Wehr ausmacht.', '#C2185B', '#FF5C8A', 'people',
    ['zackverein', 'zackdart', 'zackbossel', 'zackangel', 'zackhafen', 'zackwehr']),
   ('profi', 'Für IT-Profis', 'Für IT-Abteilungen und Systemhäuser', 'Netzwerk-Scan und -Dokumentation, Admin-Werkzeugkoffer, IT-Projekte und Cyber Resilience Act ohne Cloud – nachweisbar, offline und auf dem Stick dabei.', '#4338CA', '#22D3EE', 'chip',
-   ['nornet-pro', 'zackscan', 'zacknetz', 'zackadmin', 'zackprojekt-pro', 'zackcra']),
+   ['nornet-pro', 'zackscan', 'zacknetz', 'zackshark', 'zackadmin', 'zackprojekt-pro', 'zackcra']),
 ]
 WORLD_OF = {s: w for w in WORLDS for s in w[7]}
 assert set(WORLD_OF) == set(A), set(A) ^ set(WORLD_OF)
