@@ -2533,5 +2533,47 @@
    "Nachweis",
    "EU-Pflichten"
   ]
+ },
+ "zacknetz": {
+  "wer": [
+   "Netzwerktechniker",
+   "Systemhaus",
+   "IT-Service",
+   "Admin",
+   "Administrator",
+   "Netzwerkplaner"
+  ],
+  "was": [
+   "Netzwerk planen",
+   "Netzplan",
+   "Netzwerkplan",
+   "Netzwerk simulieren",
+   "Simulator",
+   "VLAN",
+   "IP-Plan",
+   "Adressplan",
+   "Subnetz",
+   "Firewall planen",
+   "Netzwerk überwachen",
+   "Monitoring",
+   "Überwachung",
+   "Ausfallprotokoll",
+   "Ausfall",
+   "Verfügbarkeit",
+   "Verkabelung",
+   "Kabelliste",
+   "Patchfeld",
+   "Konfiguration",
+   "Kundenmappe",
+   "Netzwerk Angebot",
+   "Ausfallsicherheit"
+  ],
+  "auch": [
+   "Netzwerk",
+   "IT",
+   "Planung",
+   "Sicherheit",
+   "Wächter"
+  ]
  }
 }
