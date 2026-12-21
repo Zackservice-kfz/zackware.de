@@ -4,6 +4,10 @@
     <!--
     © 2026 NOR::NET Pro. Alle Rechte vorbehalten. Autor: Michael Gieser - Osteel. Kontakt: WhatsApp @zacksoftware, E-Mail zackservice@t-online.de.
 
+    NOR::NET Pro v22.3 DEMO – Grundriss-Bild in der Etagenansicht (laden, ersetzen, entfernen, Größe, Sichtbarkeit, Maßstab, WLAN-Ausleuchtung),
+    automatische Skalierung auf großen Bildschirmen (Auswahl „Anzeige“), Rückgängig stellt Verknüpfungen wieder her,
+    beschädigte Rückgängig-Einträge und falsche Firmendaten in Sicherungen werden abgefangen (21.12.2026).
+
     NOR::NET Pro v22.2 DEMO – Import und Restore mit bestätigter Vorsicherung, Revisionsprüfung bei parallelen Tabs,
     mehrzeiliger CSV-Import und erweiterter Versionsvergleich.
 
@@ -121,7 +125,7 @@
     -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NOR::NET Pro v22.2 DEMO – Netzwerkdokumentation</title>
+    <title>NOR::NET Pro v22.3 DEMO – Netzwerkdokumentation</title>
     <!-- FontAwesome wird online geladen (Icons fehlen ohne Internet). Für Offline-Betrieb ein lokales Stylesheet einbinden. -->
     <!-- Tailwind CSS 4.3 – lokal vorkompiliert und eingebettet (kein CDN, funktioniert offline).
          Neue Tailwind-Klassen im Code erfordern einen erneuten Build. -->
@@ -443,7 +447,7 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
         .rk-spof-t{fill:#fff;font-size:7.5px;font-weight:800}
     </style>
     <style id="bk-style">
-        .bk-wrap{font-size:12px;color:#334155;max-height:74vh;overflow:auto;padding-right:4px}
+        .bk-wrap{font-size:12px;color:#334155;max-height:calc(74vh / var(--nnz,1));overflow:auto;padding-right:4px}
         .dark .bk-wrap{color:#cbd5e1}
         .bk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
         @media(max-width:760px){.bk-grid{grid-template-columns:1fr}}
@@ -546,6 +550,55 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
         .ch-dfoot{margin-top:18px;color:#64748b;font-size:10.5px}
         .ch-dbtn{margin-top:20px;display:flex;gap:10px}
     </style>
+<style id="nn-v223">
+/* v22.3: Auto-Skalierung. --nnz kommt aus dem Skript darunter (1 = unverändert). */
+body{zoom:var(--nnz,1)}
+body.min-h-screen{min-height:calc(100vh / var(--nnz,1))}
+@media print{body{zoom:1 !important;min-height:0 !important}}
+.nnz-wrap{display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:4px 8px;font-size:12px;color:#475569}
+.dark .nnz-wrap{background:#1e293b;border-color:#334155;color:#cbd5e1}
+.nnz-wrap select{background:transparent;font-weight:700;outline:none;cursor:pointer;color:inherit;max-width:90px}
+.dark .nnz-wrap select option{background:#0f172a;color:#e2e8f0}
+/* v22.3: Grundriss-Leiste in der Etagenansicht */
+.nnbg-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:6px 16px;border-bottom:1px solid #e2e8f0;background:rgba(255,255,255,.9);font-size:12px;color:#475569;z-index:20}
+.dark .nnbg-bar{border-color:#1e293b;background:rgba(15,23,42,.9);color:#94a3b8}
+.nnbg-bar b{font-weight:700;color:#334155}.dark .nnbg-bar b{color:#e2e8f0}
+.nnbg-bar label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.nnbg-bar input[type=range]{width:110px;accent-color:#4f46e5}
+.nnbg-bar input[type=number]{width:68px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:inherit;font-size:12px}
+.dark .nnbg-bar input[type=number]{border-color:#334155;background:#1e293b}
+.nnbg-bar input:disabled,.nnbg-bar button:disabled{opacity:.45;cursor:not-allowed}
+.nnbg-btn{padding:4px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f1f5f9;color:#334155;font-weight:700;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.nnbg-btn:hover:not(:disabled){background:#e2e8f0}
+.dark .nnbg-btn{border-color:#334155;background:#1e293b;color:#e2e8f0}.dark .nnbg-btn:hover:not(:disabled){background:#334155}
+.nnbg-btn.del{color:#be123c}.dark .nnbg-btn.del{color:#fb7185}
+.nnbg-hint{color:#64748b;font-size:11px}.dark .nnbg-hint{color:#94a3b8}
+.fp-bg{position:absolute;left:0;top:0;max-width:none;pointer-events:none;user-select:none;z-index:0}
+</style>
+<script id="nn-v223-zoom">
+/* v22.3: Auto-Skalierung. Auf Bildschirmen über Full-HD wird die ganze Oberfläche vergrößert (nie verkleinert).
+   Auswahl „Anzeigegröße“ unten in der Seitenleiste: Auto oder fester Wert; wird im Browser gemerkt. */
+(function () {
+  var KEY = 'nornet_ui_zoom', cur = 1, t = null;
+  function pref() { try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; } }
+  function calc() {
+    var p = pref(), z;
+    if (p === 'auto') { z = Math.min(window.innerWidth / 1920, window.innerHeight / 1000); z = z < 1.12 ? 1 : Math.min(3, Math.round(z * 20) / 20); }
+    else { z = parseFloat(p); if (!isFinite(z)) z = 1; z = Math.max(0.7, Math.min(3, z)); }
+    return z;
+  }
+  function apply() {
+    cur = calc(); document.documentElement.style.setProperty('--nnz', String(cur));
+    var s = document.getElementById('nnZoomSel'); if (s && s.value !== pref()) s.value = pref();
+    var l = document.getElementById('nnZoomInfo'); if (l) l.textContent = cur === 1 ? '' : Math.round(cur * 100) + ' %';
+  }
+  window.__nnZ = function () { return cur; };
+  window.nnSetZoom = function (v) { try { if (v === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, String(v)); } catch (e) {} apply(); };
+  window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(apply, 120); });
+  document.addEventListener('DOMContentLoaded', apply);
+  apply();
+})();
+</script>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col font-sans select-none" onclick="app.closeContextMenu()">
 
@@ -557,7 +610,7 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
             </div>
             <div>
                 <h1 class="font-bold text-base text-slate-900 dark:text-white leading-tight tracking-tight flex items-center gap-2">
-                    NOR::NET <span class="text-xs px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-400 font-semibold border border-indigo-200 dark:border-indigo-800/50">Pro Edition (v22.2)</span><span class="text-xs px-2 py-0.5 rounded nn-demo-pill">DEMO</span>
+                    NOR::NET <span class="text-xs px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-400 font-semibold border border-indigo-200 dark:border-indigo-800/50">Pro Edition (v22.3)</span><span class="text-xs px-2 py-0.5 rounded nn-demo-pill">DEMO</span>
                 </h1>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Rack, Port Mapping, dokumentierte Topologie, IPAM, Digital Twin & draw.io Export</p>
             </div>
@@ -815,6 +868,16 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
                 <div id="labelsSidebarSummary" class="space-y-2"></div>
             </div>
 
+            <div class="border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px">
+                <span class="nnbg-hint"><i class="fa-solid fa-magnifying-glass-plus"></i> Anzeigegröße</span>
+                <div class="nnz-wrap" title="Auto vergrößert die Oberfläche auf großen Bildschirmen (2K/4K) automatisch. Auf kleinen Bildschirmen bleibt alles wie gewohnt.">
+                    <select id="nnZoomSel" onchange="nnSetZoom(this.value)" aria-label="Anzeigegröße">
+                        <option value="auto">Auto</option><option value="0.8">80 %</option><option value="0.9">90 %</option><option value="1">100 %</option>
+                        <option value="1.1">110 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option><option value="1.75">175 %</option>
+                        <option value="2">200 %</option><option value="2.5">250 %</option><option value="3">300 %</option>
+                    </select><span id="nnZoomInfo" class="nnbg-hint"></span>
+                </div>
+            </div>
             <div class="p-3.5 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-400 text-center flex justify-between items-center bg-slate-50/50 dark:bg-slate-900">
                 <span class="text-left leading-snug">© 2026 NOR::NET Pro. Alle Rechte vorbehalten. (Demoversion)<br>Autor: Michael Gieser - Osteel<br>Kontakt: WhatsApp @zacksoftware<br>E-Mail: zackservice@t-online.de</span>
                 <span class="text-emerald-600 dark:text-emerald-500 font-medium flex items-center gap-1"><i class="fa-solid fa-circle text-[8px]"></i> Verified</span>
@@ -891,6 +954,18 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
                                 <i class="fa-solid fa-trash"></i> Etage leeren
                             </button>
                         </div>
+                    </div>
+                    <div id="fpBgBar" class="nnbg-bar">
+                        <b><i class="fa-solid fa-image"></i> Grundriss</b>
+                        <button type="button" id="fpBgLoadBtn" class="nnbg-btn" onclick="document.getElementById('fpBgFile').click()"><i class="fa-solid fa-upload"></i> <span id="fpBgLoadTxt">Bild laden</span></button>
+                        <input type="file" id="fpBgFile" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif" onchange="app.fpBgLoad(event)">
+                        <button type="button" id="fpBgDelBtn" class="nnbg-btn del" onclick="app.fpBgRemove()"><i class="fa-solid fa-xmark"></i> Entfernen</button>
+                        <label>Größe <input type="range" id="fpBgSize" min="20" max="300" step="5" oninput="app.fpBgSet('s', this.value)"><span id="fpBgSizeV"></span></label>
+                        <label>Sichtbar <input type="range" id="fpBgOp" min="10" max="100" step="5" oninput="app.fpBgSet('op', this.value)"><span id="fpBgOpV"></span></label>
+                        <label title="Wie breit ist das ganze Bild in Wirklichkeit? Daraus wird der Maßstab berechnet.">Planbreite <input type="number" id="fpBgWm" min="1" max="2000" step="0.5" onchange="app.fpBgSet('wm', this.value)"> m</label>
+                        <span class="nnbg-hint" id="fpScaleTxt"></span>
+                        <label><input type="checkbox" id="fpWifiChk" onchange="app.fpWifiSet('on', this.checked)"> WLAN-Ausleuchtung</label>
+                        <label>Reichweite <input type="number" id="fpWifiM" min="2" max="100" step="1" onchange="app.fpWifiSet('m', this.value)"> m</label>
                     </div>
                     <div id="floorplanCanvas" class="flex-1 blueprint-grid relative overflow-auto bg-slate-50 dark:bg-slate-950 p-6 flex items-center justify-center" oncontextmenu="app.handleCanvasContextMenu(event)">
                         <div class="text-center text-slate-400 text-sm pointer-events-none">Wähle eine Etage in der Seitenleiste.</div>
@@ -1410,7 +1485,7 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
                 bg = this.pngBackground(domEl);
                 let pad = 24, offX = 0, offY = 0, kids;
                 if (mode === 'floor') {
-                    const nodes = [...domEl.querySelectorAll('.node-item')];
+                    const nodes = [...domEl.querySelectorAll('.node-item, .fp-bg')];
                     const minx = Math.min(...nodes.map(n => n.offsetLeft)), miny = Math.min(...nodes.map(n => n.offsetTop));
                     const maxx = Math.max(...nodes.map(n => n.offsetLeft + n.offsetWidth)), maxy = Math.max(...nodes.map(n => n.offsetTop + n.offsetHeight));
                     pad = 48; offX = pad - minx; offY = pad - miny;
@@ -1608,6 +1683,7 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
         const ipFields = o => strings(o, ['ip', 'ip6', 'mac', 'name', 'model', 'notes']);
         const objects = a => arr(a) && a.every(o => o && typeof o === 'object' && !arr(o));
         if (!parsed || (parsed.auditLogs !== undefined && !objects(parsed.auditLogs))) return false;
+        if (parsed.company && (typeof parsed.company !== 'object' || arr(parsed.company))) return false;
         if (!parsed || typeof parsed !== 'object' || !arr(parsed.projects) || parsed.projects.length === 0) return false;
         return uniqueIds(parsed.projects) && parsed.projects.every(p => strings(p, ['name', 'activeTab', 'activeView'])
             && arr(p.racks) && uniqueIds(p.racks) && arr(p.floorplans) && uniqueIds(p.floorplans) && arr(p.connections) && uniqueIds(p.connections)
@@ -1616,6 +1692,9 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
                     && intOk(d.ports) && d.ports >= 0 && d.ports <= 512 && ipFields(d)))
             && p.floorplans.every(f => f && idOk(f.id) && strings(f, ['name']) && arr(f.nodes) && uniqueIds(f.nodes) && (f.trassen === undefined || objects(f.trassen))
                 && (f.undoStack === undefined || arr(f.undoStack))
+                && (f.bg === undefined || this.fpBgOk(f.bg))
+                && (f.wifi === undefined || (f.wifi && typeof f.wifi === 'object' && !arr(f.wifi) && (f.wifi.m === undefined || Number.isFinite(f.wifi.m))))
+                && (f.pxPerM === undefined || (Number.isFinite(f.pxPerM) && f.pxPerM > 0))
                 && f.nodes.every(n => n && idOk(n.id) && Number.isFinite(n.x) && Number.isFinite(n.y) && ipFields(n)))
             && p.connections.every(c => c && idOk(c.id) && idOk(c.fromDev) && idOk(c.toDev) && intOk(c.fromPort) && intOk(c.toPort) && c.fromPort >= 1 && c.toPort >= 1
                 && strings(c, ['cableId', 'label', 'type', 'status', 'color']))
@@ -1641,6 +1720,7 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
         const legacyOut = Array.isArray(st.simulatedOutages) ? st.simulatedOutages : [];
         st.projects.forEach(p => {
             this.chEnsure(p);
+            p.floorplans.forEach(f => this.fpSanitize(f));
             if (!p.portSecurity || typeof p.portSecurity !== 'object' || Array.isArray(p.portSecurity)) p.portSecurity = {};
             if (!Array.isArray(p.simulatedOutages)) p.simulatedOutages = [];
             const devIds = new Set(p.racks.flatMap(r => r.devices.map(d => d.id)));
@@ -4251,7 +4331,7 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
                 }).join('');
                 const critOpts = SV_CRIT.map(c => `<option value="${c.id}" ${(svc ? svc.criticality : 'normal') === c.id ? 'selected' : ''}>${c.name}</option>`).join('');
                 this.showModal(svc ? `Dienst bearbeiten: ${svc.name}` : 'Neuer Dienst', `
-                    <div class="space-y-3 text-xs" style="max-height:72vh;overflow:auto;padding-right:4px">
+                    <div class="space-y-3 text-xs" style="max-height:calc(72vh / var(--nnz,1));overflow:auto;padding-right:4px">
                         <div class="grid grid-cols-2 gap-2">
                             <div style="grid-column:1/3"><label class="block font-bold text-slate-600 dark:text-slate-400 mb-1">Name des Dienstes</label><input type="text" id="svEdName" maxlength="80" value="${this.esc(svc ? svc.name : '')}" class="${cls}" placeholder="z. B. Internetzugang"></div>
                             <div style="grid-column:1/3"><label class="block font-bold text-slate-600 dark:text-slate-400 mb-1">Beschreibung</label><input type="text" id="svEdDesc" maxlength="300" value="${this.esc(svc ? svc.description : '')}" class="${cls}" placeholder="Wofür wird der Dienst benötigt?"></div>
@@ -4342,7 +4422,7 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
                     : '<div class="cx-note-sm">Keine weiteren Vorschläge: Es gibt entweder keine passenden Geräte (Router, Server, Netzwerkdrucker) oder keine Nutzer im Bauplan, oder die Dienste existieren bereits.</div>';
                 this.showModal('Dienste aus dem Projekt vorschlagen', `<div class="space-y-3 text-xs">
                     <p class="text-slate-500 dark:text-slate-400">Die App leitet Dienste aus vorhandenen Routern, Servern und Netzwerkdruckern ab. Als Nutzer werden die Clients aller Etagen eingetragen. Passen Sie die Dienste danach bei Bedarf an.</p>
-                    <div style="max-height:50vh;overflow:auto">${body}</div>
+                    <div style="max-height:calc(50vh / var(--nnz,1));overflow:auto">${body}</div>
                     ${sug.length ? '<button onclick="app.svCreateSuggested()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition shadow-md">Ausgewählte Dienste anlegen</button>' : ''}</div>`);
             }
             svCreateSuggested() {
@@ -4366,7 +4446,7 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
                 const devOpts = sel => `<option value="">– keine Zuordnung –</option>` + proj.racks.map(r => `<optgroup label="${this.esc((r.code || '') + ' ' + r.name)}">${r.devices.map(d => `<option value="${this.esc(d.id)}" ${sel === d.id ? 'selected' : ''}>${this.esc(d.name)}</option>`).join('')}</optgroup>`).join('');
                 const rows = hubs.map(h => `<div class="sv-floor"><span class="sv-chk" style="flex:1"><span>${this.esc(h.n.name)}</span><em>${this.esc(h.f.name)}</em></span>
                     <select class="${cls}" style="width:230px" data-hub="${this.esc(h.n.id)}" ${aud ? 'disabled' : ''}>${devOpts((proj.hubLinks || {})[h.n.id])}</select></div>`).join('');
-                this.showModal('Einstellungen: Dienst-Analyse', `<div class="space-y-3 text-xs" style="max-height:72vh;overflow:auto;padding-right:4px">
+                this.showModal('Einstellungen: Dienst-Analyse', `<div class="space-y-3 text-xs" style="max-height:calc(72vh / var(--nnz,1));overflow:auto;padding-right:4px">
                     <div class="sv-sec"><h4>Berechnung</h4>
                         <label class="block font-bold text-slate-600 dark:text-slate-400 mb-1">Single Point of Failure ab … betroffenen Nutzern</label>
                         <select id="svSetMin" class="${cls}" ${aud ? 'disabled' : ''}>${[1, 2, 3, 5, 10].map(n => `<option value="${n}" ${o.minLost === n ? 'selected' : ''}>${n === 1 ? 'ab 1 Nutzer (jedes einzelne Anschlusskabel)' : 'ab ' + n + ' Nutzern'}</option>`).join('')}</select>
@@ -5890,11 +5970,216 @@ runSnmpDiscovery() {
                 this.logAudit('HTTP-Test ausgeführt', 'Health Checker');
             }
 
+            // ===== v22.3: Grundriss-Bild je Etage =====
+            fpBgDims(fp) {
+                const b = fp && fp.bg;
+                if (!b) return null;
+                const s = Math.max(5, Math.min(1000, Number(b.s) || 100)) / 100;
+                return { w: Math.round(b.nw * s), h: Math.round(b.nh * s) };
+            }
+
+            fpPxPerM(fp) {
+                const d = this.fpBgDims(fp);
+                if (fp.bg && Number(fp.bg.wm) > 0 && d) return d.w / Number(fp.bg.wm);
+                return Number(fp.pxPerM) > 0 ? Number(fp.pxPerM) : 25;
+            }
+
+            fpSanitize(fp) {
+                if (!fp || typeof fp !== 'object') return;
+                if (Array.isArray(fp.undoStack)) {
+                    fp.undoStack = fp.undoStack.filter(s => {
+                        if (typeof s !== 'string') return false;
+                        try { const o = JSON.parse(s); return !!o && Array.isArray(o.nodes); } catch (e) { return false; }
+                    });
+                } else if (fp.undoStack !== undefined) fp.undoStack = [];
+                if (fp.bg !== undefined && !this.fpBgOk(fp.bg)) delete fp.bg;
+                if (fp.wifi !== undefined && !(fp.wifi && typeof fp.wifi === 'object' && !Array.isArray(fp.wifi))) delete fp.wifi;
+            }
+
+            fpBgOk(b) {
+                return !!b && typeof b === 'object' && !Array.isArray(b)
+                    && typeof b.src === 'string' && b.src.length <= 6000000 && /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+\/]+=*$/.test(b.src)
+                    && Number.isFinite(b.nw) && b.nw >= 1 && b.nw <= 8000 && Number.isFinite(b.nh) && b.nh >= 1 && b.nh <= 8000
+                    && (b.s === undefined || (Number.isFinite(b.s) && b.s >= 5 && b.s <= 1000))
+                    && (b.op === undefined || (Number.isFinite(b.op) && b.op >= 0 && b.op <= 1))
+                    && (b.wm === undefined || (Number.isFinite(b.wm) && b.wm >= 0 && b.wm <= 100000));
+            }
+
+            fpCur() {
+                const proj = this.getCurrentProject();
+                return proj ? { proj, fp: proj.floorplans.find(f => f.id === proj.activeFloorplanId) } : { proj: null, fp: null };
+            }
+
+            // Bild einlesen, verkleinern (längste Seite höchstens 2000 Punkte, höchstens ca. 2,4 MB) und als JPEG speichern
+            fpBgPrepare(img) {
+                const nw0 = img.naturalWidth, nh0 = img.naturalHeight;
+                if (!nw0 || !nh0) throw new Error('Das Bild hat keine Größe.');
+                if (nw0 * nh0 > 120e6) throw new Error('Das Bild ist zu groß (mehr als 120 Megapixel).');
+                let side = Math.min(2000, Math.max(nw0, nh0)), q = 0.85, out = null, w = 0, h = 0;
+                for (let i = 0; i < 12; i++) {
+                    const k = side / Math.max(nw0, nh0);
+                    w = Math.max(1, Math.round(nw0 * k)); h = Math.max(1, Math.round(nh0 * k));
+                    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+                    const cx = cv.getContext('2d'); cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
+                    out = cv.toDataURL('image/jpeg', q);
+                    if (out.length <= 2400000) break;
+                    if (q > 0.55) q -= 0.1; else side = Math.round(side * 0.8);
+                }
+                if (!out || out.length > 2400000 || !out.startsWith('data:image/jpeg')) throw new Error('Das Bild lässt sich nicht klein genug speichern.');
+                return { src: out, nw: w, nh: h };
+            }
+
+            fpBgLoad(event) {
+                const input = event.target;
+                const file = input.files && input.files[0];
+                input.value = '';
+                if (!file) return;
+                if (this.state.currentUserRole === 'Auditor') return alert('Keine Berechtigung: Auditor hat nur Lesezugriff.');
+                const { fp } = this.fpCur();
+                if (!fp) return alert('Bitte zuerst eine Etage auswählen.');
+                if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return alert('Bitte eine Bilddatei wählen (PNG, JPG, WebP oder GIF).');
+                if (file.size > 25 * 1024 * 1024) return alert('Die Datei ist größer als 25 MB. Bitte ein kleineres Bild wählen.');
+                const fpId = fp.id;
+                const reader = new FileReader();
+                reader.onerror = () => alert('Die Datei konnte nicht gelesen werden.');
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => alert('Das Bild konnte nicht geöffnet werden. Ist die Datei beschädigt?');
+                    img.onload = async () => {
+                        try {
+                            const cur = this.fpCur();
+                            if (!cur.fp || cur.fp.id !== fpId) return alert('Die Etage wurde inzwischen gewechselt. Bitte das Bild noch einmal laden.');
+                            const pre = this.fpBgPrepare(img);
+                            const old = cur.fp.bg;
+                            const nb = { src: pre.src, nw: pre.nw, nh: pre.nh, s: Math.round(Math.min(100, 1400 / pre.nw * 100)), op: old && Number.isFinite(old.op) ? old.op : 0.55 };
+                            if (old && Number(old.wm) > 0) nb.wm = Number(old.wm);
+                            cur.fp.bg = nb;
+                            if (!await this.saveLocalStorage()) {
+                                cur.fp.bg = old; if (!old) delete cur.fp.bg;
+                                this.renderActiveFloorplan();
+                                return alert('Der Grundriss konnte nicht gespeichert werden (Speicher voll?). Es wurde nichts geändert.');
+                            }
+                            this.logAudit(`Grundriss ${old ? 'ersetzt' : 'geladen'}: ${cur.fp.name}`, 'Bauplan');
+                            this.renderActiveFloorplan();
+                        } catch (e) { console.warn(e); alert('Das Bild konnte nicht übernommen werden: ' + (e && e.message ? e.message : e)); }
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            async fpBgRemove() {
+                if (this.state.currentUserRole === 'Auditor') return;
+                const { fp } = this.fpCur();
+                if (!fp || !fp.bg) return;
+                if (!confirm('Den Grundriss dieser Etage entfernen? Geräte und Trassen bleiben erhalten.')) return;
+                const old = fp.bg;
+                delete fp.bg;
+                if (!await this.saveLocalStorage()) { fp.bg = old; this.renderActiveFloorplan(); return alert('Die Änderung konnte nicht gespeichert werden.'); }
+                this.logAudit(`Grundriss entfernt: ${fp.name}`, 'Bauplan');
+                this.renderActiveFloorplan();
+            }
+
+            fpBgSet(kind, val) {
+                if (this.state.currentUserRole === 'Auditor') return;
+                const { fp } = this.fpCur();
+                if (!fp || !fp.bg) return;
+                const b = fp.bg, num = Number(val);
+                if (kind === 's') { if (!(num >= 5)) return; b.s = Math.min(1000, Math.round(num)); }
+                else if (kind === 'op') { if (!(num >= 0)) return; b.op = Math.min(1, Math.max(0, num / 100)); }
+                else if (kind === 'wm') { if (!(num > 0)) { delete b.wm; } else b.wm = Math.min(100000, num); }
+                const el = document.querySelector('#floorplanCanvas .fp-bg');
+                const d = this.fpBgDims(fp);
+                if (el) { el.style.width = d.w + 'px'; el.style.height = d.h + 'px'; el.style.opacity = String(b.op === undefined ? 0.55 : b.op); }
+                this.fpBarValues(fp);
+                const svg = document.querySelector('#floorplanCanvas > svg');
+                if (svg && (kind === 's' || kind === 'wm')) this.renderActiveFloorplan();
+                clearTimeout(this._fpBgT);
+                this._fpBgT = setTimeout(() => this.saveLocalStorage(), 400);
+            }
+
+            fpWifiSet(kind, val) {
+                if (this.state.currentUserRole === 'Auditor') return;
+                const { fp } = this.fpCur();
+                if (!fp) return;
+                if (!fp.wifi || typeof fp.wifi !== 'object') fp.wifi = { on: false, m: 15 };
+                if (kind === 'on') fp.wifi.on = !!val;
+                else { const n = Number(val); if (n >= 2 && n <= 100) fp.wifi.m = n; }
+                this.saveLocalStorage();
+                this.renderActiveFloorplan();
+            }
+
+            fpBarValues(fp) {
+                const $ = id => document.getElementById(id);
+                const b = fp && fp.bg;
+                if ($('fpBgSizeV')) $('fpBgSizeV').textContent = b ? (Number(b.s) || 100) + ' %' : '';
+                if ($('fpBgOpV')) $('fpBgOpV').textContent = b ? Math.round((b.op === undefined ? 0.55 : b.op) * 100) + ' %' : '';
+                const ppm = this.fpPxPerM(fp);
+                if ($('fpScaleTxt')) $('fpScaleTxt').textContent = b && !(Number(b.wm) > 0) ? 'Maßstab fehlt: Planbreite in Metern eintragen.' : `Maßstab: 1 m ≙ ${Math.round(ppm * 10) / 10} Punkte`;
+            }
+
+            renderFpBgBar(fp) {
+                const $ = id => document.getElementById(id);
+                if (!$('fpBgBar')) return;
+                const aud = this.state.currentUserRole === 'Auditor';
+                const b = fp && fp.bg;
+                $('fpBgLoadBtn').disabled = aud || !fp;
+                $('fpBgLoadTxt').textContent = b ? 'Bild ersetzen' : 'Bild laden';
+                $('fpBgDelBtn').disabled = aud || !b;
+                $('fpBgSize').disabled = aud || !b; $('fpBgOp').disabled = aud || !b; $('fpBgWm').disabled = aud || !b;
+                if (b) { $('fpBgSize').value = Number(b.s) || 100; $('fpBgOp').value = Math.round((b.op === undefined ? 0.55 : b.op) * 100); }
+                $('fpBgWm').value = b && Number(b.wm) > 0 ? b.wm : '';
+                const w = fp && fp.wifi ? fp.wifi : { on: false, m: 15 };
+                $('fpWifiChk').checked = !!w.on; $('fpWifiChk').disabled = aud || !fp;
+                $('fpWifiM').value = w.m || 15; $('fpWifiM').disabled = aud || !fp;
+                this.fpBarValues(fp);
+            }
+
+            // ===== v22.3: Rückgängig stellt auch die Verknüpfungen der Geräte wieder her (Zentrale, Dosen, Dienste, Ausfall-Simulation) =====
+            fpRefsSnapshot(fp) {
+                const proj = this.getCurrentProject();
+                if (!proj) return null;
+                const ids = new Set(fp.nodes.map(n => n.id));
+                const r = { hub: {}, perm: [], prov: [], cons: [], out: [] };
+                Object.keys(proj.hubLinks || {}).forEach(k => { if (ids.has(k)) r.hub[k] = proj.hubLinks[k]; });
+                (proj.permLinks || []).forEach(l => { if (ids.has(l.nodeId)) r.perm.push(JSON.parse(JSON.stringify(l))); });
+                (proj.services || []).forEach(s => {
+                    (s.providers || []).forEach(p => { if (ids.has(p.id)) r.prov.push([s.id, JSON.parse(JSON.stringify(p))]); });
+                    (s.consumers || []).forEach(c => { if (ids.has(c.id)) r.cons.push([s.id, JSON.parse(JSON.stringify(c))]); });
+                });
+                (proj.simulatedOutages || []).forEach(id => { if (ids.has(id)) r.out.push(id); });
+                return r;
+            }
+
+            fpRefsRestore(fp, r) {
+                const proj = this.getCurrentProject();
+                if (!proj || !r || typeof r !== 'object') return;
+                const nodeOk = id => fp.nodes.some(n => n.id === id);
+                const devOk = id => proj.racks.some(k => k.devices.some(d => d.id === id));
+                if (!proj.hubLinks || typeof proj.hubLinks !== 'object') proj.hubLinks = {};
+                Object.keys(r.hub || {}).forEach(k => { if (nodeOk(k) && devOk(r.hub[k]) && !proj.hubLinks[k]) proj.hubLinks[k] = r.hub[k]; });
+                if (!Array.isArray(proj.permLinks)) proj.permLinks = [];
+                (r.perm || []).forEach(l => {
+                    if (nodeOk(l.nodeId) && devOk(l.devId) && !proj.permLinks.some(x => x.id === l.id || (x.devId === l.devId && x.port === l.port))) proj.permLinks.push(l);
+                });
+                const addRef = (key, pair) => {
+                    const s = (proj.services || []).find(x => x.id === pair[0]);
+                    if (!s || !nodeOk(pair[1].id)) return;
+                    if (!Array.isArray(s[key])) s[key] = [];
+                    if (!s[key].some(x => x.id === pair[1].id && x.kind === pair[1].kind)) s[key].push(pair[1]);
+                };
+                (r.prov || []).forEach(p => addRef('providers', p));
+                (r.cons || []).forEach(c => addRef('consumers', c));
+                if (!Array.isArray(proj.simulatedOutages)) proj.simulatedOutages = [];
+                (r.out || []).forEach(id => { if (nodeOk(id) && !proj.simulatedOutages.includes(id)) proj.simulatedOutages.push(id); });
+            }
+
             pushFloorplanUndoState(fp) {
                 if (!fp.undoStack) fp.undoStack = [];
                 const snapshot = JSON.stringify({
                     nodes: fp.nodes,
-                    trassen: fp.trassen || []
+                    trassen: fp.trassen || [],
+                    refs: this.fpRefsSnapshot(fp)
                 });
                 fp.undoStack.push(snapshot);
                 if (fp.undoStack.length > 20) {
@@ -5912,10 +6197,13 @@ runSnmpDiscovery() {
                 }
 
                 const previousStateJson = fp.undoStack.pop();
-                const prevState = JSON.parse(previousStateJson);
-                
+                let prevState;
+                try { prevState = JSON.parse(previousStateJson); if (!prevState || !Array.isArray(prevState.nodes)) throw new Error('leer'); }
+                catch (e) { this.updateUndoButtonUI(fp); return alert('Dieser Rückgängig-Schritt ist beschädigt und wurde übersprungen.'); }
+
                 fp.nodes = prevState.nodes;
-                fp.trassen = prevState.trassen;
+                fp.trassen = Array.isArray(prevState.trassen) ? prevState.trassen : [];
+                this.fpRefsRestore(fp, prevState.refs);
 
                 this.logAudit(`Bauplan-Aktion rückgängig gemacht auf Etage "${fp.name}"`, 'Bauplan Undo');
                 this.saveLocalStorage();
@@ -7395,6 +7683,15 @@ runSnmpDiscovery() {
 
                 const impact = this.getOutageImpact(proj);
                 container.innerHTML = this.safeHTML('');
+                this.renderFpBgBar(fp);
+                if (fp.bg && typeof fp.bg.src === 'string' && fp.bg.nw > 0 && fp.bg.nh > 0) {
+                    const bgEl = document.createElement('img');
+                    bgEl.className = 'fp-bg'; bgEl.alt = ''; bgEl.draggable = false;
+                    const dm = this.fpBgDims(fp);
+                    bgEl.style.width = dm.w + 'px'; bgEl.style.height = dm.h + 'px'; bgEl.style.opacity = String(fp.bg.op === undefined ? 0.55 : fp.bg.op);
+                    bgEl.src = fp.bg.src;
+                    container.appendChild(bgEl);
+                }
 
                 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
                 svg.setAttribute('class', 'absolute left-0 top-0 pointer-events-none z-0');
@@ -7492,8 +7789,9 @@ runSnmpDiscovery() {
                                 moved = true;
                                 this.pushFloorplanUndoState(fp);
                             }
-                            node.x = Math.max(0, Math.round(moveEvent.clientX - canvasRect.left - shiftX + container.scrollLeft));
-                            node.y = Math.max(0, Math.round(moveEvent.clientY - canvasRect.top - shiftY + container.scrollTop));
+                            const zf = (window.__nnZ && window.__nnZ()) || 1;
+                            node.x = Math.max(0, Math.round((moveEvent.clientX - canvasRect.left - shiftX) / zf + container.scrollLeft));
+                            node.y = Math.max(0, Math.round((moveEvent.clientY - canvasRect.top - shiftY) / zf + container.scrollTop));
                             el.style.left = `${node.x}px`;
                             el.style.top = `${node.y}px`;
                             redrawLines(); // nur Linien neu zeichnen statt den ganzen Bauplan
@@ -7523,8 +7821,9 @@ runSnmpDiscovery() {
                 while (svg.firstChild) svg.removeChild(svg.firstChild);
                 const offsetX = 70;
                 const offsetY = 30;
-                const maxX = fp.nodes.reduce((m, n) => Math.max(m, n.x), 0) + 300;
-                const maxY = fp.nodes.reduce((m, n) => Math.max(m, n.y), 0) + 150;
+                const bgD = fp.bg ? this.fpBgDims(fp) : null;
+                const maxX = Math.max(fp.nodes.reduce((m, n) => Math.max(m, n.x), 0) + 300, bgD ? bgD.w : 0);
+                const maxY = Math.max(fp.nodes.reduce((m, n) => Math.max(m, n.y), 0) + 150, bgD ? bgD.h : 0);
                 svg.setAttribute('width', Math.max(container.clientWidth, maxX));
                 svg.setAttribute('height', Math.max(container.clientHeight, maxY));
 
@@ -7539,6 +7838,26 @@ runSnmpDiscovery() {
                     svg.appendChild(line);
                 };
                 const dark = this.state.theme === 'dark';
+
+                // v22.3: WLAN-Ausleuchtung – Kreise um jeden Access Point (Reichweite in Metern, Maßstab der Etage)
+                if (fp.wifi && fp.wifi.on) {
+                    const NS = 'http://www.w3.org/2000/svg', rM = Number(fp.wifi.m) > 0 ? Number(fp.wifi.m) : 15, ppm = this.fpPxPerM(fp);
+                    fp.nodes.filter(n => n.type === 'AP').forEach(ap => {
+                        const cx = ap.x + offsetX, cy = ap.y + offsetY;
+                        [[1, 0.07, 0.35], [0.5, 0.12, 0.45]].forEach(([k, fo, so]) => {
+                            const c = document.createElementNS(NS, 'circle');
+                            c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', Math.max(4, rM * ppm * k));
+                            c.setAttribute('fill', `rgba(16,185,129,${fo})`); c.setAttribute('stroke', `rgba(5,150,105,${so})`);
+                            c.setAttribute('stroke-width', '1.5'); if (k === 1) c.setAttribute('stroke-dasharray', '6 4');
+                            svg.appendChild(c);
+                        });
+                        const tx = document.createElementNS(NS, 'text');
+                        tx.setAttribute('x', cx); tx.setAttribute('y', cy - rM * ppm - 4); tx.setAttribute('text-anchor', 'middle');
+                        tx.setAttribute('font-size', '11'); tx.setAttribute('font-weight', '700'); tx.setAttribute('fill', dark ? '#6ee7b7' : '#047857');
+                        tx.textContent = `ca. ${Math.round(rM)} m`;
+                        svg.appendChild(tx);
+                    });
+                }
 
                 if (fp.trassen.length > 0) {
                     fp.trassen.forEach(t => {
@@ -7642,13 +7961,14 @@ runSnmpDiscovery() {
                 const container = document.getElementById('floorplanCanvas');
                 if (!container) return;
                 const rect = container.getBoundingClientRect();
-                this.cursorX = event.clientX - rect.left + container.scrollLeft - 80;
-                this.cursorY = event.clientY - rect.top + container.scrollTop - 30;
+                const zf = (window.__nnZ && window.__nnZ()) || 1;
+                this.cursorX = (event.clientX - rect.left) / zf + container.scrollLeft - 80;
+                this.cursorY = (event.clientY - rect.top) / zf + container.scrollTop - 30;
 
                 const menu = document.getElementById('contextMenu');
                 if (!menu) return;
-                menu.style.left = `${Math.min(window.innerWidth - 220, event.clientX)}px`;
-                menu.style.top = `${Math.min(window.innerHeight - 200, event.clientY)}px`;
+                menu.style.left = `${Math.max(0, Math.min(window.innerWidth - 220 * zf, event.clientX)) / zf}px`;
+                menu.style.top = `${Math.max(0, Math.min(window.innerHeight - 200 * zf, event.clientY)) / zf}px`;
                 menu.classList.remove('hidden');
             }
 
@@ -8147,9 +8467,8 @@ runSnmpDiscovery() {
                 const fp = proj.floorplans.find(f => f.id === fpId);
                 if (!fp) return;
 
-                this.pushFloorplanUndoState(fp);
-
                 if (!await this.bkGuard('Bauplan-Element löschen')) return;
+                this.pushFloorplanUndoState(fp);
                 fp.nodes = fp.nodes.filter(n => n.id !== nodeId);
                 this.purgeRefs(proj, [nodeId]);
                 if (fp.trassen) {
