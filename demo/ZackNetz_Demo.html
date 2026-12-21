@@ -48,6 +48,8 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.86em}
 .btn.dang{color:var(--bad)}
 .ib{border:0;background:none;cursor:pointer;padding:4px 8px;border-radius:6px;color:var(--mut);font-size:1.05rem}
 .ib:hover{background:var(--soft);color:var(--ink)}
+.gdot{fill:var(--mut);opacity:.55}
+.ib.gon{background:var(--accbg);color:var(--acc2)}
 select,input[type=text],input:not([type]),textarea{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 9px;width:100%;min-width:0}
 select:focus,input:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(--acc2) 45%,transparent);border-color:var(--acc2)}
 label.f{display:block;font-size:.76rem;font-weight:700;color:var(--mut);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.03em}
@@ -1173,9 +1175,11 @@ function heatImg(net){
   g.putImageData(im,0,0);
   return RT.hi={src:cv.toDataURL(),x:x0,y:y0,w:W*cell,h:H*cell};
 }
+const GS=()=>ST.settings.grid?40:10;
 function canvasSvg(){
   const net=NET(),v=view(),blk=stp(net).blocked,S=ST.settings,sel=RT.sel||{},P=phys(),wl=wlInfo(net);
   let B='',L='',D='',N='';
+  if(S.grid)B+=`<defs><pattern id="gp" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="1.6" class="gdot"/></pattern></defs><rect x="-4000" y="-4000" width="8000" height="8000" fill="url(#gp)" pointer-events="none"/>`;
   if(P){
     if(net.bg)B+=`<image href="${net.bg.src}" x="${net.bg.x}" y="${net.bg.y}" width="${net.bg.w}" height="${net.bg.h}" opacity="${net.bg.op??.55}" preserveAspectRatio="none"/>`;
     const h=heatImg(net);if(h)B+=`<image href="${h.src}" x="${h.x}" y="${h.y}" width="${h.w}" height="${h.h}" preserveAspectRatio="none" class="heat"/>`;
@@ -1230,7 +1234,7 @@ function fitView(){const net=NET(),cv=$('#cv');if(!cv)return;const r=cv.getBound
   if(!pts.length){v.x=0;v.y=0;v.z=1;setView();return}
   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs)-90,x1=Math.max(...xs)+90,y0=Math.min(...ys)-70,y1=Math.max(...ys)+90;
   const z=Math.min(1.1,Math.max(.2,Math.min(r.width/(x1-x0),r.height/(y1-y0))));v.z=z;v.x=(r.width-(x1-x0)*z)/2-x0*z;v.y=(r.height-(y1-y0)*z)/2-y0*z;setView();save()}
-function viewCenter(){const cv=$('#cv'),v=view();if(!cv)return{x:300,y:200};const r=cv.getBoundingClientRect();return{x:Math.round(((r.width/2-v.x)/v.z+(Math.random()*80-40))/10)*10,y:Math.round(((r.height/2-v.y)/v.z+(Math.random()*60-30))/10)*10}}
+function viewCenter(){const cv=$('#cv'),v=view();if(!cv)return{x:300,y:200};const r=cv.getBoundingClientRect();return{x:Math.round(((r.width/2-v.x)/v.z+(Math.random()*80-40))/GS())*GS(),y:Math.round(((r.height/2-v.y)/v.z+(Math.random()*60-30))/10)*10}}
 
 function nextName(type){const net=NET(),n=TYPES[type].n,b=/[ -]/.test(n)?n+' ':n;let i=1;while(net.devs.some(d=>d.name===b+i))i++;return b+i}
 function addDevice(type,x,y){if(x==null){const c=viewCenter();x=c.x;y=c.y}const d=mkDev(type,nextName(type),x,y);
@@ -1294,7 +1298,7 @@ function bindCanvas(){
     const k=g?(g.dataset.d?'d':g.dataset.l?'l':g.dataset.w?'w':'n'):null,id=g?(g.dataset.d||g.dataset.l||g.dataset.n||g.dataset.w):null;
     const tool=RT.tool;
     if(tool==='del'&&k){RT.sel={k,id};delSel();return}
-    if(tool==='wall'){const q={x:Math.round(p.x/10)*10,y:Math.round(p.y/10)*10};
+    if(tool==='wall'){const q={x:Math.round(p.x/GS())*GS(),y:Math.round(p.y/GS())*GS()};
       if(!RT.wpend){RT.wpend=q;toast('Jetzt das Ende der Wand anklicken (Esc = fertig)');return}
       const a=RT.wpend;if(a.x===q.x&&a.y===q.y)return;RT.wpend=q;mut(N=>N.walls.push({id:uid(),x1:a.x,y1:a.y,x2:q.x,y2:q.y,m:RT.wall}),true);return}
     if(tool==='cable'&&k==='d'){
@@ -1315,12 +1319,12 @@ function bindCanvas(){
     else{const v=view();DRAG={k:'pan',x0:e.clientX-v.x,y0:e.clientY-v.y,sx:e.clientX,sy:e.clientY,moved:false}}
   });
   cv.addEventListener('pointermove',e=>{
-    if(RT.tool==='wall'&&RT.wpend){const l=$('#wtmp'),p=toWorld(e);if(l){l.style.display='';l.setAttribute('x1',RT.wpend.x);l.setAttribute('y1',RT.wpend.y);l.setAttribute('x2',Math.round(p.x/10)*10);l.setAttribute('y2',Math.round(p.y/10)*10)}}
+    if(RT.tool==='wall'&&RT.wpend){const l=$('#wtmp'),p=toWorld(e);if(l){l.style.display='';l.setAttribute('x1',RT.wpend.x);l.setAttribute('y1',RT.wpend.y);l.setAttribute('x2',Math.round(p.x/GS())*GS());l.setAttribute('y2',Math.round(p.y/GS())*GS())}}
     if(!DRAG)return;
     if(Math.abs(e.clientX-DRAG.sx)+Math.abs(e.clientY-DRAG.sy)>3)DRAG.moved=true;
     if(!DRAG.moved)return;
     if(DRAG.k==='pan'){const v=view();v.x=e.clientX-DRAG.x0;v.y=e.clientY-DRAG.y0;setView();return}
-    const p=toWorld(e),nx=Math.round((p.x-DRAG.dx)/10)*10,ny=Math.round((p.y-DRAG.dy)/10)*10,o=DRAG.o;
+    const p=toWorld(e),nx=Math.round((p.x-DRAG.dx)/GS())*GS(),ny=Math.round((p.y-DRAG.dy)/GS())*GS(),o=DRAG.o;
     if(DRAG.P){o.px=nx;o.py=ny}else{if(DRAG.k==='d'&&o.px==null){o.px=o.x;o.py=o.y}o.x=nx;o.y=ny}
     bump();drawCanvas();
   });
@@ -1336,7 +1340,7 @@ function bindCanvas(){
   cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomBy(e.deltaY<0?1.12:1/1.12,e.clientX-r.left,e.clientY-r.top)},{passive:false});
   const wrap=$('#cvwrap');
   wrap.addEventListener('dragover',e=>e.preventDefault());
-  wrap.addEventListener('drop',e=>{e.preventDefault();const t=e.dataTransfer.getData('text/zn');if(!TYPES[t])return;const p=toWorld(e);addDevice(t,Math.round(p.x/10)*10,Math.round(p.y/10)*10)});
+  wrap.addEventListener('drop',e=>{e.preventDefault();const t=e.dataTransfer.getData('text/zn');if(!TYPES[t])return;const p=toWorld(e);addDevice(t,Math.round(p.x/GS())*GS(),Math.round(p.y/GS())*GS())});
 }
 
 /* ---------- Paket-Animation und Ablauf ---------- */
@@ -1971,7 +1975,7 @@ function netzPage(){
       ${tool('ping','✉ Ping','Ping senden')}${P?`<span class="tbk">${tool('wall','▮ Wand','Wände zeichnen')}<select id="wallk" title="Material">${Object.entries(WALLS).map(([k,w])=>`<option value="${k}" ${RT.wall===k?'selected':''}>${w.n}</option>`).join('')}</select></span>`:tool('text','T Text','Beschriftung setzen')}${tool('del','🗑','Löschen')}
       <span class="sp"></span>
       <div class="seg" title="Logisch: wie die Geräte verbunden sind. Gebäude: wo sie stehen (WLAN, Wände, Grundriss)."><button class="${P?'':'on'}" data-a="view" data-x="log">Logisch</button><button class="${P?'on':''}" data-a="view" data-x="phys">Gebäude</button></div>
-      <button class="ib" data-a="zin" title="Vergrößern">＋</button><button class="ib" data-a="zout" title="Verkleinern">－</button><button class="ib" data-a="fit" title="Alles zeigen">⤢</button>
+      <button class="ib ${ST.settings.grid?'gon':''}" data-a="grid" title="Magnetisches Raster ${ST.settings.grid?'ausschalten':'einschalten'}: Geräte rasten auf einem sichtbaren Raster ein">▦</button><button class="ib" data-a="zin" title="Vergrößern">＋</button><button class="ib" data-a="zout" title="Verkleinern">－</button><button class="ib" data-a="fit" title="Alles zeigen">⤢</button>
     </div>
     ${P?`<div class="tbar tbar2"><button class="btn sm" data-a="bg">${net.bg?'Grundriss ersetzen':'Grundriss-Bild laden'}</button>${net.bg?`<button class="btn sm" data-a="bgdel">Bild entfernen</button>`:''}
       <label class="sm">Maßstab 1 m = <input id="scalein" type="number" min="2" max="200" step="0.1" value="${net.scale||20}" style="width:64px"> Punkte</label>
@@ -2059,7 +2063,7 @@ const ACT={
   delsub:x=>mut(N=>{dev(N,RT.sel.id).ifs.splice(+x,1)}),
   websel:()=>{const v=$('#pingto').value;const go=t=>uiTcp(RT.sel.id,t,80,'web',r=>toast(r.ok?'Webseite: '+r.title:r.why,r.ok?'ok':'bad'));if(!v)return prompt2('Webseite aufrufen','Adresse oder Name','www.beispiel.de',go);go(v)},
   add:x=>addDevice(x),
-  zin:()=>zoomBy(1.2),zout:()=>zoomBy(1/1.2),fit:fitView,
+  grid:()=>{ST.settings.grid=!ST.settings.grid;save();render();toast(ST.settings.grid?'Magnetisches Raster ist an':'Magnetisches Raster ist aus')},zin:()=>zoomBy(1.2),zout:()=>zoomBy(1/1.2),fit:fitView,
   desel:()=>{RT.sel=null;renderPanel();drawCanvas()},
   delsel:delSel,
   ptab:x=>{RT.ptab=x;renderPanel();if(x==='term'){const i=$('#termin');if(i)i.focus()}},
