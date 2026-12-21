@@ -340,7 +340,7 @@ def profi():
            ('monitor', 'Mehrere Fenster und Monitore', 'Im Windows-Programm mehrere Fenster öffnen – Rack auf dem einen, Bauplan auf dem anderen Monitor. Alles bleibt synchron.'),
            ('euro', 'Einmal kaufen, keine Nutzergebühr', 'Keine Abo-Kosten pro Admin oder Standort. Für mehrere Standorte gibt es einen fairen Paketpreis.'),
            ('globe', 'Deutsch und Englisch', 'NOR::NET Pro gibt es auch in englischer Sprache – für internationale Teams und Kunden.')]
-    feats = ['Rack-Ansicht mit allen Kabeln – ein Klick auf den Port zeigt sein Kabel', 'Bauplan je Etage – Geräte mit IP- und MAC-Adresse', 'Kabelliste und Signal-Tracer – vom Switch-Port bis zur Dose',
+    feats = ['Rack-Ansicht mit allen Kabeln – ein Klick auf den Port zeigt sein Kabel', 'Bauplan je Etage – Geräte mit IP- und MAC-Adresse, eigener Grundriss und WLAN-Reichweite', 'Kabelliste und Signal-Tracer – vom Switch-Port bis zur Dose',
              'IPAM, VLAN-Matrix und Port Security', 'Ausfallrisiken (SPOF) und Digital Twin – wer ist betroffen, wenn etwas ausfällt?', 'Nachweisbericht NIS2 / ISO 27001 – dazu Änderungs-Planer']
     more = [('zackbuero', 'Fürs Büro des Systemhauses: Angebote, Aufträge, Rechnungen, Projekte und Zeiten.'), ('zackhandel', 'Für IT-Händler: Verkauf, Service-Aufträge, Software und Ankauf.'), ('zackvertrieb', 'Für den Vertrieb: Kontakte, Chancen und Wiedervorlagen im Blick.')]
     body = f'''<main><section class="phero"><div class="pgrid-bg"></div><div class="wrap phg"><div><nav class="crumb"><a href="index.html">Start</a> › Für IT-Profis</nav><span class="k lt">ZackWare Pro · für IT-Abteilungen &amp; Systemhäuser</span>
