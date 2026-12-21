@@ -187,6 +187,7 @@ table.mx{border-collapse:collapse;font-size:.84rem}
 table.mx th{padding:5px 7px;text-align:left;white-space:nowrap;font-size:.78rem}
 table.mx tr:first-child th span{writing-mode:vertical-rl;transform:rotate(180deg);display:inline-block;max-height:120px}
 table.mx td{width:30px;height:30px;text-align:center;font-weight:800;border:1px solid var(--line);cursor:pointer}
+table.mx.dense{font-size:.7rem}table.mx.dense th{padding:2px 5px;font-size:.68rem}table.mx.dense td{width:19px;height:19px;font-size:.72rem}table.mx.dense tr:first-child th span{max-height:110px}
 table.mx td.ok{background:var(--okbg);color:var(--ok)}table.mx td.bad{background:var(--badbg);color:var(--bad)}table.mx td.self{color:var(--mut);cursor:default}
 
 /* Projekte, Wissen */
@@ -1896,14 +1897,15 @@ function checkHTML(R){
 }
 
 /* ---------- Wer erreicht wen? ---------- */
+const MXMAX=120;
 function matrixRun(){
   const net=NET(),ds=net.devs.filter(d=>pingable(d)&&mainIp(d)&&!(isHost(d)&&d.ifs[0].ip.startsWith('169.254.')));
   if(ds.length<2)return toast('Mindestens zwei Geräte mit IP-Adresse nötig','bad');
-  if(ds.length>24)return toast('Zu viele Geräte für die Übersicht (max. 24)','bad');
+  if(ds.length>MXMAX)return toast(`Zu viele Geräte für die Übersicht (${ds.length}, höchstens ${MXMAX}). Lösch Geräte oder teile das Netz in zwei Projekte.`,'bad');
   const M=ds.map(a=>ds.map(b=>{if(a===b)return null;const r=doPing(net,a.id,mainIp(b),mkCtx(false));return{ok:r.ok,why:pingWhy(r)}}));
   const ok=M.flat().filter(x=>x&&x.ok).length,all=ds.length*(ds.length-1);
   modal('Wer erreicht wen?',`<p class="mut sm">Jede Zeile pingt jede Spalte (Hin- und Rückweg). Fahr mit der Maus über ein ✕, dann siehst du den Grund. Klick startet den Ping mit Animation.</p>
-    <div class="tw"><table class="mx"><tr><th>von ↓ / an →</th>${ds.map(d=>`<th><span>${esc(d.name)}</span></th>`).join('')}</tr>
+    <div class="tw"><table class="mx${ds.length>30?' dense':''}"><tr><th>von ↓ / an →</th>${ds.map(d=>`<th><span>${esc(d.name)}</span></th>`).join('')}</tr>
     ${ds.map((a,i)=>`<tr><th>${esc(a.name)}</th>${M[i].map((c,j)=>c?`<td class="${c.ok?'ok':'bad'}" title="${esc(c.why)}" data-a="mxping" data-x="${a.id}|${mainIp(ds[j])}">${c.ok?'✓':'✕'}</td>`:'<td class="self">–</td>').join('')}</tr>`).join('')}</table></div>
     <div class="verd ${ok===all?'ok':'warn'}" style="margin-top:10px">${ok} von ${all} Verbindungen klappen.</div>`,[{t:'Schließen'}],{wide:true});
 }
