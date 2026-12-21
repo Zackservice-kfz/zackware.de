@@ -540,3 +540,6 @@ body.sent .obon .ost-st{animation:stmp .5s .3s cubic-bezier(.2,1.4,.4,1) forward
 .zs-open{position:relative;border:2px solid var(--or);color:var(--or2)}
 .zs-dot{position:absolute;right:-9px;top:-9px;font:800 9.5px/1 Inter;font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:#5A3B00;background:#FFD54A;border-radius:4px;padding:3px 4px;transform:rotate(8deg);box-shadow:0 2px 3px rgba(0,0,0,.2)}
 @media (max-width:600px){.zs-hero{padding:14px 12px 12px;margin-top:20px}.zs-new{right:-4px}.zs-hbar{flex-wrap:wrap;padding:6px 6px 6px 12px}.zs-hbar input{font-size:16.5px}.zs-hbar .btn{width:100%;justify-content:center}.zs-hchips button:nth-of-type(n+4){display:none}}
+
+.pstage .b-n{--w:150px;--h:200px;--d:40px;left:19%;bottom:18px;z-index:4}.pstage .b-n .ptag{display:none}.pstage .b-n .bx{--ry:-22deg;--rx:5deg}.pstage .b-n{animation:bob 8s ease-in-out infinite;animation-delay:-2s}
+@media(max-width:700px){.pstage .b-n{display:none}}

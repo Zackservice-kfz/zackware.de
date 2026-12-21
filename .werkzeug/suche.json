@@ -2545,7 +2545,8 @@
    "Admin",
    "Administrator",
    "Netzwerkplaner",
-   "Netzplaner"
+   "Netzplaner",
+   "Netzplan"
   ],
   "was": [
    "Netzwerk planen",
@@ -2579,7 +2580,6 @@
    "Router",
    "IP-Adressen",
    "Netz",
-   "Netzplan",
    "Netz planen",
    "Netz überwachen",
    "Netz testen",
