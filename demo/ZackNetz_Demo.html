@@ -28,11 +28,18 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.86em}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .seg button{border:0;background:var(--card);padding:6px 12px;cursor:pointer;font-weight:600;color:var(--mut)}
 .seg button.on{background:var(--acc);color:#fff}
-.nav{display:flex;gap:2px;padding:0 10px;overflow-x:auto;scrollbar-width:none}
-.nav::-webkit-scrollbar{display:none}
-.nav button{border:0;background:none;padding:10px 13px;border-bottom:3px solid transparent;cursor:pointer;color:var(--mut);font-weight:600;white-space:nowrap}
-.nav button.on{color:var(--acc2);border-bottom-color:var(--acc2)}
-.nav button:hover{color:var(--ink)}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.content{min-width:0}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 10px}
+.side .logo{padding:2px 8px 14px}
+.snav{display:flex;flex-direction:column;gap:2px;flex:1}
+.sgrp{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:12px 10px 4px}
+.snav button{border:0;background:none;display:flex;align-items:center;gap:10px;text-align:left;padding:9px 10px;border-radius:9px;cursor:pointer;color:var(--mut);font-weight:600}
+.snav button .si{width:20px;text-align:center;font-size:1rem}
+.snav button:hover{background:var(--soft);color:var(--ink)}
+.snav button.on{background:var(--accbg);color:var(--acc2)}
+.sfoot{font-size:.75rem;color:var(--mut);padding:10px 10px 0}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:sticky;height:auto;flex-direction:row;align-items:center;padding:6px 8px;z-index:21;border-right:0;border-bottom:1px solid var(--line)}.side .logo{padding:0 8px 0 0}.side .logo small,.sgrp,.sfoot{display:none}.snav{flex-direction:row;overflow-x:auto;scrollbar-width:none}.snav::-webkit-scrollbar{display:none}.snav button{white-space:nowrap;padding:8px 10px}.hdr{top:50px}}
 .btn{border:1px solid var(--line);background:var(--card);padding:7px 13px;border-radius:9px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .btn:hover{border-color:var(--mut)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -53,8 +60,9 @@ main{padding:14px;max-width:1600px;margin:0 auto}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .netgrid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;align-items:start}
-.panel{position:sticky;top:110px;max-height:calc(100vh - 124px);overflow:auto}
-@media(max-width:1050px){.netgrid{grid-template-columns:1fr}.panel{position:static;max-height:none}}
+.rcol{position:sticky;top:64px;max-height:calc(100vh - 78px);overflow:auto;display:flex;flex-direction:column;gap:14px}
+.rcol .flowgrid{grid-template-columns:1fr}.rcol #flowlist{max-height:300px;overflow:auto}
+@media(max-width:1050px){.netgrid{grid-template-columns:1fr}.rcol{position:static;max-height:none}}
 @media(max-width:560px){main{padding:8px}.card{padding:12px}.logo small{display:none}.cvwrap{height:420px}.pb{font-size:.8rem}}
 .foot{text-align:center;color:var(--mut);font-size:.8rem;padding:6px 0 20px}
 
@@ -250,7 +258,7 @@ tr.hl td{background:var(--accbg);font-weight:700}
 .wayb summary{font-size:.95rem;color:var(--acc2)}
 
 @media print{
-  .hdr,.nav,.tbar,.tiptool,#flow,.panel,.foot,#toasts,.btn{display:none!important}
+  .hdr,.side,.tbar,.tiptool,#flow,.rcol,.panel,.foot,#toasts,.btn{display:none!important}
   body,.card{background:#fff!important;box-shadow:none!important;border:0!important}
   .netgrid{display:block}.cvwrap{height:640px;background:#fff}
 }
@@ -1903,15 +1911,18 @@ function render(){
   applyTheme();
   const p=curProj(),ae=document.activeElement;
   const fk=ae&&ae.dataset?(ae.dataset.c?`[data-c="${ae.dataset.c}"]${ae.dataset.i!=null?`[data-i="${ae.dataset.i}"]`:''}`:(ae.id&&ae.id!=='projsel'?'#'+ae.id:null)):null;
-  $('#app').innerHTML=`${demoBanner()}<header class="hdr"><div class="hrow">
-    <div class="logo"><span class="lg">${iconSvg('router',20)}</span><div>ZackNetz<small>Netzwerk-Simulator</small></div></div>
+  const GR=[['Netz',['netz','plan','echt','sich','wacht','wenn','kabel','mappe']],['Lernen & Werkzeuge',['rechnen','ueben','lernen','planen']],['Mehr',['proj','wissen','set']]];
+  const SY={netz:'◉',plan:'▤',echt:'⚡',sich:'⛨',wacht:'◔',wenn:'⇄',kabel:'≋',mappe:'▣',rechnen:'∑',ueben:'✎',lernen:'✦',planen:'▱',proj:'❖',wissen:'?',set:'⚙'};
+  const PN=Object.fromEntries(PAGES);
+  const side=GR.map(([t,ks])=>`<div class="sgrp">${t}</div>`+ks.map(k=>`<button class="${RT.page===k?'on':''}" data-a="page" data-x="${k}"><span class="si">${SY[k]}</span><span class="sn">${PN[k]}</span>${k==='wacht'?waDot():''}</button>`).join('')).join('');
+  $('#app').innerHTML=`${demoBanner()}<div class="shell"><aside class="side"><div class="logo"><span class="lg">${iconSvg('router',20)}</span><div>ZackNetz<small>Netzwerk-Simulator</small></div></div><nav class="snav">${side}</nav><div class="sfoot">${VERSION}</div></aside>
+    <div class="content"><header class="hdr"><div class="hrow">
     <select id="projsel" class="projsel" title="Projekt wechseln">${ST.projects.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
     <span class="sp"></span>
     <div class="seg" title="Echtzeit: Paket läuft durch. Simulation: Schritt für Schritt mit allen Schichten."><button class="${ST.settings.sim?'':'on'}" data-a="sim" data-x="0">Echtzeit</button><button class="${ST.settings.sim?'on':''}" data-a="sim" data-x="1">Simulation</button></div>
     <button class="ib" data-a="undo" title="Rückgängig (Strg+Z)">↶</button><button class="ib" data-a="redo" title="Wiederholen (Strg+Y)">↷</button>
-    <button class="ib" data-a="theme" title="Hell/Dunkel">◐</button></div>
-    <nav class="nav">${PAGES.map(([k,n])=>`<button class="${RT.page===k?'on':''}" data-a="page" data-x="${k}">${n}${k==='wacht'?waDot():''}</button>`).join('')}</nav></header>
-    <main>${pageHTML()}</main><footer class="foot">ZackNetz ${VERSION} · © 2026 Michael Gieser – Osteel · Alle Daten bleiben auf diesem Gerät.</footer>`;
+    <button class="ib" data-a="theme" title="Hell/Dunkel">◐</button></div></header>
+    <main>${pageHTML()}</main><footer class="foot">ZackNetz ${VERSION} · © 2026 Michael Gieser – Osteel · Alle Daten bleiben auf diesem Gerät.</footer></div></div>`;
   if(RT.page==='netz'){bindCanvas();setView();renderPanel();renderFlow()}
   if(fk){const n=$(fk);if(n)n.focus()}
   else if(RT.page==='ueben'&&matchMedia('(pointer:fine)').matches){const i=RT.tr.res?null:$('[data-ta]');if(i)i.focus()}
@@ -1957,8 +1968,7 @@ function netzPage(){
     ${tip?`<div class="tiptool">${tip}${RT.pend?` <b>Erstes Gerät: ${esc(dev(NET(),RT.pend)?.name||'')}</b>`:''} <a href="#" data-a="tool" data-x="sel">beenden (Esc)</a></div>`:''}
     <div id="cvwrap" class="cvwrap tool-${RT.tool}"><svg id="cv" xmlns="http://www.w3.org/2000/svg">${canvasSvg()}</svg>
       ${NET().devs.length?'':`<div class="empty">Leerer Plan. Oben ein Gerät anklicken oder herziehen.</div>`}${P?'<div class="sbar" id="sbar"></div>':''}</div></div>
-    <div class="card" id="flow"></div>
-  </div><aside class="card panel" id="panel"></aside></div>`;
+  </div><div class="rcol"><aside class="card panel" id="panel"></aside><div class="card" id="flow"></div></div></div>`;
 }
 
 /* Projekte */
