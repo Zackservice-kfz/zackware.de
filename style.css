@@ -693,8 +693,13 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .ff.fa{--fg:#201418;--foto:url(img/zackanwalt-kanzlei.jpg);--fl:446px;--fr:-150px;--f1:310px;--f2:392px;--fp:right 20%;--fm:75%}
 .ff.fp{--fg:#10201F;--foto:url(img/zackplan-architektin.jpg);--fl:372px;--fr:-165px;--f1:240px;--f2:320px;--fp:right 20%;--fm:75%}
 .ff.fel{--fg:#131A21;--foto:url(img/zackelektro-buero.jpg);--fl:352px;--fr:-185px;--f1:222px;--f2:300px;--fp:right 20%;--fm:75%}
+.ff.f-bu{--fg:#0F1A29;--foto:url(img/zackbuero-chefin.jpg);--fl:430px;--fr:-112px;--f1:300px;--f2:378px;--fp:right 20%;--fm:75%}
+.ff.f-hp{--fg:#16122A;--foto:url(img/zackhaus-pro-energieberater.jpg);--fl:535px;--fr:-7px;--f1:405px;--f2:483px;--fp:right 20%;--fm:75%}
+.ff.f-mp{--fg:#171D22;--foto:url(img/zackmiete-pro-vermieter.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-be{--fg:#0E2025;--foto:url(img/zackbetreuer-buero.jpg);--fl:430px;--fr:-112px;--f1:300px;--f2:378px;--fp:right 20%;--fm:75%}
+.ff.f-gu{--fg:#15142B;--foto:url(img/zackgutachter-buero.jpg);--fl:440px;--fr:-102px;--f1:310px;--f2:388px;--fp:right 20%;--fm:75%}
 .ff.fotohero{background:var(--fg)}
-.ff .ah.big h1{font-size:clamp(34px,3.9vw,56px)}
+.ff .ah.big h1{font-size:clamp(34px,3.9vw,56px)}@media (min-width:1341px){.ff .ah.big span{display:block;max-width:375px}}
 @media (min-width:1341px){
  .ff.fotohero.ahero::before{left:calc(50% - var(--fl));right:var(--fr);background:linear-gradient(90deg,var(--fg) var(--f1),transparent var(--f2)),var(--foto) var(--fp)/cover no-repeat}
  .ff .stage.astage{height:0}.ff .lead{max-width:500px}.ff .ahg>div:first-child{padding-bottom:44px}.ff .for{max-width:470px}
@@ -704,7 +709,7 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
  .ff.fotohero .stage.astage{width:auto;max-width:none;margin:0 -24px;height:54vw;min-height:250px;background:var(--foto) var(--fm) center/cover no-repeat}
 }
 .fk .btn[href*="demo/"]{background:#C94A08;box-shadow:0 5px 0 #8A3205}
-.fb .btn[href*="demo/"]{background:#6F5A96;box-shadow:0 5px 0 #46375F}:is(.fa,.fb,.fp,.fel) .lead{font-size:17px}@media (min-width:1341px){:is(.fa,.fb,.fp,.fel) .lead{max-width:490px}}
+.fb .btn[href*="demo/"]{background:#6F5A96;box-shadow:0 5px 0 #46375F}.ff:not(.fk) .lead{font-size:17px}@media (min-width:1341px){.ff:not(.fk) .lead{max-width:490px}}
 .fa .btn[href*="demo/"]{background:#B0274F;box-shadow:0 5px 0 #6E1630}
 .fp .btn[href*="demo/"]{background:#0E8074;box-shadow:0 5px 0 #084F48}
 .fel .btn[href*="demo/"]{background:#C04E08;box-shadow:0 5px 0 #7D3205}
@@ -726,3 +731,8 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 @media (min-width:1901px){.afoto::after{background:linear-gradient(0deg,#0D0A08 0,transparent 26%),linear-gradient(90deg,#0D0A08 0,rgba(13,10,8,.6) 14%,rgba(13,10,8,.5) 42%,transparent 60%,transparent 86%,#0D0A08 100%)}}
 @media (max-width:1000px){.sec.arbeit{padding-top:0}.afoto{height:66vw;min-height:270px;background-position:82% 20%;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent);margin-bottom:26px}.akarte{margin-top:44px;padding:32px 24px}.akarte .spec{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:600px){.akarte .spec{grid-template-columns:1fr}.atxt .hand{font-size:25px}.atxt .hand br{display:none}}
+.f-bu .btn[href*="demo/"]{background:#2263B4;box-shadow:0 5px 0 #123A6E}
+.f-hp .btn[href*="demo/"]{background:#5D47BC;box-shadow:0 5px 0 #362874}
+.f-mp .btn[href*="demo/"]{background:#B8452B;box-shadow:0 5px 0 #74270F}
+.f-be .btn[href*="demo/"]{background:#1C768B;box-shadow:0 5px 0 #0E4754}
+.f-gu .btn[href*="demo/"]{background:#5450C4;box-shadow:0 5px 0 #322F7E}
