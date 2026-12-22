@@ -703,6 +703,11 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .ff.f-pf{--fg:#23121A;--foto:url(img/zackpflege-pro-leitung.jpg);--fl:530px;--fr:-12px;--f1:400px;--f2:478px;--fp:right 20%;--fm:75%}
 .ff.f-pj{--fg:#0E1B2C;--foto:url(img/zackprojekt-pro-leiter.jpg);--fl:475px;--fr:-67px;--f1:345px;--f2:423px;--fp:right 20%;--fm:75%}
 .ff.f-qm{--fg:#0E1D1D;--foto:url(img/zackqm-metallbetrieb.jpg);--fl:495px;--fr:-47px;--f1:365px;--f2:443px;--fp:right 20%;--fm:75%}
+.ff.f-se{--fg:#1B1A1A;--foto:url(img/zackservice-installateur.jpg);--fl:440px;--fr:-102px;--f1:310px;--f2:388px;--fp:right 20%;--fm:75%}
+.ff.f-hn{--fg:#0B1B28;--foto:url(img/zackhafen-hafenmeister.jpg);--fl:492px;--fr:-50px;--f1:362px;--f2:440px;--fp:right 20%;--fm:75%}
+.ff.f-vt{--fg:#0E1A30;--foto:url(img/zackvertrieb-buero.jpg);--fl:502px;--fr:-40px;--f1:372px;--f2:450px;--fp:right 20%;--fm:75%}
+.ff.f-nz{--fg:#10191E;--foto:url(img/zacknetz-techniker.jpg);--fl:450px;--fr:-92px;--f1:320px;--f2:398px;--fp:right 20%;--fm:75%}
+.ff.f-cr{--fg:#0B1D16;--foto:url(img/zackcra-entwicklerin.jpg);--fl:465px;--fr:-77px;--f1:335px;--f2:413px;--fp:right 20%;--fm:75%}
 .ff.fotohero{background:var(--fg)}
 .ff .ah.big h1{font-size:clamp(34px,3.9vw,56px)}@media (min-width:1341px){.ff .ah.big span{display:block;max-width:375px}}
 @media (min-width:1341px){
@@ -746,3 +751,8 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .f-pf .btn[href*="demo/"]{background:#A83A63;box-shadow:0 5px 0 #6A203C}
 .f-pj .btn[href*="demo/"]{background:#B85A06;box-shadow:0 5px 0 #743703}
 .f-qm .btn[href*="demo/"]{background:#0F766E;box-shadow:0 5px 0 #084641}
+.f-se .btn[href*="demo/"]{background:#B23C0A;box-shadow:0 5px 0 #6E2406}
+.f-hn .btn[href*="demo/"]{background:#0B6A9C;box-shadow:0 5px 0 #074059}
+.f-vt .btn[href*="demo/"]{background:#2459B5;box-shadow:0 5px 0 #143670}
+.f-nz .btn[href*="demo/"]{background:#0F766E;box-shadow:0 5px 0 #084641}
+.f-cr .btn[href*="demo/"]{background:#047857;box-shadow:0 5px 0 #02452F}
