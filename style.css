@@ -712,3 +712,17 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .phero .phg{grid-template-columns:minmax(0,1fr);position:relative;z-index:1}.pfoto{background:url(img/profi-serverraum.jpg) left 30%/cover no-repeat}
 @media (min-width:1341px){.phero .phg>div:first-child{max-width:570px}.pfoto{position:absolute;top:0;bottom:0;right:0;left:calc(50% - 340px);-webkit-mask:linear-gradient(90deg,transparent 285px,#000 370px);mask:linear-gradient(90deg,transparent 285px,#000 370px)}}
 @media (max-width:1340px){.pfoto{height:54vw;min-height:250px;background-position:35% 40%}}
+/* Startseite: Überschrift groß in einer Zeile, ragt ins Foto */
+@media (min-width:601px){.hero h1{white-space:nowrap;width:max-content;font-size:8vw;padding-right:.2em;position:relative;z-index:2}.hero h1 .l2{margin-top:.62em}}
+@media (min-width:1001px){.hero h1{font-size:70px}.hfoto{background:radial-gradient(ellipse 640px 300px at 300px 90px,rgba(222,226,230,.86) 45%,transparent),url(img/start-team.jpg) left center/cover no-repeat}}
+@media (min-width:1281px){.hero h1{font-size:92px;margin-top:22px}.hero h1 .l2{font-size:36px;margin-top:26px}.hero .zs-hero{margin-top:28px}.hfoto{left:calc(50% - 466px);-webkit-mask:linear-gradient(90deg,transparent 390px,#000 468px);mask:linear-gradient(90deg,transparent 390px,#000 468px);background:radial-gradient(ellipse 430px 250px at 370px 110px,rgba(222,226,230,.86) 66%,transparent),url(img/start-team.jpg) left center/cover no-repeat}}
+/* Startseite: Werkstatt-Foto hinter „Gebaut für Leute, die arbeiten“ */
+.sec.arbeit{background:#0D0A08;position:relative;overflow:hidden;color:#fff}.arbeit .wrap{position:relative;z-index:1}
+.afoto{background:url(img/start-werkstatt.jpg) center 12%/cover no-repeat}
+.atxt .over{color:#FFAE7A}.atxt h2{margin:14px 0 22px}.atxt .lead{color:#E4DDD6;max-width:480px}.atxt .hand{color:#FFD9BF;margin-top:26px;font-size:29px;line-height:1.25}
+.akarte{background:var(--card);color:var(--ink);border-radius:12px;padding:44px 48px;box-shadow:0 40px 60px -30px rgba(0,0,0,.8)}.akarte .spec{grid-template-columns:repeat(3,1fr)}
+@media (min-width:1001px){.sec.arbeit{padding:0 0 90px}.atxt{min-height:690px;max-width:580px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:60px 0 110px}
+.afoto{position:absolute;top:0;height:770px;left:max(0px,calc(50% - 950px));right:max(0px,calc(50% - 950px))}.afoto::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0D0A08 0,transparent 26%),linear-gradient(90deg,rgba(13,10,8,.72) 0,rgba(13,10,8,.5) 42%,transparent 60%)}}
+@media (min-width:1901px){.afoto::after{background:linear-gradient(0deg,#0D0A08 0,transparent 26%),linear-gradient(90deg,#0D0A08 0,rgba(13,10,8,.6) 14%,rgba(13,10,8,.5) 42%,transparent 60%,transparent 86%,#0D0A08 100%)}}
+@media (max-width:1000px){.sec.arbeit{padding-top:0}.afoto{height:66vw;min-height:270px;background-position:82% 20%;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent);margin-bottom:26px}.akarte{margin-top:44px;padding:32px 24px}.akarte .spec{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:600px){.akarte .spec{grid-template-columns:1fr}.atxt .hand{font-size:25px}.atxt .hand br{display:none}}
