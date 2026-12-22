@@ -680,3 +680,22 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 }
 @media (min-width:1600px){.fotohero::before{left:39%}}
 @media (max-width:1000px){.fotohero .stage.astage{height:62vw;min-height:250px;background:url(img/nornet-pro-arbeitsplatz.jpg?v=2) 40% center/cover no-repeat}}
+/* Startseite: Foto als Hintergrund rechts, läuft links weich in den Seitengrund aus */
+.hero::before{display:none}.hero .wrap{position:relative;z-index:1}
+.hfoto{background:url(img/start-team.jpg) left center/cover no-repeat}
+@media (min-width:1001px){.hfoto{position:absolute;top:0;bottom:0;right:0;left:calc(50% - 430px);-webkit-mask:linear-gradient(90deg,transparent 350px,#000 530px);mask:linear-gradient(90deg,transparent 350px,#000 530px)}}
+@media (max-width:1000px){.hfoto{height:62vw;min-height:260px;background-position:62% center}}
+@media (min-width:1281px){.hero{padding-top:34px}.htxt{padding-bottom:34px}.hero h1{font-size:clamp(70px,5.5vw,84px)}.hero .lead{margin-top:18px;max-width:550px}.hero .ticks{gap:8px 9px;font-size:14px;flex-wrap:nowrap;white-space:nowrap;margin-top:18px}.hero .hme{margin-top:18px}
+.hfoto{left:calc(50% - 488px);-webkit-mask:linear-gradient(90deg,transparent 412px,#000 490px);mask:linear-gradient(90deg,transparent 412px,#000 490px)}}
+/* ZackService Kfz: Meister rechts, Bildschirm in der Mitte – flacher Aufmacher, damit beides zu sehen ist */
+.fk.fotohero{background:#15191D}
+.fk .ah.big h1{font-size:clamp(34px,3.9vw,56px)}
+@media (min-width:1341px){
+ .fk.fotohero.ahero::before{left:calc(50% - 283px);right:-82px;background:linear-gradient(90deg,#15191D 0,#15191D 135px,rgba(21,25,29,0) 225px),url(img/zackservice-kfz-werkstatt.jpg) right 20%/cover no-repeat}
+ .fk .stage.astage{height:0}.fk .lead{max-width:500px}.fk .ahg>div:first-child{padding-bottom:44px}
+}
+@media (max-width:1340px){
+ .fk.fotohero.ahero::before{display:none}.fk .ahg{grid-template-columns:minmax(0,1fr);gap:0}.fk .ahg>div:first-child{padding-bottom:44px}
+ .fk.fotohero .stage.astage{width:auto;max-width:none;margin:0 -24px;height:54vw;min-height:250px;background:url(img/zackservice-kfz-werkstatt.jpg) 75% center/cover no-repeat}
+}
+.fk .btn[href*="demo/"]{background:#C94A08;box-shadow:0 5px 0 #8A3205}

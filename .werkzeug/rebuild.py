@@ -57,7 +57,7 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 29  # nach Stil-Änderungen hochzählen
+CSSV = 36  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
@@ -284,18 +284,15 @@ def index():
     min_p = min(pnum(A[s]['price']) for s in ORDER)
     hero = (f'<section class="hero"><div class="wrap"><div class="htxt"><span class="over">ZackWare · Software aus Ostfriesland</span>'
             f'<h1>Software, die dir <span class="mk">gehört.{MARK}</span><span class="l2">Einmal kaufen. Für immer nutzen.</span></h1>'
-            f'<span class="stamp">Kein Abo</span>'
             f'<form class="zs-hero" id="app-finden" data-zs-hero role="search"><span class="zs-new">Neu</span><label class="zs-hl" for="zs-hq">{I("spark")} <b>App-Finder:</b> Sag mir einfach, was du brauchst.</label>'
             f'<div class="zs-hbar">{I("search")}<input id="zs-hq" type="search" placeholder="z. B. Hausmeister, Winterdienst" autocomplete="off" enterkeyhint="search">'
             f'<button class="btn" type="submit">Finden {I("arrow")}</button></div>'
             f'<div class="zs-hchips"><span>Probier mal:</span><button type="button">Autowerkstatt</button><button type="button">Hausmeisterdienst</button><button type="button">Sportverein</button><button type="button">Ferienwohnung</button><button type="button">Mutter zu Hause pflegen</button></div></form>'
             f'<p class="lead">{n} Fachanwendungen für Betrieb, Hof, Verein und IT. Sie laufen ohne Internet, deine Daten bleiben bei dir – und du zahlst nur ein einziges Mal.</p>'
             f'<div class="cta zs-cta"><a class="btn" href="#apps">Ins Regal schauen {I("arrow")}</a><a class="btn lt" href="profi.html">{I("chip")} Für IT-Profis</a></div>'
-            f'<div class="ticks">{"".join(f"<span>{I("check")}{x}</span>" for x in ["Ab " + str(min_p) + " € einmalig", "Läuft ohne Internet", "Kostenlose Demo"])}</div>'
+            f'<div class="ticks">{"".join(f"<span>{I("check")}{x}</span>" for x in ["Ab " + str(min_p) + " € einmalig", "Kein Abo", "Läuft ohne Internet", "Kostenlose Demo"])}</div>'
             f'<a class="hme" href="#ueber-mich"><img src="img/michael.jpg" alt="" width="52" height="52"><span><b>Gebaut von Michael Gieser</b>Kfz-Mechaniker, 10 Jahre PC-Reparatur · Osteel</span></a></div>'
-            f'<div class="stage" aria-label="Software-Schachteln"><div class="desk"></div>'
-            f'<p class="note hand">Echte Kauflizenz –<br>wie früher im Laden.<svg viewBox="0 0 120 70"><path d="M6 8c30 2 60 14 80 40"/><path d="M74 44l13 6 1-14"/></svg></p>'
-            f'{box("zackjagd", "b-l", False)}{box("zackmiete", "b-r", False)}{box("zackbuero", "b-main", False)}</div></div></section>')
+            f'</div><div class="hfoto" role="img" aria-label="Team im Büro arbeitet mit Software von ZackWare"></div></section>')
     kennst = (f'<section class="sec wand" id="kennst-du-das"><div class="wrap"><div class="kicker-c rv"><span class="over">Aus dem Alltag</span><h2>Kennst du das?</h2>'
               f'<p class="lead">Die meisten kommen zu mir, weil eins davon nervt. Für jedes gibt es eine App.</p></div>'
               f'<div class="pains">{pains()}</div>'
