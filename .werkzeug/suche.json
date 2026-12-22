@@ -2637,5 +2637,66 @@
    "Internet langsam",
    "Internet geht nicht"
   ]
+ },
+ "zackcreator": {
+  "wer": [
+   "YouTuber",
+   "Influencer",
+   "Content Creator",
+   "Creator",
+   "Podcaster",
+   "Streamer",
+   "Twitch-Streamer",
+   "TikToker",
+   "Instagrammer",
+   "Blogger",
+   "Vlogger",
+   "UGC-Creator",
+   "Videoproduzent",
+   "Social-Media-Agentur",
+   "Künstlermanagement"
+  ],
+  "was": [
+   "Kooperation",
+   "Markenkooperation",
+   "Sponsoring",
+   "Werbepartner",
+   "Mediakit",
+   "Ratenkarte",
+   "Nutzungsrechte",
+   "Buyout",
+   "Whitelisting",
+   "Exklusivität",
+   "Wettbewerbssperre",
+   "NDA",
+   "PR-Sample",
+   "Pressereise",
+   "Künstlersozialkasse",
+   "KSK",
+   "Reichweite",
+   "Follower",
+   "Einnahmen-Überschuss-Rechnung",
+   "EÜR",
+   "Umsatzsteuervoranmeldung"
+  ],
+  "auch": [
+   "YouTube",
+   "Instagram",
+   "TikTok",
+   "Twitch",
+   "Podcast",
+   "Video",
+   "Social Media",
+   "Buchhaltung",
+   "Belege",
+   "Honorar",
+   "Angebot",
+   "Zahlungserinnerung",
+   "DATEV",
+   "ELSTER",
+   "Kleinunternehmer",
+   "Steuer",
+   "Agentur"
+  ]
  }
 }

@@ -120,6 +120,16 @@
   "price": "299 €"
  },
  {
+  "slug": "zackcreator",
+  "color": "#6A3577",
+  "name": "ZackCreator",
+  "new": true,
+  "tagline": "Das Büro für Content Creator",
+  "shot": "zackcreator-start.jpg",
+  "text": "Du machst die Videos, ZackCreator macht das Büro. Kooperationen, Buchhaltung mit Belegen, Angebote, PR-Samples und Nutzungsrechte.",
+  "price": "199 €"
+ },
+ {
   "slug": "zackhandel",
   "color": "#861D47",
   "name": "ZackHandel",
