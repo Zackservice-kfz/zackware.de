@@ -708,6 +708,11 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .ff.f-vt{--fg:#0E1A30;--foto:url(img/zackvertrieb-buero.jpg);--fl:502px;--fr:-40px;--f1:372px;--f2:450px;--fp:right 20%;--fm:75%}
 .ff.f-nz{--fg:#10191E;--foto:url(img/zacknetz-techniker.jpg);--fl:450px;--fr:-92px;--f1:320px;--f2:398px;--fp:right 20%;--fm:75%}
 .ff.f-cr{--fg:#0B1D16;--foto:url(img/zackcra-entwicklerin.jpg);--fl:465px;--fr:-77px;--f1:335px;--f2:413px;--fp:right 20%;--fm:75%}
+.ff.f-wr{--fg:#1C1315;--foto:url(img/zackwehr-ortsbrandmeister.jpg);--fl:442px;--fr:-100px;--f1:312px;--f2:390px;--fp:right 20%;--fm:75%}
+.ff.f-wi{--fg:#1C1816;--foto:url(img/zackwerkstatt-it-techniker.jpg);--fl:440px;--fr:-102px;--f1:336px;--f2:396px;--fp:right 20%;--fm:75%}
+.ff.f-sh{--fg:#0C162B;--foto:url(img/zackshark-spezialist.jpg);--fl:496px;--fr:-46px;--f1:366px;--f2:444px;--fp:right 20%;--fm:75%}
+.ff.f-sc{--fg:#0C1D20;--foto:url(img/zackscan-techniker.jpg);--fl:442px;--fr:-100px;--f1:312px;--f2:390px;--fp:right 20%;--fm:75%}
+.ff.f-ad{--fg:#0C1D19;--foto:url(img/zackadmin-buero.jpg);--fl:440px;--fr:-102px;--f1:310px;--f2:388px;--fp:right 20%;--fm:75%}
 .ff.fotohero{background:var(--fg)}
 .ff .ah.big h1{font-size:clamp(34px,3.9vw,56px)}@media (min-width:1341px){.ff .ah.big span{display:block;max-width:375px}}
 @media (min-width:1341px){
@@ -756,3 +761,8 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .f-vt .btn[href*="demo/"]{background:#2459B5;box-shadow:0 5px 0 #143670}
 .f-nz .btn[href*="demo/"]{background:#0F766E;box-shadow:0 5px 0 #084641}
 .f-cr .btn[href*="demo/"]{background:#047857;box-shadow:0 5px 0 #02452F}
+.f-wr .btn[href*="demo/"]{background:#B80D28;box-shadow:0 5px 0 #6E0818}
+.f-wi .btn[href*="demo/"]{background:#B23C0A;box-shadow:0 5px 0 #6E2406}
+.f-sh .btn[href*="demo/"]{background:#2459B5;box-shadow:0 5px 0 #143670}
+.f-sc .btn[href*="demo/"]{background:#0F766E;box-shadow:0 5px 0 #084641}
+.f-ad .btn[href*="demo/"]{background:#0E6B5C;box-shadow:0 5px 0 #084038}
