@@ -1,7 +1,7 @@
 # Baut zackware.de neu auf: Startseite, Profi-Seite, Kopf/Fuß und "Passt dazu" auf allen Seiten.
 # Aufruf im Hauptordner der Webseite:  python3 .werkzeug/rebuild.py
 # Daten: .werkzeug/apps.json (Apps), WORLDS unten (Sortierung). © 2026 Michael Gieser – Osteel
-import json, re, os, html, datetime
+import json, re, os, html, datetime, colorsys
 W = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(W)
 rd = lambda p: open(os.path.join(R, p), encoding='utf-8').read()
 wr = lambda p, s: open(os.path.join(R, p), 'w', encoding='utf-8').write(s)
@@ -57,7 +57,7 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 16  # nach Stil-Änderungen hochzählen
+CSSV = 24  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
@@ -107,9 +107,7 @@ if(m){m.classList.add('idle');
    tx=-24+((ev.clientX-(r.left+r.width/2))/innerWidth)*46;ty=4-((ev.clientY-(r.top+r.height/2))/innerHeight)*14;
    m.classList.remove('idle');clearTimeout(tm);tm=setTimeout(function(){m.classList.add('idle');bx.style.transform=''},4000);if(!run){run=true;requestAnimationFrame(step)}},{passive:true});
   function step(){cx+=(tx-cx)*.08;cy+=(ty-cy)*.08;bx.style.transform='rotateX('+cy.toFixed(2)+'deg) rotateY('+cx.toFixed(2)+'deg)';
-   bx.querySelector('.fr').style.setProperty('--gx',((cx+24)*3)+'%');if(Math.abs(tx-cx)>.05||Math.abs(ty-cy)>.05)requestAnimationFrame(step);else run=false}}
- // leichte Tiefe beim Scrollen
- var ls=d.querySelectorAll('.stage .b-l,.stage .b-r');addEventListener('scroll',function(){var y=Math.min(scrollY,600);m.style.translate='0 '+(y*-.06)+'px';ls.forEach(function(x,i){x.style.marginTop=(y*(i?.1:.14))+'px'})},{passive:true});}
+   bx.querySelector('.fr').style.setProperty('--gx',((cx+24)*3)+'%');if(Math.abs(tx-cx)>.05||Math.abs(ty-cy)>.05)requestAnimationFrame(step);else run=false}}}
 // Kippen mit der Maus: Bons, Rückseite, Visitenkarte
 if(hov)d.querySelectorAll('[data-tilt]').forEach(function(el){var mx=el.dataset.tilt==='big'?10:6;
  el.addEventListener('pointermove',function(ev){var r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;
@@ -161,6 +159,19 @@ def box(s, cls='', lazy=True, pre='', link=True):
             f'<span class="f sd"><b>{e(a["name"])}</b><i>ZackWare</i></span><span class="f tp"></span><span class="f sl"></span><span class="f bk"></span></span>'
             f'<span class="ptag"><b>{e(a["price"])}</b><small>einmalig</small></span></{tag}>')
 
+def spans():
+    """Breite der Schaukästen (von 26 Spalten): mehr als 5 Apps = ganze Breite, sonst zu zweit nach Anzahl der Apps."""
+    out, wait = {}, None
+    for w in WORLDS:
+        n = len(w[7])
+        if n > 5: out[w[0]] = 26
+        elif wait is None: wait = w
+        else:
+            m = len(wait[7]); a = round(26 * (m + .6) / (m + n + 1.2)); out[wait[0]], out[w[0]] = a, 26 - a; wait = None
+    if wait: out[wait[0]] = 26
+    return out
+SPAN = spans()
+
 def shelf(w):
     key, name, short, desc, c1, c2, ico, apps = w
     pro = key == 'profi'
@@ -169,7 +180,7 @@ def shelf(w):
     h = (len(apps) + 1) // 2
     parts = [apps[:h], apps[h:]] if len(apps) > 6 else [apps]
     label = f'<span class="plabel">{e(name)} · {len(apps)} {"App" if len(apps) == 1 else "Apps"}</span>'
-    return (f'<div class="shelf{" dark" if pro else ""}" id="welt-{key}" style="--wc:{c1};--wc2:{c2}">'
+    return (f'<div class="shelf{" dark" if pro else ""}{" full" if SPAN[key] == 26 else ""} n{len(apps)}" id="welt-{key}" style="--wc:{c1};--wc2:{c2};--sp:{SPAN[key]}">'
             f'<div class="shelf-head"><span class="shelf-ic">{I(ico)}</span><div><h3>{e(name)}</h3><p>{e(desc)}</p></div>{extra}</div>'
             + ''.join(f'<div class="shelf-body"><button class="sarr l" aria-label="Zurück" hidden>{I("arrow")}</button>'
             f'<div class="row">{"".join(box(s) for s in part)}</div>'
@@ -285,7 +296,7 @@ def index():
             f'<div class="stage" aria-label="Software-Schachteln"><div class="desk"></div>'
             f'<p class="note hand">Echte Kauflizenz –<br>wie früher im Laden.<svg viewBox="0 0 120 70"><path d="M6 8c30 2 60 14 80 40"/><path d="M74 44l13 6 1-14"/></svg></p>'
             f'{box("zackjagd", "b-l", False)}{box("zackmiete", "b-r", False)}{box("zackbuero", "b-main", False)}</div></div></section>')
-    kennst = (f'<section class="sec alt" id="kennst-du-das"><div class="wrap"><div class="kicker-c rv"><span class="over">Aus dem Alltag</span><h2>Kennst du das?</h2>'
+    kennst = (f'<section class="sec wand" id="kennst-du-das"><div class="wrap"><div class="kicker-c rv"><span class="over">Aus dem Alltag</span><h2>Kennst du das?</h2>'
               f'<p class="lead">Die meisten kommen zu mir, weil eins davon nervt. Für jedes gibt es eine App.</p></div>'
               f'<div class="pains">{pains()}</div>'
               f'<p class="pain-more rv">Dein Problem ist nicht dabei? <a href="#kontakt">Schreib mir</a> – oft gibt es die Lösung schon, sonst baue ich sie.</p></div></section>')
@@ -293,12 +304,12 @@ def index():
              f'<p class="lead">Fahr mit der Maus über eine Schachtel – oder tipp sie an. Jede App kannst du sofort kostenlos im Browser testen.</p></div>'
              f'<div class="shelves">{"".join(shelf(w) for w in WORLDS)}</div>'
              f'<div class="postit">Deine Branche fehlt?<br>Schreib mir – ich bau dir die passende App. <a href="#kontakt">→ Kontakt</a></div></section>')
-    rueck = (f'<section class="sec alt" id="warum"><div class="wrap"><div class="back rv" data-tilt><div class="back-l"><span class="over">Steht auf jeder Schachtel</span>'
+    rueck = (f'<section class="sec farbe" id="warum"><div class="wrap"><div class="back rv" data-tilt><div class="back-l"><span class="over">Steht auf jeder Schachtel</span>'
              f'<h3>Gebaut für Leute, die arbeiten.</h3><p>Nicht für Leute, die Software verwalten. Jede App ist so gemacht, wie man wirklich arbeitet: klar, schnell und ohne Schnickschnack.</p>'
              f'<p class="hand" style="color:#FFD9BF;margin-top:22px">„Wenn abends noch der Papierkram wartet,<br>muss Software einfach funktionieren.“</p>'
              f'<div class="barcode"><i></i><small>4 260 ZACK 0{n}<br>Made in Osteel</small></div></div>'
              f'<div class="back-r"><div class="spec">{spec}</div><div class="sysreq"><b>Systemvoraussetzungen</b><p>Windows · Mac · Linux · Tablet · Handy – jeder aktuelle Browser. Internet: nicht nötig. Abo: gibt es nicht.</p></div></div></div></div></section>')
-    abo = (f'<section class="sec alt" id="kein-abo"><div class="wrap"><div class="kicker-c rv"><span class="over">Warum kein Abo</span><h2>Zwei Kassenbons. Fünf Jahre.</h2>'
+    abo = (f'<section class="sec nacht" id="kein-abo"><div class="wrap"><div class="kicker-c rv"><span class="over">Warum kein Abo</span><h2>Zwei Kassenbons. Fünf Jahre.</h2>'
            f'<p class="lead">Beispiel: ein kleiner Betrieb mit 3 Leuten. Links typische Branchensoftware im Abo, rechts ZackBüro.</p></div>'
            f'<div class="bons rv">{BON_ABO}{BON_ZW}</div>'
            f'<div class="mpx rv" data-tilt><div class="mpx-t"><span class="hand">Mehrere PCs?</span><h3>Kein Aufpreis.</h3>'
@@ -393,6 +404,10 @@ def profi():
 <section class="sec dark" id="kontakt"><div class="wrap ct"><div><span class="k">Kontakt für Profis</span><h2>Lass uns über<br><em>dein Netz</em> sprechen.</h2><p class="lead">Fragen zu Funktionen, Lizenzen oder einer Vorführung? Schreib mir – du bekommst die Antwort direkt vom Entwickler.</p></div>
 <div class="cbox"><a href="mailto:service@zackware.de">{I("mail")}<span><small>E-Mail</small>service@zackware.de</span></a><a>{I("wa")}<span><small>WhatsApp – in WhatsApp nach diesem Namen suchen</small>@zacksoftware</span></a>
 <div class="who"><b>Michael Gieser</b><br>Kleiner Weg 5 · 26529 Osteel</div></div></div></section></main>'''
+    def mitbox(m):
+        slug = m.group(3)
+        return f'<section class="sec {m.group(1)} prod" style="--c:{A[slug]["color"]}">{m.group(2)}{box(slug, "pbox")}<div class="getbox dk"><div class="pp"><img src="img/{slug}-icon.png"'
+    body = re.sub(r'<section class="sec (pdark2?)">((?:(?!<section).)*?)<div class="getbox dk"><div class="pp"><img src="img/([a-z-]+)-icon\.png"', mitbox, body, flags=re.S)
     wr('profi.html', head + '\n' + header('', 'profi') + sup(body, '') + footer('') + SCRIPT + '\n</body></html>\n')
 
 # ---------- Kopf und Fuß auf allen anderen Seiten ----------
@@ -402,6 +417,12 @@ def sup(s, pre):
     if 'class="g sup"' in s: return s
     line = f'<div class="g sup">{I("shield")}<span><b>Sicherheitsupdates kostenlos</b><small>mindestens 5 Jahre ab Kauf · <a href="{pre}sicherheit.html">mehr dazu</a></small></span></div>'
     return s.replace('<a class="btn full"', line + '<a class="btn full"')
+
+def warm(c):
+    """Orange, Gelb, Braun: aufgehellt würde die Wand beige – diese Apps bekommen eine schiefergraue Wand."""
+    r_, g_, b_ = (int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    h_, s_, _ = colorsys.rgb_to_hsv(r_, g_, b_)
+    return s_ > .4 and 12 <= h_ * 360 <= 65
 
 def frame(path, pre):
     s = rd(path); s = HDR.sub(lambda m: header(pre), s, 1); s = FTR.sub(lambda m: footer(pre), s, 1); s = SCR.sub(lambda m: SCRIPT, s, count=1)
@@ -421,7 +442,7 @@ def frame(path, pre):
         else: s = re.sub(r'<img class="shot" src="\.\./img/[^"]+" alt="([^"]*)" data-zoom>(?=</div></div></section>)', lambda m: stage(m.group(1)), s, count=1)
         assert 'class="stage astage"' in s, path
         s = s.replace('<body>', f'<body class="appage w-{w[0]}">', 1)
-        s = re.sub(r'<body class="appage[^"]*">', f'<body class="appage w-{w[0]}">', s, count=1)
+        s = re.sub(r'<body class="appage[^"]*"[^>]*>', f'<body class="appage w-{w[0]}{" warm" if warm(a["color"]) else ""}" style="--c:{a["color"]}">', s, count=1)
     wr(path, s)
 
 # ---------- App-Finder: Suchindex für suche.js ----------
