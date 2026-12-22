@@ -698,6 +698,11 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .ff.f-mp{--fg:#171D22;--foto:url(img/zackmiete-pro-vermieter.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
 .ff.f-be{--fg:#0E2025;--foto:url(img/zackbetreuer-buero.jpg);--fl:430px;--fr:-112px;--f1:300px;--f2:378px;--fp:right 20%;--fm:75%}
 .ff.f-gu{--fg:#15142B;--foto:url(img/zackgutachter-buero.jpg);--fl:440px;--fr:-102px;--f1:310px;--f2:388px;--fp:right 20%;--fm:75%}
+.ff.f-ha{--fg:#211019;--foto:url(img/zackhandel-laden.jpg);--fl:470px;--fr:-72px;--f1:340px;--f2:418px;--fp:right 20%;--fm:75%}
+.ff.f-ho{--fg:#101B12;--foto:url(img/zackhof-landwirt.jpg);--fl:520px;--fr:-22px;--f1:390px;--f2:468px;--fp:right 20%;--fm:75%}
+.ff.f-pf{--fg:#23121A;--foto:url(img/zackpflege-pro-leitung.jpg);--fl:530px;--fr:-12px;--f1:400px;--f2:478px;--fp:right 20%;--fm:75%}
+.ff.f-pj{--fg:#0E1B2C;--foto:url(img/zackprojekt-pro-leiter.jpg);--fl:475px;--fr:-67px;--f1:345px;--f2:423px;--fp:right 20%;--fm:75%}
+.ff.f-qm{--fg:#0E1D1D;--foto:url(img/zackqm-metallbetrieb.jpg);--fl:495px;--fr:-47px;--f1:365px;--f2:443px;--fp:right 20%;--fm:75%}
 .ff.fotohero{background:var(--fg)}
 .ff .ah.big h1{font-size:clamp(34px,3.9vw,56px)}@media (min-width:1341px){.ff .ah.big span{display:block;max-width:375px}}
 @media (min-width:1341px){
@@ -736,3 +741,8 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .f-mp .btn[href*="demo/"]{background:#B8452B;box-shadow:0 5px 0 #74270F}
 .f-be .btn[href*="demo/"]{background:#1C768B;box-shadow:0 5px 0 #0E4754}
 .f-gu .btn[href*="demo/"]{background:#5450C4;box-shadow:0 5px 0 #322F7E}
+.f-ha .btn[href*="demo/"]{background:#B02A62;box-shadow:0 5px 0 #6E1638}
+.f-ho .btn[href*="demo/"]{background:#37802F;box-shadow:0 5px 0 #1F4E1A}
+.f-pf .btn[href*="demo/"]{background:#A83A63;box-shadow:0 5px 0 #6A203C}
+.f-pj .btn[href*="demo/"]{background:#B85A06;box-shadow:0 5px 0 #743703}
+.f-qm .btn[href*="demo/"]{background:#0F766E;box-shadow:0 5px 0 #084641}
