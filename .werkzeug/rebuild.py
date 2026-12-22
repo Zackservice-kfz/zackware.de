@@ -57,7 +57,7 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 41  # nach Stil-Änderungen hochzählen
+CSSV = 42  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
@@ -351,11 +351,11 @@ def profi():
     feats = ['Rack-Ansicht mit allen Kabeln – ein Klick auf den Port zeigt sein Kabel', 'Bauplan je Etage – Geräte mit IP- und MAC-Adresse, eigener Grundriss und WLAN-Reichweite', 'Kabelliste und Signal-Tracer – vom Switch-Port bis zur Dose',
              'IPAM, VLAN-Matrix und Port Security', 'Ausfallrisiken (SPOF) und Digital Twin – wer ist betroffen, wenn etwas ausfällt?', 'Nachweisbericht NIS2 / ISO 27001 – dazu Änderungs-Planer']
     more = [('zackbuero', 'Fürs Büro des Systemhauses: Angebote, Aufträge, Rechnungen, Projekte und Zeiten.'), ('zackhandel', 'Für IT-Händler: Verkauf, Service-Aufträge, Software und Ankauf.'), ('zackvertrieb', 'Für den Vertrieb: Kontakte, Chancen und Wiedervorlagen im Blick.')]
-    body = f'''<main><section class="phero"><div class="pgrid-bg"></div><div class="wrap phg"><div><nav class="crumb"><a href="index.html">Start</a> › Für IT-Profis</nav><span class="k lt">ZackWare Pro · für IT-Abteilungen &amp; Systemhäuser</span>
+    body = f'''<main><section class="phero"><div class="wrap phg"><div><nav class="crumb"><a href="index.html">Start</a> › Für IT-Profis</nav><span class="k lt">ZackWare Pro · für IT-Abteilungen &amp; Systemhäuser</span>
 <h1>Dein Netzwerk.<br><em>Komplett dokumentiert.</em></h1><p class="lead">Racks, Kabel, Etagen, IP-Adressen und Ausfallrisiken in einer Datei – offline, ohne Cloud und ohne Abo. Gebaut für Admins, die Nachweise brauchen und keine weitere SaaS-Plattform.</p>
 <div class="cta"><a class="btn" href="demo/NOR-NET_Pro_Demo.html" target="_blank" rel="noopener">Demo starten {I("arrow")}</a><a class="btn ghost dark" href="apps/nornet-pro.html">Alle Funktionen</a></div>
 <div class="term big"><span>Signal-Tracer</span> · Beispiel: Switch SW-02, Port 17<br><i>→</i> Patchfeld PF-A1 · Port 17<br><i>→</i> Dose 2.14 · Büro Einkauf<br><i>→</i> PC-EK-03 · 10.20.4.37 · VLAN 20<span class="cur">_</span></div></div>
-<div class="stage pstage" aria-label="Software-Schachteln für IT-Profis"><div class="desk"></div>{box("zackscan", "b-l", False)}{box("zackadmin", "b-r", False)}{box("nornet-pro", "b-main", False)}{box("zacknetz", "b-n", False)}{box("zackshark", "b-s", False)}</div></div></section>
+</div><div class="pfoto" role="img" aria-label="Zwei IT-Fachleute prüfen die Verkabelung im Serverraum"></div></section>
 <section class="sec pdark"><div class="wrap"><span class="k lt">Warum Profis ZackWare einsetzen</span><h2>Software, die in <em>euer Netz</em> passt –<br>nicht umgekehrt.</h2>
 <div class="feats">{"".join(f'<div class="feat">{I(i)}<h3>{t}</h3><p>{x}</p></div>' for i, t, x in why)}</div></div></section>
 <section class="sec pdark2"><div class="wrap two"><div><span class="k lt">Das Netzwerk-Werkzeug</span><h2>NOR::NET Pro</h2><p class="lead">{e(a["text"])}</p><ul class="bl">{"".join(f"<li>{I('check', 'ck')}<span>{e(f)}</span></li>" for f in feats)}</ul>

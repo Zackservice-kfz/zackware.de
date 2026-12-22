@@ -708,3 +708,7 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .fa .btn[href*="demo/"]{background:#B0274F;box-shadow:0 5px 0 #6E1630}
 .fp .btn[href*="demo/"]{background:#0E8074;box-shadow:0 5px 0 #084F48}
 .fel .btn[href*="demo/"]{background:#C04E08;box-shadow:0 5px 0 #7D3205}
+/* Für IT-Profis: Foto aus dem Serverraum */
+.phero .phg{grid-template-columns:minmax(0,1fr);position:relative;z-index:1}.pfoto{background:url(img/profi-serverraum.jpg) left 30%/cover no-repeat}
+@media (min-width:1341px){.phero .phg>div:first-child{max-width:570px}.pfoto{position:absolute;top:0;bottom:0;right:0;left:calc(50% - 340px);-webkit-mask:linear-gradient(90deg,transparent 285px,#000 370px);mask:linear-gradient(90deg,transparent 285px,#000 370px)}}
+@media (max-width:1340px){.pfoto{height:54vw;min-height:250px;background-position:35% 40%}}
