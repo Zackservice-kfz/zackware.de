@@ -302,7 +302,7 @@ function szenenListe(p) {
   return l;
 }
 const achtelText = a => { const g = Math.floor(a / 8), r = a % 8; return (g ? g : '') + (g && r ? ' ' : '') + (r ? r + '/8' : g ? '' : '0'); };
-const minSek = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const minSek = s => { const g = Math.round(s); return `${Math.floor(g / 60)}:${String(g % 60).padStart(2, '0')}`; }; // erst runden, dann teilen (sonst „0:60“)
 const woerter = t => (String(t).match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
 const sprechSek = (t, wpm = 140) => Math.round(woerter(t) / wpm * 60);
 function skriptZahlen(p) {
@@ -348,7 +348,8 @@ function ausText(text) {
 }
 /* ---------- Untertitel (SRT) ---------- */
 const srtZeit = s => { const ms = Math.round(s * 1000), h = Math.floor(ms / 36e5), m = Math.floor(ms / 6e4) % 60, sek = Math.floor(ms / 1000) % 60, z = (n, l = 2) => String(n).padStart(l, '0'); return `${z(h)}:${z(m)}:${z(sek)},${z(ms % 1000, 3)}`; };
-const zuSrt = l => l.filter(u => !isNaN(zahlK(u.von)) && !isNaN(zahlK(u.bis))).sort((a, b) => zahlK(a.von) - zahlK(b.von)).map((u, i) => `${i + 1}\r\n${srtZeit(zahlK(u.von))} --> ${srtZeit(zahlK(u.bis))}\r\n${u.text.trim().replace(/\n+/g, '\r\n')}\r\n`).join('\r\n');
+const utGueltig = u => { const a = zahlK(u.von), b = zahlK(u.bis); return a >= 0 && b > a; }; // NaN fällt bei jedem Vergleich durch
+const zuSrt = l => l.filter(utGueltig).sort((a, b) => zahlK(a.von) - zahlK(b.von)).map((u, i) => `${i + 1}\r\n${srtZeit(zahlK(u.von))} --> ${srtZeit(zahlK(u.bis))}\r\n${u.text.trim().replace(/\n+/g, '\r\n')}\r\n`).join('\r\n');
 function ausSrt(t) {
   const sek = (h, m, s, ms) => Number(h) * 3600 + Number(m) * 60 + Number(s) + Number(ms.padEnd(3, '0')) / 1000, l = [];
   for (const block of String(t).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split(/\n\n+/)) {
@@ -394,7 +395,7 @@ async function tresorAuf(passwort, t) {
    ========================================================= */
 const IS_DEMO = !!window.__ZF_DEMO__;
 const APP_NAME = 'ZackFilm';
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 const FORMAT = 1;                                   // Format der Daten und Sicherungen
 const LS_PREFIX = 'zf' + (IS_DEMO ? 'd' : '') + '_';
 const K_DATEN = LS_PREFIX + 'daten', K_UI = LS_PREFIX + 'ui', K_DEFEKT = LS_PREFIX + 'defekt';
@@ -2703,7 +2704,11 @@ Object.assign(AKT, {
     d.el.addEventListener('input', e => { if (e.target.matches('[data-groesse]')) t.style.fontSize = e.target.value + 'px'; if (e.target.matches('[data-spiegel]')) t.style.transform = e.target.checked ? 'scaleX(-1)' : ''; });
   },
   srtRein: async () => { const t = await textDatei('.srt,.vtt,text/plain'); if (t === null) return; const l = ausSrt(t); if (!l.length) return meldung('In der Datei wurden keine Untertitel gefunden.', { schlecht: true }); tuP(p => { p.untertitel.push(...l); }, `${l.length} Untertitel eingelesen.`, true); },
-  srtRaus: () => datei(`${dateiName(P().titel)}.srt`, zuSrt(P().untertitel), 'application/x-subrip;charset=utf-8'),
+  srtRaus: () => {
+    const falsch = P().untertitel.filter(u => !utGueltig(u));
+    if (falsch.length) return meldung(`Nicht exportiert: ${falsch.length === 1 ? 'Ein Untertitel hat' : falsch.length + ' Untertitel haben'} ungültige Zeiten (z. B. von „${falsch[0].von}“ bis „${falsch[0].bis}“). „Bis“ muss nach „Von“ liegen, und nichts darf unter 0 sein.`, { schlecht: true });
+    datei(`${dateiName(P().titel)}.srt`, zuSrt(P().untertitel), 'application/x-subrip;charset=utf-8');
+  },
   musikCsv: () => { const p = P(); datei(`Musikliste-${dateiName(p.titel)}.csv`, csv([['Titel', 'Komponist', 'Verlag/Label', 'Interpret', 'Dauer (min:sek)', 'Verwendung', 'Lizenz', 'Ab Timecode'], ...p.musik.map(m => [m.titel, m.komponist, m.verlag, m.interpret, minSek(m.sek || 0), m.art, m.lizenz, m.tc])]), 'text/csv;charset=utf-8'); }
 });
 
