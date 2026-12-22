@@ -562,7 +562,7 @@ body:has(.modal-bg) .zl-b{display:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZBS_DEMO__;
 const APPNAME = 'ZackBestatter';
-const VERSION = '1.5';
+const VERSION = '1.6';
 const DB_NAME = 'zackbestatter' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zbs' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -1452,7 +1452,7 @@ function shell() {
   document.body.innerHTML = `${IS_DEMO ? '<div class="demo-bar">DEMO-VERSION – Bestattungshaus, Verstorbene, Angehörige und Beträge sind erfunden. <button class="btn btn-sm" data-act="demoReset" style="margin-left:8px;padding:1px 9px">Demo zurücksetzen</button></div>' : ''}
   <div class="app"><aside class="side" id="side"></aside><div class="scrim" data-act="navClose"></div>
   <div class="main"><header class="top"><button class="iconbtn burger" data-act="nav" aria-label="Menü">${svg('menu')}</button><h1 id="title"></h1>
-  <button class="iconbtn" data-act="find" title="Suchen und Befehle (Strg+K)" aria-label="Suchen">${svg('search')}</button><button class="btn btn-p top-new" data-act="erstanruf" title="Neuer Sterbefall – Erstanruf erfassen">${svg('phone')}<span> Erstanruf</span></button><button class="iconbtn" data-act="quickAdd" title="Schnell erfassen" aria-label="Schnell erfassen">${svg('more')}</button><button class="iconbtn" data-act="backup" title="Sicherung speichern" aria-label="Sicherung speichern">${svg('download')}</button></header>
+  <button class="iconbtn zs-btn" data-act="zweitschirm" title="Zweiter Bildschirm" aria-label="Zweiter Bildschirm">${svg('monitor')}</button><button class="iconbtn" data-act="find" title="Suchen und Befehle (Strg+K)" aria-label="Suchen">${svg('search')}</button><button class="btn btn-p top-new" data-act="erstanruf" title="Neuer Sterbefall – Erstanruf erfassen">${svg('phone')}<span> Erstanruf</span></button><button class="iconbtn" data-act="quickAdd" title="Schnell erfassen" aria-label="Schnell erfassen">${svg('more')}</button><button class="iconbtn" data-act="backup" title="Sicherung speichern" aria-label="Sicherung speichern">${svg('download')}</button></header>
   <main class="content" id="content"></main></div></div><div id="toasts" class="toasts"></div>`;
 }
 
@@ -3887,6 +3887,137 @@ function demoBild(form, c1, c2) {
     : `<path d="M30 150 70 120h280l20 30-14 100H58z" fill="${c1}"/><path d="M30 150 70 120h280l20 30z" fill="${c2}"/><path d="M60 200h290" stroke="${c2}" stroke-width="3" opacity=".7"/><g fill="${c2}"><rect x="90" y="185" width="32" height="8" rx="3"/><rect x="290" y="185" width="32" height="8" rx="3"/></g>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">${bg}${g}<text x="390" y="290" font-family="sans-serif" font-size="13" fill="#8a8f99" text-anchor="end">Beispielbild</text></svg>`);
 }
+
+/* ---------- Zweiter Bildschirm: Fenster öffnen ----------
+   Das neue Fenster erfährt seine Aufgabe über die Adresse (Browser) oder einen kurzen Merker (Windows-Programm). */
+const ZS_UEBERGABE = 'zs_start_' + LS_PREFIX;
+const ZS_MODUS = (() => {
+  const h = /[#&]zs=(\w+)/.exec(location.hash); let m = h && h[1];
+  try {
+    if (!m && window.__ZD_FENSTER && !sessionStorage.getItem(ZS_UEBERGABE)) { const [w, t] = String(localStorage.getItem(ZS_UEBERGABE) || '').split('|'); if (Date.now() - Number(t) < 20000) m = w; localStorage.removeItem(ZS_UEBERGABE); }
+    if (m) sessionStorage.setItem(ZS_UEBERGABE, m); else m = sessionStorage.getItem(ZS_UEBERGABE);
+  } catch (e) { /* ohne Merker: ganze App */ }
+  return m || (window.__ZD_FENSTER ? 'ganz' : '');
+})();
+const ZS_ZWEIT = !!ZS_MODUS;
+const ZS_ANZEIGE = ZS_ZWEIT && ZS_MODUS !== 'ganz';   // reine Vorführ-Ansicht ohne Menü
+/* Stick-Modus im Browser: nur das erste Fenster schreibt auf den Stick */
+if (ZS_ZWEIT && !window.__TAURI_INTERNALS__ && window.__STICK_CFG__) { try { const k = 'zackstick:' + window.__STICK_CFG__.app + ':'; sessionStorage.removeItem(k + 'loaded'); sessionStorage.setItem(k + 'skip', '1'); } catch (e) { /* kein Speicher */ } }
+
+async function zsOeffnen(modus, fehler) {
+  const T = window.__TAURI_INTERNALS__;
+  if (T && typeof T.invoke === 'function') {
+    try { localStorage.setItem(ZS_UEBERGABE, modus + '|' + Date.now()); await T.invoke('zd_new_window'); return true; } catch (e) { fehler('Das zweite Fenster ließ sich nicht öffnen.'); return false; }
+  }
+  let ft = 'popup,width=1280,height=800';
+  try { if (window.screen.isExtended && 'getScreenDetails' in window) { const sd = await window.getScreenDetails(), o = sd.screens.find(x => x !== sd.currentScreen); if (o) ft = `popup,left=${o.availLeft},top=${o.availTop},width=${o.availWidth},height=${o.availHeight}`; } } catch (e) { /* ohne Erlaubnis: normales Fenster */ }
+  const w = window.open(location.href.split('#')[0] + '#zs=' + modus, 'zs_' + LS_PREFIX + modus, ft);
+  if (!w) fehler('Der Browser hat das Fenster blockiert. Bitte Pop-ups für diese Seite erlauben.'); else w.focus();
+  return !!w;
+}
+const zsVollbild = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* nicht erlaubt */ } };
+
+/* ---------- Gleicher Stand in allen Fenstern ----------
+   Nach jedem Speichern sagt ein Fenster den anderen Bescheid. Sie lesen neu und übernehmen den Stand in ihre
+   vorhandenen Objekte, damit offene Formulare weiter auf den richtigen Eintrag zeigen. */
+const ZS_ICH = pid();
+let zsKanal = null; try { zsKanal = new BroadcastChannel('zs-' + DB_NAME); } catch (e) { /* alter Browser: kein Gleichlauf */ }
+const zsSende = m => { try { zsKanal && zsKanal.postMessage({ ...m, von: ZS_ICH }); } catch (e) { /* Fenster zu */ } };
+const zsSetRoh = store.set.bind(store);
+store.set = (k, v) => zsSetRoh(k, v).then(r => { if (k === 'data') zsSende({ t: 'daten' }); return r; });
+if (store.replace) { const _r = store.replace.bind(store); store.replace = (...a) => _r(...a).then(r => { zsSende({ t: 'daten' }); return r; }); }
+if (store.clear) { const _c = store.clear.bind(store); store.clear = (...a) => _c(...a).then(r => { zsSende({ t: 'daten' }); return r; }); }
+
+/** Neuen Stand in `ziel` schreiben, vorhandene Objekte bleiben dieselben */
+function zsEinfuegen(ziel, neu) {
+  const fuellen = (z, q) => { if (JSON.stringify(z) === JSON.stringify(q)) return z; Object.keys(z).forEach(k => delete z[k]); return Object.assign(z, q); };
+  Object.keys(ziel).forEach(k => { if (!(k in neu)) delete ziel[k]; });
+  Object.entries(neu).forEach(([k, v]) => {
+    const alt = ziel[k];
+    if (Array.isArray(v) && Array.isArray(alt)) {
+      const da = new Map(alt.filter(x => x && x.id != null).map(x => [String(x.id), x]));
+      const liste = v.map(x => { const a = x && x.id != null && da.get(String(x.id)); return a ? fuellen(a, x) : x; });
+      alt.length = 0; alt.push(...liste);
+    } else if (v && typeof v === 'object' && !Array.isArray(v) && alt && typeof alt === 'object') fuellen(alt, v);
+    else ziel[k] = v;
+  });
+}
+let zsOffen = false, zsLaeuft = false, zsNochmal = false;
+const zsBeschaeftigt = () => (typeof modalStack !== 'undefined' && modalStack.length > 0) || !!document.activeElement?.closest?.('#content input:not([type=checkbox]):not([type=radio]), #content textarea, #content select');
+function zsZeichnen() {
+  if (!zsOffen || (!ZS_ANZEIGE && zsBeschaeftigt())) return;
+  zsOffen = false; const y = window.scrollY; applyTheme(); render(); window.scrollTo(0, y);
+}
+async function zsHolen() {
+  if (zsLaeuft) { zsNochmal = true; return; }
+  zsLaeuft = true;
+  try {
+    do {
+      zsNochmal = false;
+      if (saveTimer) break;                     // eigene Eingabe noch unterwegs – sie meldet sich gleich selbst
+      const neu = await store.get('data'); if (!neu || JSON.stringify(neu) === JSON.stringify(data)) continue;
+      zsEinfuegen(data, normalize(neu)); await loadPhotos(); zsOffen = true; zsZeichnen();
+      if (!ZS_ZWEIT) {                          // nur das erste Fenster gibt Änderungen an Netz und Stick weiter
+        if (typeof nzEdited === 'function') nzEdited(300);
+        if (!window.__TAURI_INTERNALS__) zsSetRoh('zs_stand', Date.now()).catch(() => {});
+      }
+    } while (zsNochmal);
+  } catch (e) { console.warn('Zweiter Bildschirm', e); }
+  zsLaeuft = false;
+}
+let zsPartner = ZS_ZWEIT;   // gibt es ein weiteres Fenster?
+if (zsKanal) zsKanal.onmessage = e => { const m = e.data || {}; if (m.von === ZS_ICH) return; zsPartner = true; if (m.t === 'daten') zsHolen(); else if (m.t !== 'da') zsNachricht(m); };
+/* Beim Wechsel ins andere Fenster die offene Eingabe abschließen, damit nichts Altes darüber geschrieben wird */
+window.addEventListener('blur', () => { const a = document.activeElement; if (zsPartner && a?.closest?.('#content') && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) a.blur(); });
+if (ZS_ZWEIT) zsSende({ t: 'da' });
+{ const _cm = closeModal; closeModal = function (...a) { const r = _cm.apply(this, a); setTimeout(zsZeichnen, 60); return r; }; }
+document.addEventListener('focusout', () => setTimeout(zsZeichnen, 60));
+
+/* Nur das erste Fenster spricht mit dem Netz, sonst meldet sich derselbe PC doppelt an */
+if (ZS_ZWEIT && typeof nzStart === 'function') { nzStart = async () => {}; NZ = {}; }
+if (ZS_ZWEIT) { document.documentElement.classList.add('zs-zweit'); if (window.__ZD_FENSTER) document.title = APPNAME + ' – Zweiter Bildschirm'; }
+document.head.insertAdjacentHTML('beforeend', '<style>.zs-zweit #netPanel,.zs-zweit #netBtn{display:none!important}@media(max-width:760px){.zs-btn{display:none!important}}</style>');
+
+/* ---------- Kundenbildschirm: die Familie sieht die Beratung, ohne Lager, Menü und andere Fälle ---------- */
+let zsZeige = null, zsIchZeige = false;
+const zsStand = () => view === 'beratung' ? { t: 'zeige', aid: viewState.id, doc: viewState.doc, g: viewState.g || '' } : null;
+function zsMelden() { const s = zsStand(); if (s) { zsIchZeige = true; zsSende(s); } else if (zsIchZeige) { zsIchZeige = false; zsSende({ t: 'zeige', aid: null }); } }
+function zsNachricht(m) {
+  if (ZS_MODUS === 'kunde') {
+    if (m.t !== 'zeige') return;
+    if (m.aid) zsZeige = { ...m }; else if (zsZeige && zsZeige.von === m.von) zsZeige = null; else return;
+    zsKunde();
+  } else if (m.t === 'hallo' && zsStand()) zsMelden();
+}
+function zsKunde() {
+  if (ZS_MODUS !== 'kunde') return;
+  const a = zsZeige && akteById(zsZeige.aid), d = zsZeige && docById(zsZeige.doc), firma = data.owner.company || data.owner.name || '';
+  const y = window.scrollY;
+  let inhalt = `<div class="zk-ruhe">${APP_LOGO}<h1>${esc(firma)}</h1><p>Schön, dass Sie da sind.</p></div>`;
+  if (a && d) {
+    const arts = data.artikel.filter(x => !x.off), gruppen = ART_GROUPS.filter(g => arts.some(x => x.group === g)), g = zsZeige.g && gruppen.includes(zsZeige.g) ? zsZeige.g : gruppen[0], t = docTotals(d);
+    const preis = x => x.kind === 'durchl' && num(x.price) ? 'ca. ' + money(x.price) : x.kind === 'durchl' ? 'nach Bescheid' : money(artGross(x));
+    inhalt = `<header class="zk-kopf"><h1>Bestattung ${esc(vstFull(a))}</h1><p>${esc(firma)}</p></header>
+      ${S().pakete.length ? `<div class="zk-pakete">${S().pakete.map(p => `<div class="card pad"><b>${esc(p.name)}</b><span>${esc(p.desc || '')}</span><i>${money(paketSum(p))}</i></div>`).join('')}</div>` : ''}
+      <div class="zk-spalten"><section><h2>${esc(g || '')}</h2><div class="zk-kacheln">${arts.filter(x => x.group === g).map(x => { const it = d.items.find(i => i.aid === x.id); return `<div class="card zk-k${it ? ' on' : ''}">${artFoto(x) ? `<img src="${artFoto(x)}" alt="">` : ''}<b>${esc(x.name)}</b>${x.desc ? `<span>${esc(x.desc)}</span>` : ''}<i>${preis(x)}</i>${it ? '<em>ausgewählt</em>' : ''}</div>`; }).join('')}</div></section>
+      <aside class="card pad"><h2>Ihre Auswahl</h2>${d.items.length ? `<table class="tbl"><tbody>${d.items.map(it => `<tr><td>${num(it.qty) !== 1 ? fmtNum(it.qty, num(it.qty) % 1 ? 2 : 0) + ' × ' : ''}${esc(String(it.text).split('\n')[0])}</td><td class="r">${money(itemGross(it))}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Noch nichts ausgewählt.</p>'}
+        <table class="tbl zk-summe"><tbody><tr><td>Leistungen und Waren</td><td class="r">${money(t.eigen)}</td></tr><tr><td>Gebühren Dritter (geschätzt)</td><td class="r">${money(t.durchl)}</td></tr><tr><td><b>Gesamt voraussichtlich</b></td><td class="r"><b>${money(t.gross)}</b></td></tr></tbody></table></aside></div>`;
+  }
+  document.body.innerHTML = `<div class="zk">${inhalt}<button class="btn btn-sm zk-voll">Vollbild</button></div>`;
+  document.querySelector('.zk-voll').onclick = zsVollbild;
+  window.scrollTo(0, y);
+}
+ACTS.zweitschirm = () => {
+  openModal({ title: 'Zweiter Bildschirm', body: `<div style="display:grid;gap:10px"><button class="btn btn-p" id="zsKunde" style="justify-content:flex-start;padding:14px">${svg('monitor')} Für die Familie – zeigt die Beratung</button><button class="btn" id="zsGanz" style="justify-content:flex-start;padding:14px">${svg('layers')} Ganze App noch einmal</button></div><p class="small muted">Zieh das neue Fenster auf den anderen Bildschirm. Alles, was du änderst, erscheint dort sofort. Die Familienansicht zeigt nur die Beratung, die du gerade offen hast – ohne Menü, Lagerbestand und andere Fälle.</p>` });
+  const auf = async m => { closeModal(); await flushSave(); await zsOeffnen(m, t => toast(t, { err: true, ms: 7000 })); };
+  $('#zsKunde').onclick = () => auf('kunde'); $('#zsGanz').onclick = () => auf('ganz');
+};
+{ const _r = render; render = function (...a) { if (ZS_MODUS === 'kunde') return zsKunde(); const r = _r.apply(this, a); zsMelden(); return r; }; }
+if (ZS_MODUS === 'kunde') {
+  addEventListener('keydown', e => { if (e.key !== 'F11' && e.key !== 'Tab' && e.key !== 'Enter') { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  document.head.insertAdjacentHTML('beforeend', '<style>.toasts,#toasts{display:none!important}.zk{padding:28px 34px 60px;font-size:18px;min-height:100vh}.zk h1{margin:0;font-size:32px}.zk h2{font-size:21px;margin:0 0 12px}.zk-ruhe{min-height:80vh;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px}.zk-ruhe svg{width:90px!important;height:90px!important;background:var(--g);border-radius:22px;padding:14px}.zk-kopf{margin-bottom:18px}.zk-kopf p{margin:4px 0 0;opacity:.7}.zk-pakete{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:20px}.zk-pakete span,.zk-k span{display:block;opacity:.7;font-size:15px}.zk-pakete i,.zk-k i{display:block;font-style:normal;font-weight:800;margin-top:6px}.zk-spalten{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:20px;align-items:start}@media(max-width:900px){.zk-spalten{grid-template-columns:1fr}}.zk-kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.zk-k{padding:14px;border:3px solid transparent}.zk-k.on{border-color:var(--g)}.zk-k img{width:100%;height:150px;object-fit:cover;border-radius:10px;margin-bottom:8px}.zk-k em{font-style:normal;font-weight:700;color:var(--g)}.zk-summe{margin-top:14px;border-top:2px solid var(--g)}.zk-voll{position:fixed;right:12px;bottom:12px;opacity:.5}</style>');
+}
+zsSende({ t: 'hallo' });
 
 
 /* ===== E-Rechnung (aus ZackBüro übernommen, angepasst: Einheiten, durchlaufende Posten) ===== */
