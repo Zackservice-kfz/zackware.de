@@ -497,7 +497,7 @@ code{font-size:12.5px;background:var(--gll);padding:1px 5px;border-radius:5px}
    ========================================================= */
 const IS_DEMO = !!window.__ZAW_DEMO__;
 const APPNAME = 'ZackAnwalt';
-const VERSION = '1.5';
+const VERSION = '1.6';
 const DB_NAME = 'zackanwalt' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zaw' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -1516,7 +1516,7 @@ function shell() {
   document.body.innerHTML = `${IS_DEMO ? '<div class="demo-bar">DEMO-VERSION – Kanzlei, Mandanten, Akten und Beträge sind erfunden. <button class="btn btn-sm" data-act="demoReset" style="margin-left:8px;padding:1px 9px">Demo zurücksetzen</button></div>' : ''}
   <div class="app"><aside class="side" id="side"></aside><div class="scrim" data-act="navClose"></div>
   <div class="main"><header class="top"><button class="iconbtn burger" data-act="nav" aria-label="Menü">${svg('menu')}</button><h1 id="title"></h1>
-  <button class="iconbtn" data-act="find" title="Suchen und Befehle (Strg+K)" aria-label="Suchen">${svg('search')}</button><button class="iconbtn" id="timerBtn" data-act="timer" title="Stoppuhr für die Zeiterfassung" aria-label="Stoppuhr">${svg('clock')}</button><button class="btn btn-p top-new" data-act="newTime" title="Stunden eintragen">${svg('plus')}<span> Stunden</span></button><button class="iconbtn" data-act="quickAdd" title="Schnell erfassen" aria-label="Schnell erfassen">${svg('more')}</button><button class="iconbtn" data-act="backup" title="Sicherung speichern" aria-label="Sicherung speichern">${svg('download')}</button></header>
+  <button class="iconbtn zs-btn" data-act="zweitschirm" title="Zweiter Bildschirm" aria-label="Zweiter Bildschirm">${svg('monitor')}</button><button class="iconbtn" data-act="find" title="Suchen und Befehle (Strg+K)" aria-label="Suchen">${svg('search')}</button><button class="iconbtn" id="timerBtn" data-act="timer" title="Stoppuhr für die Zeiterfassung" aria-label="Stoppuhr">${svg('clock')}</button><button class="btn btn-p top-new" data-act="newTime" title="Stunden eintragen">${svg('plus')}<span> Stunden</span></button><button class="iconbtn" data-act="quickAdd" title="Schnell erfassen" aria-label="Schnell erfassen">${svg('more')}</button><button class="iconbtn" data-act="backup" title="Sicherung speichern" aria-label="Sicherung speichern">${svg('download')}</button></header>
   <main class="content" id="content"></main></div></div><div id="toasts" class="toasts"></div>`;
 }
 
@@ -3982,6 +3982,99 @@ function demoData() {
   return d;
   function S0() { return d.settings; }
 }
+
+/* ---------- Zweiter Bildschirm: Fenster öffnen ----------
+   Das neue Fenster erfährt seine Aufgabe über die Adresse (Browser) oder einen kurzen Merker (Windows-Programm). */
+const ZS_UEBERGABE = 'zs_start_' + LS_PREFIX;
+const ZS_MODUS = (() => {
+  const h = /[#&]zs=(\w+)/.exec(location.hash); let m = h && h[1];
+  try {
+    if (!m && window.__ZD_FENSTER && !sessionStorage.getItem(ZS_UEBERGABE)) { const [w, t] = String(localStorage.getItem(ZS_UEBERGABE) || '').split('|'); if (Date.now() - Number(t) < 20000) m = w; localStorage.removeItem(ZS_UEBERGABE); }
+    if (m) sessionStorage.setItem(ZS_UEBERGABE, m); else m = sessionStorage.getItem(ZS_UEBERGABE);
+  } catch (e) { /* ohne Merker: ganze App */ }
+  return m || (window.__ZD_FENSTER ? 'ganz' : '');
+})();
+const ZS_ZWEIT = !!ZS_MODUS;
+const ZS_ANZEIGE = ZS_ZWEIT && ZS_MODUS !== 'ganz';   // reine Vorführ-Ansicht ohne Menü
+/* Stick-Modus im Browser: nur das erste Fenster schreibt auf den Stick */
+if (ZS_ZWEIT && !window.__TAURI_INTERNALS__ && window.__STICK_CFG__) { try { const k = 'zackstick:' + window.__STICK_CFG__.app + ':'; sessionStorage.removeItem(k + 'loaded'); sessionStorage.setItem(k + 'skip', '1'); } catch (e) { /* kein Speicher */ } }
+
+async function zsOeffnen(modus, fehler) {
+  const T = window.__TAURI_INTERNALS__;
+  if (T && typeof T.invoke === 'function') {
+    try { localStorage.setItem(ZS_UEBERGABE, modus + '|' + Date.now()); await T.invoke('zd_new_window'); return true; } catch (e) { fehler('Das zweite Fenster ließ sich nicht öffnen.'); return false; }
+  }
+  let ft = 'popup,width=1280,height=800';
+  try { if (window.screen.isExtended && 'getScreenDetails' in window) { const sd = await window.getScreenDetails(), o = sd.screens.find(x => x !== sd.currentScreen); if (o) ft = `popup,left=${o.availLeft},top=${o.availTop},width=${o.availWidth},height=${o.availHeight}`; } } catch (e) { /* ohne Erlaubnis: normales Fenster */ }
+  const w = window.open(location.href.split('#')[0] + '#zs=' + modus, 'zs_' + LS_PREFIX + modus, ft);
+  if (!w) fehler('Der Browser hat das Fenster blockiert. Bitte Pop-ups für diese Seite erlauben.'); else w.focus();
+  return !!w;
+}
+const zsVollbild = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* nicht erlaubt */ } };
+
+/* ---------- Gleicher Stand in allen Fenstern ----------
+   Nach jedem Speichern sagt ein Fenster den anderen Bescheid. Sie lesen neu und übernehmen den Stand in ihre
+   vorhandenen Objekte, damit offene Formulare weiter auf den richtigen Eintrag zeigen. */
+const ZS_ICH = pid();
+let zsKanal = null; try { zsKanal = new BroadcastChannel('zs-' + DB_NAME); } catch (e) { /* alter Browser: kein Gleichlauf */ }
+const zsSende = m => { try { zsKanal && zsKanal.postMessage({ ...m, von: ZS_ICH }); } catch (e) { /* Fenster zu */ } };
+const zsSetRoh = store.set.bind(store);
+store.set = (k, v) => zsSetRoh(k, v).then(r => { if (k === 'data') zsSende({ t: 'daten' }); return r; });
+if (store.replace) { const _r = store.replace.bind(store); store.replace = (...a) => _r(...a).then(r => { zsSende({ t: 'daten' }); return r; }); }
+if (store.clear) { const _c = store.clear.bind(store); store.clear = (...a) => _c(...a).then(r => { zsSende({ t: 'daten' }); return r; }); }
+
+/** Neuen Stand in `ziel` schreiben, vorhandene Objekte bleiben dieselben */
+function zsEinfuegen(ziel, neu) {
+  const fuellen = (z, q) => { if (JSON.stringify(z) === JSON.stringify(q)) return z; Object.keys(z).forEach(k => delete z[k]); return Object.assign(z, q); };
+  Object.keys(ziel).forEach(k => { if (!(k in neu)) delete ziel[k]; });
+  Object.entries(neu).forEach(([k, v]) => {
+    const alt = ziel[k];
+    if (Array.isArray(v) && Array.isArray(alt)) {
+      const da = new Map(alt.filter(x => x && x.id != null).map(x => [String(x.id), x]));
+      const liste = v.map(x => { const a = x && x.id != null && da.get(String(x.id)); return a ? fuellen(a, x) : x; });
+      alt.length = 0; alt.push(...liste);
+    } else if (v && typeof v === 'object' && !Array.isArray(v) && alt && typeof alt === 'object') fuellen(alt, v);
+    else ziel[k] = v;
+  });
+}
+let zsOffen = false, zsLaeuft = false, zsNochmal = false;
+const zsBeschaeftigt = () => (typeof modalStack !== 'undefined' && modalStack.length > 0) || !!document.activeElement?.closest?.('#content input:not([type=checkbox]):not([type=radio]), #content textarea, #content select');
+function zsZeichnen() {
+  if (!zsOffen || (!ZS_ANZEIGE && zsBeschaeftigt())) return;
+  zsOffen = false; const y = window.scrollY; applyTheme(); render(); window.scrollTo(0, y);
+}
+async function zsHolen() {
+  if (zsLaeuft) { zsNochmal = true; return; }
+  zsLaeuft = true;
+  try {
+    do {
+      zsNochmal = false;
+      if (saveTimer) break;                     // eigene Eingabe noch unterwegs – sie meldet sich gleich selbst
+      const neu = await store.get('data'); if (!neu || JSON.stringify(neu) === JSON.stringify(data)) continue;
+      zsEinfuegen(data, normalize(neu)); await loadPhotos(); zsOffen = true; zsZeichnen();
+      if (!ZS_ZWEIT) {                          // nur das erste Fenster gibt Änderungen an Netz und Stick weiter
+        if (typeof nzEdited === 'function') nzEdited(300);
+        if (!window.__TAURI_INTERNALS__) zsSetRoh('zs_stand', Date.now()).catch(() => {});
+      }
+    } while (zsNochmal);
+  } catch (e) { console.warn('Zweiter Bildschirm', e); }
+  zsLaeuft = false;
+}
+let zsPartner = ZS_ZWEIT;   // gibt es ein weiteres Fenster?
+if (zsKanal) zsKanal.onmessage = e => { const m = e.data || {}; if (m.von === ZS_ICH) return; zsPartner = true; if (m.t === 'daten') zsHolen(); else if (m.t !== 'da') zsNachricht(m); };
+/* Beim Wechsel ins andere Fenster die offene Eingabe abschließen, damit nichts Altes darüber geschrieben wird */
+window.addEventListener('blur', () => { const a = document.activeElement; if (zsPartner && a?.closest?.('#content') && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) a.blur(); });
+if (ZS_ZWEIT) zsSende({ t: 'da' });
+{ const _cm = closeModal; closeModal = function (...a) { const r = _cm.apply(this, a); setTimeout(zsZeichnen, 60); return r; }; }
+document.addEventListener('focusout', () => setTimeout(zsZeichnen, 60));
+
+/* Nur das erste Fenster spricht mit dem Netz, sonst meldet sich derselbe PC doppelt an */
+if (ZS_ZWEIT && typeof nzStart === 'function') { nzStart = async () => {}; NZ = {}; }
+if (ZS_ZWEIT) { document.documentElement.classList.add('zs-zweit'); if (window.__ZD_FENSTER) document.title = APPNAME + ' – Zweiter Bildschirm'; }
+document.head.insertAdjacentHTML('beforeend', '<style>.zs-zweit #netPanel,.zs-zweit #netBtn{display:none!important}@media(max-width:760px){.zs-btn{display:none!important}}</style>');
+
+function zsNachricht() {}
+ACTS.zweitschirm = async () => { await flushSave(); if (await zsOeffnen('ganz', t => toast(t, { err: true, ms: 7000 }))) toast('Zweites Fenster geöffnet – zieh es auf den anderen Bildschirm. Änderungen erscheinen in beiden.', { ms: 7000 }); };
 
 
 /* ===== E-Rechnung (aus ZackBüro übernommen, angepasst: Einheiten, durchlaufende Posten) ===== */
