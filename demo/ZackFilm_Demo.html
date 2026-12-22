@@ -400,7 +400,7 @@ async function tresorAuf(passwort, t) {
    ========================================================= */
 const IS_DEMO = !!window.__ZF_DEMO__;
 const APP_NAME = 'ZackFilm';
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 const FORMAT = 1;                                   // Format der Daten und Sicherungen
 const LS_PREFIX = 'zf' + (IS_DEMO ? 'd' : '') + '_';
 const K_DATEN = LS_PREFIX + 'daten', K_UI = LS_PREFIX + 'ui', K_DEFEKT = LS_PREFIX + 'defekt';
@@ -2929,7 +2929,7 @@ const tpText = p => p ? (p.sprecher || p.skript.av.map(z => z.ton).filter(Boolea
 
 /* ----- Fernbedienung im ersten Fenster ----- */
 function tpBedienen() {
-  const d = dialog(`${dlgKopf('Teleprompter steuern')}<p class="klein">Der Text läuft auf dem zweiten Bildschirm. Änderungen am Sprechertext erscheinen dort sofort.</p><div class="dfuss tp"><label>Tempo <input type="range" min="1" max="12" value="${TP.tempo}" data-tp="tempo"></label><label>Schrift <input type="range" min="28" max="120" value="${TP.groesse}" data-tp="groesse"></label><label class="haken"><input type="checkbox" data-tp="spiegel"${TP.spiegel ? ' checked' : ''}><span>Spiegeln</span></label><button type="button" data-tpa="anfang">Zum Anfang</button><button type="button" class="haupt" data-tpa="lauf">${TP.lauf ? 'Pause' : 'Start'}</button></div>`, { breit: true });
+  const d = dialog(`${dlgKopf('Teleprompter steuern')}<div class="dinhalt"><p class="klein">Der Text läuft auf dem zweiten Bildschirm. Änderungen am Sprechertext erscheinen dort sofort.</p></div><div class="dfuss tp"><label>Tempo <input type="range" min="1" max="12" value="${TP.tempo}" data-tp="tempo"></label><label>Schrift <input type="range" min="28" max="120" value="${TP.groesse}" data-tp="groesse"></label><label class="haken"><input type="checkbox" data-tp="spiegel"${TP.spiegel ? ' checked' : ''}><span>Spiegeln</span></label><button type="button" data-tpa="anfang">Zum Anfang</button><button type="button" class="haupt" data-tpa="lauf">${TP.lauf ? 'Pause' : 'Start'}</button></div>`, { breit: true });
   d.el.addEventListener('input', e => { const k = e.target.dataset.tp; if (!k) return; TP[k] = k === 'spiegel' ? e.target.checked : Number(e.target.value); zsSende({ t: 'tp', ...TP }); });
   d.el.addEventListener('click', e => { const b = e.target.closest('[data-tpa]'); if (!b) return; if (b.dataset.tpa === 'anfang') { TP.lauf = false; zsSende({ t: 'tp', ...TP, anfang: true }); } else { TP.lauf = !TP.lauf; zsSende({ t: 'tp', ...TP }); } $('[data-tpa="lauf"]', d.el).textContent = TP.lauf ? 'Pause' : 'Start'; });
   d.fertig.then(() => { TP.lauf = false; zsSende({ t: 'tp', ...TP }); });
