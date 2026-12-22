@@ -140,6 +140,11 @@ textarea[data-sprecher]{font-size:18px;line-height:1.7}
 @media(max-width:1080px){.leiste h4,.projektwahl{display:none}.skriptRahmen{grid-template-columns:minmax(0,1fr)}.szenen{position:static;max-height:220px}}
 @media(max-width:900px){.konzept{grid-template-columns:minmax(0,1fr)}.av textarea{min-width:0;width:100%}.liste.av tr{grid-template-columns:minmax(0,1fr)}.spannung{display:none}.gantt .zeile{grid-template-columns:110px minmax(0,1fr)}}
 @media(max-width:760px){.projektwahl{display:none}.leiste nav{max-height:70vh;overflow:auto}.skript{padding:16px 6px}.bl{flex-direction:column;gap:0}.bl select{height:20px;min-height:20px}.bl:not(:focus-within) select{display:none}.bl textarea{width:100%;font-size:16px}.streifenliste li{grid-template-columns:28px minmax(0,1fr) auto}.streifenliste select{grid-column:2/4;grid-row:3;width:100%}.balken li{grid-template-columns:90px 1fr 44px}.klappe b{font-size:30px}}
+
+.leiste .zs-btn{margin:10px 0 0;font-size:12.5px;white-space:normal;line-height:1.25}
+.fuss{margin-top:8px}.leiste nav+.zs-btn{margin-top:auto}
+@media(max-width:760px){.zs-btn{display:none}}
+@media(max-width:1080px){.leiste .zs-btn{padding:8px 2px;font-size:11px;margin-left:0;margin-right:0;width:100%;min-width:0;overflow:hidden}}
 </style></head>
 <body><noscript>Bitte JavaScript einschalten. ZackFilm läuft komplett auf diesem Gerät.</noscript><div id="app"></div><div id="meldungen"></div><div id="druck"></div>
 <script>
@@ -395,7 +400,7 @@ async function tresorAuf(passwort, t) {
    ========================================================= */
 const IS_DEMO = !!window.__ZF_DEMO__;
 const APP_NAME = 'ZackFilm';
-const APP_VERSION = '1.3';
+const APP_VERSION = '1.4';
 const FORMAT = 1;                                   // Format der Daten und Sicherungen
 const LS_PREFIX = 'zf' + (IS_DEMO ? 'd' : '') + '_';
 const K_DATEN = LS_PREFIX + 'daten', K_UI = LS_PREFIX + 'ui', K_DEFEKT = LS_PREFIX + 'defekt';
@@ -1393,6 +1398,7 @@ function zeichne() {
     : IS_DEMO ? `<div class="band"><span><b>Demo-Version.</b> Alle Namen und Zahlen sind erfunden. Du kannst alles ausprobieren.</span></div>`
     : bsp ? `<div class="band"><span>Du siehst Beispieldaten. Alle Namen und Zahlen sind erfunden.</span><button data-a="beispieleWeg">Beispiele entfernen und loslegen</button></div>` : '';
   $('#app').innerHTML = `<aside class="leiste"><div class="marke">${LOGO}<b>ZackFilm</b></div>${D.projekte.length ? `<select class="projektwahl" data-i="projekt" aria-label="Projekt wählen">${wahl(D.projekte.map(p => [p.id, p.titel]), P().id)}</select>` : ''}<nav aria-label="Hauptmenü">${nav}</nav>
+    <button class="hell zs-btn" data-a="zweitschirm" title="Zweiter Bildschirm">Zweiter Bildschirm</button>
     <div class="fuss"><button class="hell" data-a="thema">${U.theme === 'dunkel' ? 'Helle Ansicht' : 'Dunkle Ansicht'}</button><p>${D.meta.sicherung ? 'Letzte Sicherung: ' + datumDe(D.meta.sicherung) : 'Noch keine Sicherung gespeichert'}</p><p>© 2026 Michael Gieser – Osteel</p></div></aside>
     <main id="inhalt">${band}${SEITEN[V.seite][1]()}</main>`;
   bilderLaden($('#inhalt')); if (V.seite === 'drehbuch' && V.tab.drehbuch === 'schreiben') skriptNachZeichnen();
@@ -2682,7 +2688,7 @@ function sprecherSichern() { clearTimeout(sprecherUhr); if (!sprecherOffen) retu
 function seitePost() {
   const p = P(); if (!p) return ohneProjekt('Schnitt & Ton');
   const tab = V.tab.post; let inhalt;
-  if (tab === 'sprecher') inhalt = `<section class="tafel"><h2><label for="sprecher">Sprechertext / Moderation</label></h2><p class="klein" id="sprechZahl">${woerter(p.sprecher)} Wörter · etwa ${minSek(sprechSek(p.sprecher))} Minuten Sprechzeit</p><textarea id="sprecher" data-sprecher rows="18">${esc(p.sprecher)}</textarea><div class="reihe abstand"><button class="haupt" data-a="teleprompter">Teleprompter starten</button><button data-a="sprecherDruck">Drucken</button></div></section>`;
+  if (tab === 'sprecher') inhalt = `<section class="tafel"><h2><label for="sprecher">Sprechertext / Moderation</label></h2><p class="klein" id="sprechZahl">${woerter(p.sprecher)} Wörter · etwa ${minSek(sprechSek(p.sprecher))} Minuten Sprechzeit</p><textarea id="sprecher" data-sprecher rows="18">${esc(p.sprecher)}</textarea><div class="reihe abstand"><button class="haupt" data-a="teleprompter">Teleprompter starten</button><button class="zs-btn" data-a="tpZweit">Auf zweitem Bildschirm</button><button data-a="sprecherDruck">Drucken</button></div></section>`;
   else if (tab === 'untertitel') inhalt = liste('untertitel', p, { leerText: 'Untertitel anlegen oder eine SRT-Datei einlesen.', knoepfe: `<button data-a="srtRein">SRT einlesen</button>${p.untertitel.length ? '<button data-a="srtRaus">SRT speichern</button>' : ''}` });
   else if (tab === 'musik') inhalt = `<p class="klein">Deine Sammelliste für die Musikaufstellung. Sie meldet nichts und ersetzt keine Meldung – was verlangt wird, sagt dir der Sender oder die GEMA. Gesamtdauer: ${minSek(summe(p.musik, m => m.sek || 0))} Minuten.</p>` + liste('musik', p, { leerText: 'Jedes Musikstück mit Komponist und Dauer.', knoepfe: p.musik.length ? '<button data-a="musikCsv">Musikliste (CSV)</button>' : '' });
   else inhalt = `<p class="klein">Halte fest, wo dein Werk erschienen ist, als Merkliste für deine Meldungen an VG Wort, VG Bild-Kunst oder GEMA. Die App meldet nichts und gibt keine Garantie – Bedingungen und Fristen stehen auf deren Seiten.</p>` + liste('verwertung', p, { leerText: 'Noch keine Veröffentlichung.' });
@@ -2882,4 +2888,124 @@ document.addEventListener('submit', e => {
 /* ---------- Start ---------- */
 ladenUi(); laden(); zeichne(); belegeAufraeumen();
 if (window.__ZF_SW__ && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { /* läuft auch ohne */ });
+
+/* ---------- Zweiter Bildschirm: Fenster öffnen ----------
+   Das neue Fenster erfährt seine Aufgabe über die Adresse (Browser) oder einen kurzen Merker (Windows-Programm). */
+const ZS_UEBERGABE = 'zs_start_' + LS_PREFIX;
+const ZS_MODUS = (() => {
+  const h = /[#&]zs=(\w+)/.exec(location.hash); let m = h && h[1];
+  try {
+    if (!m && window.__ZD_FENSTER && !sessionStorage.getItem(ZS_UEBERGABE)) { const [w, t] = String(localStorage.getItem(ZS_UEBERGABE) || '').split('|'); if (Date.now() - Number(t) < 20000) m = w; localStorage.removeItem(ZS_UEBERGABE); }
+    if (m) sessionStorage.setItem(ZS_UEBERGABE, m); else m = sessionStorage.getItem(ZS_UEBERGABE);
+  } catch (e) { /* ohne Merker: ganze App */ }
+  return m || (window.__ZD_FENSTER ? 'ganz' : '');
+})();
+const ZS_ZWEIT = !!ZS_MODUS;
+const ZS_ANZEIGE = ZS_ZWEIT && ZS_MODUS !== 'ganz';   // reine Vorführ-Ansicht ohne Menü
+/* Stick-Modus im Browser: nur das erste Fenster schreibt auf den Stick */
+if (ZS_ZWEIT && !window.__TAURI_INTERNALS__ && window.__STICK_CFG__) { try { const k = 'zackstick:' + window.__STICK_CFG__.app + ':'; sessionStorage.removeItem(k + 'loaded'); sessionStorage.setItem(k + 'skip', '1'); } catch (e) { /* kein Speicher */ } }
+
+async function zsOeffnen(modus, fehler) {
+  const T = window.__TAURI_INTERNALS__;
+  if (T && typeof T.invoke === 'function') {
+    try { localStorage.setItem(ZS_UEBERGABE, modus + '|' + Date.now()); await T.invoke('zd_new_window'); return true; } catch (e) { fehler('Das zweite Fenster ließ sich nicht öffnen.'); return false; }
+  }
+  let ft = 'popup,width=1280,height=800';
+  try { if (window.screen.isExtended && 'getScreenDetails' in window) { const sd = await window.getScreenDetails(), o = sd.screens.find(x => x !== sd.currentScreen); if (o) ft = `popup,left=${o.availLeft},top=${o.availTop},width=${o.availWidth},height=${o.availHeight}`; } } catch (e) { /* ohne Erlaubnis: normales Fenster */ }
+  const w = window.open(location.href.split('#')[0] + '#zs=' + modus, 'zs_' + LS_PREFIX + modus, ft);
+  if (!w) fehler('Der Browser hat das Fenster blockiert. Bitte Pop-ups für diese Seite erlauben.'); else w.focus();
+  return !!w;
+}
+const zsVollbild = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* nicht erlaubt */ } };
+
+/* ---------- Zweiter Bildschirm: Teleprompter, Storyboard, Drehtag ----------
+   Die Daten gleichen sich über den Speicher ab (siehe „storage“ oben). Hier kommen die Vorführ-Ansichten dazu. */
+let zsKanal = null; try { zsKanal = new BroadcastChannel('zs-' + LS_PREFIX + 'film'); } catch (e) { /* kein Gleichlauf der Bedienung */ }
+const zsSende = m => { try { zsKanal && zsKanal.postMessage(m); } catch (e) { /* Fenster zu */ } };
+const TP = { lauf: false, tempo: 4, groesse: 56, spiegel: false };
+let zsSzene = '';
+const zsFehler = t => meldung(t, { schlecht: true });
+const tpText = p => p ? (p.sprecher || p.skript.av.map(z => z.ton).filter(Boolean).join('\n\n')) : '';
+
+/* ----- Fernbedienung im ersten Fenster ----- */
+function tpBedienen() {
+  const d = dialog(`${dlgKopf('Teleprompter steuern')}<p class="klein">Der Text läuft auf dem zweiten Bildschirm. Änderungen am Sprechertext erscheinen dort sofort.</p><div class="dfuss tp"><label>Tempo <input type="range" min="1" max="12" value="${TP.tempo}" data-tp="tempo"></label><label>Schrift <input type="range" min="28" max="120" value="${TP.groesse}" data-tp="groesse"></label><label class="haken"><input type="checkbox" data-tp="spiegel"${TP.spiegel ? ' checked' : ''}><span>Spiegeln</span></label><button type="button" data-tpa="anfang">Zum Anfang</button><button type="button" class="haupt" data-tpa="lauf">${TP.lauf ? 'Pause' : 'Start'}</button></div>`, { breit: true });
+  d.el.addEventListener('input', e => { const k = e.target.dataset.tp; if (!k) return; TP[k] = k === 'spiegel' ? e.target.checked : Number(e.target.value); zsSende({ t: 'tp', ...TP }); });
+  d.el.addEventListener('click', e => { const b = e.target.closest('[data-tpa]'); if (!b) return; if (b.dataset.tpa === 'anfang') { TP.lauf = false; zsSende({ t: 'tp', ...TP, anfang: true }); } else { TP.lauf = !TP.lauf; zsSende({ t: 'tp', ...TP }); } $('[data-tpa="lauf"]', d.el).textContent = TP.lauf ? 'Pause' : 'Start'; });
+  d.fertig.then(() => { TP.lauf = false; zsSende({ t: 'tp', ...TP }); });
+}
+async function zsFilmOeffnen(modus) {
+  alleSichern();
+  if (modus !== 'ganz' && !P()) return zsFehler('Lege zuerst ein Projekt an.');
+  if (modus === 'prompter' && !tpText(P()).trim()) return zsFehler('Schreib zuerst einen Sprechertext.');
+  if (!await zsOeffnen(modus, zsFehler)) return;
+  if (modus === 'prompter') tpBedienen(); else meldung('Zweites Fenster geöffnet – zieh es auf den anderen Bildschirm.');
+}
+AKT.tpZweit = () => zsFilmOeffnen('prompter');
+AKT.zweitschirm = () => {
+  const wahlKnopf = (m, t, k) => `<button type="button" data-zsm="${m}" class="${m === 'prompter' ? 'haupt' : ''}"><b>${t}</b><br><small>${k}</small></button>`;
+  const d = dialog(`${dlgKopf('Zweiter Bildschirm')}<div style="display:grid;gap:10px">${wahlKnopf('prompter', 'Teleprompter', 'Text läuft dort, du steuerst hier.')}${wahlKnopf('board', 'Storyboard zeigen', 'Nur die Bilder – ohne Notizen und Geld.')}${wahlKnopf('drehtag', 'Drehtag-Tafel', 'Welche Szene ist dran, was kommt danach.')}${wahlKnopf('ganz', 'Ganze App noch einmal', 'Zum Arbeiten auf zwei Bildschirmen.')}</div>`);
+  d.el.addEventListener('click', e => { const b = e.target.closest('[data-zsm]'); if (!b) return; d.zu(); zsFilmOeffnen(b.dataset.zsm); });
+};
+
+/* ----- Vorführ-Ansichten ----- */
+let zsUhr = 0, zsY = 0, zsZeit = 0, zsIndex = 0, zsTagId = '';
+function tpSchritt(z) {
+  const b = $('.zs-tp'); if (!b || !TP.lauf) { zsUhr = 0; return; }
+  const dt = Math.min(100, z - zsZeit); zsZeit = z; zsY += dt / 1000 * TP.tempo * 16; b.scrollTop = zsY;
+  if (zsY >= b.scrollHeight - b.clientHeight) { TP.lauf = false; zsUhr = 0; return; }
+  zsUhr = requestAnimationFrame(tpSchritt);
+}
+function tpAn() { const b = $('.zs-tp'); if (!b || zsUhr || !TP.lauf) return; zsY = b.scrollTop; zsZeit = performance.now(); zsUhr = requestAnimationFrame(tpSchritt); }
+function zsAnzeige() {
+  const p = P(), ziel = $('#app'), alt = $('.zs-tp'), oben = alt ? alt.scrollTop : 0;
+  document.documentElement.dataset.theme = 'dunkel';
+  if (!p) { ziel.innerHTML = '<div class="zs"><h1>Noch kein Projekt.</h1></div>'; return; }
+  if (ZS_MODUS === 'prompter') {
+    ziel.innerHTML = `<div class="zs zs-tp"><div class="zs-text" style="font-size:${TP.groesse}px;transform:${TP.spiegel ? 'scaleX(-1)' : 'none'}">${esc(tpText(p)).replace(/\n/g, '<br>') || 'Noch kein Text.'}</div></div>`;
+    $('.zs-tp').scrollTop = oben; zsY = oben;
+  } else if (ZS_MODUS === 'board') {
+    const n = shotNummern(p), l = shotsSortiert(p).filter(s => !zsSzene || s.szene === zsSzene);
+    ziel.innerHTML = `<div class="zs"><h1>${esc(p.titel)}</h1><div class="zs-board">${l.map(s => `<figure><div>${s.bild ? bildPlatz(s.bild, s.text) : ''}</div><figcaption><b>${n.get(s.id)} ${esc(s.groesse || '')}</b> ${esc(s.text || '')}</figcaption></figure>`).join('') || '<p>Noch keine Bilder.</p>'}</div></div>`;
+  } else {
+    const tage = tageSortiert(p), t = tage.find(x => x.id === zsTagId) || tage.find(x => x.datum >= heute()) || tage[tage.length - 1];
+    if (!t) { ziel.innerHTML = '<div class="zs"><h1>Noch kein Drehtag.</h1></div>'; return; }
+    zsTagId = t.id; const l = szenenAmTag(p, t.id); zsIndex = Math.max(0, Math.min(zsIndex, l.length));
+    const zeile = s => s ? `${s.nr}. ${esc(s.kopf)}` : '';
+    ziel.innerHTML = `<div class="zs"><p>${esc(p.titel)} · Drehtag ${tage.indexOf(t) + 1} · ${datumDe(t.datum)}</p>
+      <h2>Jetzt</h2><h1 class="zs-jetzt">${l[zsIndex] ? zeile(l[zsIndex]) : (l.length ? 'Drehschluss' : 'Keine Szene eingeplant')}</h1>
+      <h2>Danach</h2><p class="zs-danach">${zeile(l[zsIndex + 1]) || '–'}</p>
+      <ol class="zs-liste">${l.map((s, i) => `<li class="${i < zsIndex ? 'fertig' : i === zsIndex ? 'jetzt' : ''}">${zeile(s)}</li>`).join('')}</ol>
+      <div class="zs-knoepfe"><button type="button" data-zsw="-1">Zurück</button><button type="button" class="haupt" data-zsw="1">Nächste Szene</button></div></div>`;
+  }
+  ziel.insertAdjacentHTML('beforeend', '<button type="button" class="zs-voll">Vollbild</button>');
+  $('.zs-voll').onclick = zsVollbild; bilderLaden(ziel); tpAn();
+}
+function zsNachricht(m) {
+  if (ZS_MODUS === 'prompter' && m.t === 'tp') {
+    const { t, anfang, ...stand } = m; Object.assign(TP, stand);
+    const b = $('.zs-tp'), x = $('.zs-text'); if (!b) return;
+    x.style.fontSize = TP.groesse + 'px'; x.style.transform = TP.spiegel ? 'scaleX(-1)' : 'none';
+    if (anfang) { b.scrollTop = 0; zsY = 0; }
+    tpAn();
+  } else if (ZS_MODUS === 'board' && m.t === 'szene') { zsSzene = m.szene; zsAnzeige(); }
+  else if (!ZS_ANZEIGE && m.t === 'hallo') { zsSende({ t: 'tp', ...TP }); zsSende({ t: 'szene', szene: V.szene || '' }); }
+}
+if (zsKanal) zsKanal.onmessage = e => zsNachricht(e.data || {});
+
+if (ZS_ANZEIGE) {
+  zeichne = zsAnzeige;
+  document.head.insertAdjacentHTML('beforeend', '<style>#toasts,.toast,.meldung{display:none!important}body{background:#14171b;color:#f2f4f5}.zs{padding:32px 40px 80px;min-height:100vh;box-sizing:border-box}.zs h1{margin:6px 0 24px;font-size:34px}.zs h2{font-size:18px;margin:18px 0 4px;opacity:.6;text-transform:uppercase}.zs-tp{height:100vh;overflow-y:auto;line-height:1.45;font-weight:600}.zs-text{padding:30vh 4vw 70vh}.zs-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px}.zs-board figure{margin:0;background:#22272d;border-radius:12px;overflow:hidden}.zs-board figure>div{aspect-ratio:16/9;background:#fff;display:grid;place-items:center}.zs-board img{width:100%;height:100%;object-fit:contain}.zs-board figcaption{padding:10px 14px;font-size:17px}.zs .zs-jetzt{font-size:58px;margin:0}.zs-danach{font-size:30px;margin:0;opacity:.85}.zs-liste{list-style:none;padding:0;margin:28px 0;font-size:19px;display:grid;gap:6px}.zs-liste .fertig{opacity:.35;text-decoration:line-through}.zs-liste .jetzt{font-weight:800;color:#8fe0ea}.zs-knoepfe{display:flex;gap:12px}.zs-knoepfe button{font-size:20px;padding:14px 24px}.zs-voll{position:fixed;right:12px;bottom:12px;opacity:.45}</style>');
+  document.addEventListener('click', e => { const b = e.target.closest('[data-zsw]'); if (b) { zsIndex += Number(b.dataset.zsw); zsAnzeige(); } });
+  addEventListener('keydown', e => {
+    if (ZS_MODUS === 'prompter' && e.key === ' ') { e.preventDefault(); TP.lauf = !TP.lauf; tpAn(); }
+    if (ZS_MODUS === 'drehtag' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); zsIndex += e.key === 'ArrowRight' ? 1 : -1; zsAnzeige(); }
+  }, true);
+  zeichne(); zsSende({ t: 'hallo' });
+} else {
+  const _z = zeichne; let szeneAlt = '';
+  zeichne = function () { _z(); if ((V.szene || '') !== szeneAlt) { szeneAlt = V.szene || ''; zsSende({ t: 'szene', szene: szeneAlt }); } };
+  document.addEventListener('focusout', () => setTimeout(() => { if (!tippt()) zeichne(); }, 80));
+  zeichne();
+}
 </script></body></html>
