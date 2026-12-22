@@ -628,6 +628,9 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .card .tag{position:static;order:-1;margin:0 -20px -14px;border-radius:0;padding:8px 20px;background:color-mix(in srgb,var(--c) 62%,#101B25);color:#fff}
 .appage .sec.dark,.prope .sec.dark{background:var(--wall)}.prope .sec.dark{background:#0E7490}
 .sec.dark .k,.prope .sec.dark .k,.sec.dark .lead,.sec.dark .who{color:#fff}.sec.dark h2 em,.prope .sec.dark h2 em{background:none}
+/* Bilderreihe ohne Handy-Bild füllt die ganze Breite */
+@media (min-width:1001px){.gal:not(:has(.ph)){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){.two h2,.appage h2{font-size:clamp(27px,7.7vw,34px);hyphens:auto}}
 /* Warme App-Farben: Schiefergrau statt Beige */
 .warm .ahero::before,.warm .stage.astage{background:#93A0AB}#welt-firma{background:#B7C0C8}
 @media (min-width:1001px){.warm .stage.astage{background:none}}
@@ -668,3 +671,12 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
  .wand .kicker-c{padding:0 14px 10px}.ah.big img{width:62px;height:62px}.gal{grid-template-columns:1fr 1fr}.appage .getbox{padding:26px 20px}
 }
 @media (prefers-reduced-motion:reduce){.mk path{stroke-dasharray:none}}
+/* Aufmacher mit Foto als Hintergrund (NOR::NET Pro): links Text auf Dunkel, rechts Arbeitsplatz, ohne Schachtel */
+.fotohero{background:#0E1722;color:#fff}
+.fotohero :is(.lead,.for,.crumb,.crumb a,.pr small,.ah.big span){color:#D3DBE4}.fotohero .crumb a:hover{color:#fff}
+.fotohero :is(.ashot,.desk,.astage .box){display:none}
+@media (min-width:1001px){
+ .fotohero::before{left:33%;background:linear-gradient(90deg,#0E1722 0,rgba(14,23,34,.72) 11%,rgba(14,23,34,0) 27%),url(img/nornet-pro-arbeitsplatz.jpg) left center/cover no-repeat}
+}
+@media (min-width:1600px){.fotohero::before{left:39%}}
+@media (max-width:1000px){.fotohero .stage.astage{height:62vw;min-height:250px;background:url(img/nornet-pro-arbeitsplatz.jpg) 40% center/cover no-repeat}}
