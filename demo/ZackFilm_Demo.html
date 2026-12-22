@@ -400,7 +400,7 @@ async function tresorAuf(passwort, t) {
    ========================================================= */
 const IS_DEMO = !!window.__ZF_DEMO__;
 const APP_NAME = 'ZackFilm';
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 const FORMAT = 1;                                   // Format der Daten und Sicherungen
 const LS_PREFIX = 'zf' + (IS_DEMO ? 'd' : '') + '_';
 const K_DATEN = LS_PREFIX + 'daten', K_UI = LS_PREFIX + 'ui', K_DEFEKT = LS_PREFIX + 'defekt';
@@ -3004,8 +3004,12 @@ if (ZS_ANZEIGE) {
   zeichne(); zsSende({ t: 'hallo' });
 } else {
   const _z = zeichne; let szeneAlt = '';
-  zeichne = function () { _z(); if ((V.szene || '') !== szeneAlt) { szeneAlt = V.szene || ''; zsSende({ t: 'szene', szene: szeneAlt }); } };
-  document.addEventListener('focusout', () => setTimeout(() => { if (!tippt()) zeichne(); }, 80));
+  /* Neu zeichnen nur, wenn während einer Eingabe etwas aus dem anderen Fenster kam. Niemals bei jedem Fokuswechsel:
+     zeichne() nimmt selbst den Fokus weg, das gäbe eine Endlosschleife. */
+  let nachholen = false;
+  addEventListener('storage', e => { if (e.key === K_DATEN) nachholen = tippt(); });
+  zeichne = function () { nachholen = false; _z(); if ((V.szene || '') !== szeneAlt) { szeneAlt = V.szene || ''; zsSende({ t: 'szene', szene: szeneAlt }); } };
+  document.addEventListener('focusout', () => setTimeout(() => { if (nachholen && !tippt()) zeichne(); }, 250));
   zeichne();
 }
 </script></body></html>
