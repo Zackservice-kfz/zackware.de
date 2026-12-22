@@ -713,6 +713,11 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .ff.f-sh{--fg:#0C162B;--foto:url(img/zackshark-spezialist.jpg);--fl:496px;--fr:-46px;--f1:366px;--f2:444px;--fp:right 20%;--fm:75%}
 .ff.f-sc{--fg:#0C1D20;--foto:url(img/zackscan-techniker.jpg);--fl:442px;--fr:-100px;--f1:312px;--f2:390px;--fp:right 20%;--fm:75%}
 .ff.f-ad{--fg:#0C1D19;--foto:url(img/zackadmin-buero.jpg);--fl:440px;--fr:-102px;--f1:310px;--f2:388px;--fp:right 20%;--fm:75%}
+.ff.f-am{--fg:#0B1A20;--foto:url(img/zackamt-chef.jpg);--fl:470px;--fr:-72px;--f1:340px;--f2:418px;--fp:right 20%;--fm:75%}
+.ff.f-jg{--fg:#141C10;--foto:url(img/zackjagd-jagdhuette.jpg);--fl:542px;--fr:0px;--f1:412px;--f2:490px;--fp:right 20%;--fm:75%}
+.ff.f-rs{--fg:#1F1611;--foto:url(img/reitstall-pro-besitzerin.jpg);--fl:542px;--fr:0px;--f1:412px;--f2:490px;--fp:right 20%;--fm:75%}
+.ff.f-hf{--fg:#1B1512;--foto:url(img/hufschmied-pro-schmiede.jpg);--fl:440px;--fr:-102px;--f1:310px;--f2:388px;--fp:right 20%;--fm:75%}
+.ff.f-hm{--fg:#0E1F17;--foto:url(img/hausmeister-pro-buero.jpg);--fl:507px;--fr:-35px;--f1:377px;--f2:455px;--fp:right 20%;--fm:75%}
 .ff.fotohero{background:var(--fg)}
 .ff .ah.big h1{font-size:clamp(34px,3.9vw,56px)}@media (min-width:1341px){.ff .ah.big span{display:block;max-width:375px}}
 @media (min-width:1341px){
@@ -766,3 +771,8 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .f-sh .btn[href*="demo/"]{background:#2459B5;box-shadow:0 5px 0 #143670}
 .f-sc .btn[href*="demo/"]{background:#0F766E;box-shadow:0 5px 0 #084641}
 .f-ad .btn[href*="demo/"]{background:#0E6B5C;box-shadow:0 5px 0 #084038}
+.f-am .btn[href*="demo/"]{background:#0D5F73;box-shadow:0 5px 0 #073742}
+.f-jg .btn[href*="demo/"]{background:#3B6B2C;box-shadow:0 5px 0 #20401A}
+.f-rs .btn[href*="demo/"]{background:#8A5226;box-shadow:0 5px 0 #4F2D13}
+.f-hf .btn[href*="demo/"]{background:#A8501A;box-shadow:0 5px 0 #5E2B0C}
+.f-hm .btn[href*="demo/"]{background:#2F6B1A;box-shadow:0 5px 0 #1A3E0D}
