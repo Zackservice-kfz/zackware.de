@@ -394,7 +394,7 @@ async function tresorAuf(passwort, t) {
    ========================================================= */
 const IS_DEMO = !!window.__ZF_DEMO__;
 const APP_NAME = 'ZackFilm';
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 const FORMAT = 1;                                   // Format der Daten und Sicherungen
 const LS_PREFIX = 'zf' + (IS_DEMO ? 'd' : '') + '_';
 const K_DATEN = LS_PREFIX + 'daten', K_UI = LS_PREFIX + 'ui', K_DEFEKT = LS_PREFIX + 'defekt';
@@ -967,7 +967,7 @@ function belegDb(art, fn) {
 }
 const belegeSchreiben = l => l.length ? belegDb('readwrite', s => { l.forEach(b => s.put(b)); }) : Promise.resolve();
 const belegeWeg = ids => ids.length ? belegDb('readwrite', s => { ids.forEach(i => s.delete(i)); }).catch(() => { /* wird beim nächsten Start aufgeräumt */ }) : Promise.resolve();
-const belegLesen = id => belegDb('readonly', s => s.get(id));
+const belegLesen = id => belegDb('readonly', s => s.get(id)).then(r => r || (/^bsp-/.test(id) ? beispielBild(id) : r));
 const belegIds = (x = D) => new Set([...x.buchungen.flatMap(b => b.belege.map(a => a.id)), ...filmMedien(x)]);
 /** Belege ohne Buchung entfernen. Erst nach einem Tag, damit „Rückgängig“ noch alles findet. */
 async function belegeAufraeumen() {
@@ -1038,57 +1038,175 @@ function beispielDaten() {
   sw('b-s2', jahr(40), 'PR-Sample', 'Studiobedarf Lenz', 'Testleuchte', 220, 'zurueck');
   const projekt = (id, werte) => { const p = leeresProjekt({ id, bsp: true, ...werte }); x.projekte.push(p); return p; };
   const el = (p, k, id, werte) => { const o = leeresElementNackt(k); p[k].push({ ...o, id, bsp: true, ...werte }); };
-  /* --- Kurzfilm --- */
-  const f = projekt('b-p1', { titel: 'Die letzte Fähre', art: 'Kurzfilm', status: 'Vorbereitung', laengeMin: 15, abgabe: t(95) });
-  Object.assign(f.konzept, { logline: 'Eine Fährfrau soll ihre letzte Überfahrt machen – und ihr einziger Fahrgast will nicht ankommen.', praemisse: 'Abschied nehmen heißt, jemandem zuzuhören.', zielgruppe: 'Erwachsene, Kurzfilmfestivals und dritte Programme', genre: 'Leises Drama mit trockenem Humor', expose: 'Gesche fährt seit 31 Jahren die Fähre nach Lüttsand. Morgen wird die Linie eingestellt. Bei der letzten Fahrt steigt Onno ein, ein alter Mann mit Koffer, der die Insel seit Jahrzehnten nicht betreten hat.\n\nMitten im Fahrwasser bittet er sie anzuhalten. In einer Nacht erzählen sich beide, was sie nie jemandem gesagt haben. Am Morgen legt die Fähre an, und Gesche steigt als Erste aus.', stil: 'Ruhige Totalen, blaue Stunde, viel Originalton vom Wasser.' });
-  el(f, 'figuren', 'b-f1', { name: 'Gesche', rolle: 'Hauptfigur', alter: '58', will: 'Die letzte Fahrt sauber hinter sich bringen', braucht: 'Zugeben, dass sie nicht weiß, was danach kommt' });
-  el(f, 'figuren', 'b-f2', { name: 'Onno', rolle: 'Nebenfigur', alter: '74', will: 'Auf die Insel', braucht: 'Vergebung, auch von sich selbst' });
-  BEAT_VORLAGEN['Drei Akte'].forEach(([name, prozent, frage], i) => el(f, 'beats', 'b-be' + i, { name, prozent, frage, text: ['Gesche macht die Fähre klar.', 'Onno steigt ein.', 'Sie legt trotz Nebel ab.', 'Onno bittet sie anzuhalten.', '', '', ''][i], fertig: i < 4 }));
-  const bl = (t2, x2) => f.skript.blocks.push({ id: 'b-z' + f.skript.blocks.length, t: t2, x: x2 });
-  bl('szene', 'AUSSEN. ANLEGER - ABEND');
-  bl('handlung', 'Nebel. GESCHE (58) wirft die Leine los. Auf dem Schild: „Letzte Fahrt 19:40“.');
-  bl('handlung', 'ONNO (74) kommt mit einem kleinen Koffer den Steg herunter.');
-  bl('figur', 'ONNO'); bl('dialog', 'Nehmen Sie noch einen mit?');
-  bl('figur', 'GESCHE'); bl('klammer', 'ohne aufzusehen'); bl('dialog', 'Wenn Sie nicht seekrank werden.');
-  bl('szene', 'INNEN. STEUERHAUS - NACHT');
-  bl('handlung', 'Instrumente leuchten grün. Onno hält eine Thermoskanne, die ihm nicht gehört.');
-  bl('figur', 'ONNO'); bl('dialog', 'Können Sie hier anhalten? Mitten drin?');
-  bl('figur', 'GESCHE'); bl('dialog', 'Die Ebbe fragt nicht, ob sie darf.\nEine Stunde. Mehr nicht.');
-  bl('szene', 'AUSSEN. DECK - NACHT');
-  bl('handlung', 'Die Maschine schweigt. Zwei Menschen auf einer Bank, eine Decke.');
-  bl('figur', 'ONNO'); bl('dialog', 'Mein Bruder liegt da drüben. Ich war nicht bei der Beerdigung.');
-  bl('szene', 'AUSSEN. INSELHAFEN - MORGEN');
-  bl('handlung', 'Die Fähre legt an. Gesche steigt als Erste aus und hält Onno die Hand hin.');
+  /* --- Kurzfilm: komplettes Beispielprojekt, erster Drehtag war gestern --- */
+  const f = projekt('b-p1', { titel: 'Die letzte Fähre', art: 'Kurzfilm', status: 'Dreh', laengeMin: 10, abgabe: t(95) });
+  Object.assign(f.konzept, {
+    logline: 'Eine Fährfrau soll ihre letzte Überfahrt machen – und ihr einziger Fahrgast will nicht ankommen.',
+    praemisse: 'Abschied nehmen heißt, jemandem zuzuhören.',
+    zielgruppe: 'Erwachsene, Kurzfilmfestivals und dritte Programme',
+    genre: 'Leises Drama mit trockenem Humor',
+    expose: 'Gesche fährt seit 31 Jahren die Fähre nach Lüttsand. Morgen wird die Linie eingestellt. Bei der letzten Fahrt steigt Onno ein, ein alter Mann mit Koffer, der die Insel seit Jahrzehnten nicht betreten hat.\n\nMitten im Fahrwasser bittet er sie anzuhalten. In einer Nacht erzählen sich beide, was sie nie jemandem gesagt haben. Am Morgen legt die Fähre an, und Gesche steigt als Erste aus.',
+    treatment: '1. Abend am Anleger. Gesche räumt die Fähre aus. Der Hafenmeister bringt die letzte Fahrkarte und weiß nicht, was er sagen soll.\n\n2. Onno kommt mit seinem Koffer. Er bezahlt mit einer Münze, die es nicht mehr gibt.\n\n3. Die Fähre legt ab. Vom Ufer winkt nur der Hafenmeister.\n\n4. Im Steuerhaus fragt Onno nach der Zeit, dann nach der Ebbe. Er bittet sie anzuhalten.\n\n5. Die Fähre sitzt auf dem Sand. Auf der Bank an Deck erzählt Onno vom Bruder, Gesche von dem, was nach morgen kommt: nichts.\n\n6. Im Koffer liegt die Urne nicht, wie Gesche denkt, sondern das Akkordeon des Bruders.\n\n7. Das Wasser kommt zurück. Im Morgengrauen legen sie an. Gesche steigt zum ersten Mal seit Jahren drüben aus.',
+    stil: 'Ruhige Totalen, blaue Stunde, viel Originalton vom Wasser. Innen warmes Licht gegen kaltes Blau draußen. Vorbild: Fotos von nassen Stegen im Gegenlicht.',
+    relevanz: 'Kleine Linien und kleine Häfen verschwinden leise. Der Film zeigt, was mit den Menschen passiert, die dort gearbeitet haben.',
+    notizen: 'Gezeiten am Drehtag prüfen.\nZweite Mütze für Gesche mitnehmen, falls die erste nass wird.'
+  });
+  el(f, 'figuren', 'b-f1', { name: 'Gesche', rolle: 'Hauptfigur', alter: '58', bild: 'bsp-f1', will: 'Die letzte Fahrt sauber hinter sich bringen', braucht: 'Zugeben, dass sie nicht weiß, was danach kommt', wunde: 'Hat die Linie von ihrem Vater übernommen und nie etwas anderes versucht.', wandel: 'Von „geht schon“ zu „ich weiß es nicht“.', sprache: 'Kurz, trocken, nie mehr als nötig.' });
+  el(f, 'figuren', 'b-f2', { name: 'Onno', rolle: 'Nebenfigur', alter: '74', bild: 'bsp-f2', will: 'Auf die Insel', braucht: 'Vergebung, auch von sich selbst', wunde: 'Nach einem Streit mit dem Bruder fortgegangen und nicht zurückgekommen.', wandel: 'Er traut sich anzukommen.', sprache: 'Höflich, umständlich, mit alten Wörtern.' });
+  el(f, 'figuren', 'b-f3', { name: 'Wilts', rolle: 'Kleinstrolle', alter: '41', bild: 'bsp-f3', will: 'Pünktlich Feierabend', braucht: 'Sich richtig verabschieden', sprache: 'Redet über das Wetter, wenn er etwas anderes meint.' });
+  BEAT_VORLAGEN['Drei Akte'].forEach(([name, prozent, frage], i) => el(f, 'beats', 'b-be' + i, { name, prozent, frage, fertig: true, text: ['Gesche räumt die Fähre aus. Alles zum letzten Mal.', 'Onno steigt mit dem Koffer ein.', 'Sie legt trotz Nebel ab.', 'Onno bittet sie, mitten im Fahrwasser anzuhalten.', 'Gesche gibt zu, dass sie vor morgen Angst hat.', 'Onno öffnet den Koffer: das Akkordeon des Bruders.', 'Gesche steigt drüben als Erste aus.'][i] }));
+  const sz = [], bl = (art, x2) => { const id = 'b-z' + f.skript.blocks.length; f.skript.blocks.push({ id, t: art, x: x2 }); return id; };
+  const szene = x2 => sz.push(bl('szene', x2)), tu_ = x2 => bl('handlung', x2);
+  const sag = (wer, was, wie) => { bl('figur', wer); if (wie) bl('klammer', wie); bl('dialog', was); };
+  szene('AUSSEN. ANLEGER - ABEND');
+  tu_('Nebel über dem Watt. Die alte Fähre liegt am Anleger, die Farbe blättert. Auf einem Schild, mit Kreide: „Letzte Fahrt 19:40“.');
+  tu_('GESCHE (58), Troyer und Wollmütze, trägt eine Kiste von Bord. Obenauf ein gerahmtes Foto, ein Wasserkocher, ein Stapel alter Fahrpläne.');
+  tu_('WILTS (41), Hafenmeister, kommt den Steg herunter. Er hält eine Fahrkarte in der Hand, als wäre sie zerbrechlich.');
+  sag('WILTS', 'Die letzte. Nummer vierundvierzigtausendachthundertzwölf.');
+  sag('GESCHE', 'Für wen? Fährt doch keiner.', 'ohne aufzusehen');
+  sag('WILTS', 'Dachte, du willst sie vielleicht behalten.');
+  tu_('Gesche nimmt die Karte, liest die Nummer und steckt sie in die Mütze.');
+  sag('WILTS', 'Morgen wird es wohl aufklaren.');
+  sag('GESCHE', 'Morgen ist mir egal.');
+  szene('AUSSEN. ANLEGER - KURZ DARAUF');
+  tu_('Gesche wirft die erste Leine los. Schritte auf dem Holz.');
+  tu_('ONNO (74), guter Mantel, viel zu dünn für das Wetter, kommt mit einem großen Koffer. Er bleibt am Rand des Stegs stehen.');
+  sag('ONNO', 'Nehmen Sie noch einen mit?');
+  sag('GESCHE', 'Wenn Sie nicht seekrank werden.');
+  sag('ONNO', 'Ich bin es früher nie geworden.');
+  sag('GESCHE', 'Früher war hier auch noch eine Brücke mit Geländer.');
+  tu_('Onno reicht ihr eine Münze. Gesche dreht sie um. Ein Zwei-Mark-Stück.');
+  sag('GESCHE', 'Damit kommen Sie nicht weit.');
+  sag('ONNO', 'Bis Lüttsand hat es immer gereicht.');
+  tu_('Sie sieht ihn lange an. Dann lässt sie die Münze in ihre Tasche fallen und hält ihm die Hand hin.');
+  szene('AUSSEN. FAHRWASSER - DÄMMERUNG');
+  tu_('Die Fähre schiebt sich durch graues Wasser. Am Anleger steht nur Wilts. Er hebt die Hand, lässt sie wieder sinken, hebt sie noch einmal.');
+  tu_('Gesche sieht es im Rückspiegel des Steuerhauses. Sie tutet kurz.');
+  tu_('Onno sitzt auf der Bank, den Koffer zwischen den Knien, beide Hände am Griff.');
+  szene('INNEN. STEUERHAUS - NACHT');
+  tu_('Instrumente leuchten grün. Regen auf der Scheibe. Onno steht in der Tür, mit einer Thermoskanne, die ihm nicht gehört.');
+  sag('ONNO', 'Ich habe mir erlaubt, Tee zu nehmen.');
+  sag('GESCHE', 'Das ist meiner.');
+  sag('ONNO', 'Darum ist er so stark.');
+  tu_('Er schenkt ihr ein. Sie nimmt den Becher, ohne das Steuer loszulassen.');
+  sag('ONNO', 'Wann ist Niedrigwasser?');
+  sag('GESCHE', 'In zwanzig Minuten. Bis dahin sind wir drüben.');
+  sag('ONNO', 'Können Sie hier anhalten? Mitten drin?');
+  sag('GESCHE', 'Wenn ich hier anhalte, sitzen wir bis morgen früh auf dem Sand.');
+  sag('ONNO', 'Das wäre mir sehr recht.');
+  tu_('Gesche sieht auf die Uhr, auf den Tiefenmesser, auf den alten Mann. Ihre Hand liegt am Gashebel.');
+  sag('GESCHE', 'Die Ebbe fragt nicht, ob sie darf.\nEine Nacht. Mehr nicht.');
+  tu_('Sie nimmt das Gas zurück. Die Maschine wird leiser und verstummt.');
+  bl('uebergang', 'ÜBERBLENDE.');
+  szene('AUSSEN. SANDBANK - NACHT');
+  tu_('Die Fähre sitzt schief auf dem Sand, ringsum glänzender Schlick bis zum Horizont. Ein halber Mond.');
+  szene('AUSSEN. DECK - NACHT');
+  tu_('Die Maschine schweigt. Zwei Menschen auf einer Bank, eine Decke für beide.');
+  sag('ONNO', 'Da drüben, das zweite Licht. Da hat mein Bruder gewohnt.');
+  sag('GESCHE', 'Focko? Der mit den Schafen?');
+  sag('ONNO', 'Sie kannten ihn?', 'überrascht');
+  sag('GESCHE', 'Jeden Freitag. Hin um neun, zurück um vier.');
+  tu_('Onno schweigt lange.');
+  sag('ONNO', 'Ich war nicht bei der Beerdigung.');
+  sag('GESCHE', 'Ich weiß. Ich habe die Gäste gefahren.');
+  sag('ONNO', 'Hat er einmal nach mir gefragt?');
+  tu_('Gesche zieht die Decke höher. Sie überlegt, ob sie lügen soll.');
+  sag('GESCHE', 'Nein.\nAber er hat immer auf der Seite gesessen, von der man das Festland sieht.');
+  szene('INNEN. KAJÜTE - NACHT');
+  tu_('Eine Petroleumlampe. Der Koffer liegt auf dem Tisch. Onno hat die Hände auf den Schlössern.');
+  sag('GESCHE', 'Ist er da drin?');
+  sag('ONNO', 'Wer?');
+  sag('GESCHE', 'Ihr Bruder. Die Urne.');
+  sag('ONNO', 'Du liebe Güte. Nein.');
+  tu_('Die Schlösser springen auf. In rotem Samt liegt ein Akkordeon, die Riemen brüchig.');
+  sag('ONNO', 'Er hat es mir nachgeschickt, als ich gegangen bin. Ich habe den Koffer nie aufgemacht.');
+  tu_('Im Deckel klemmt ein Zettel. Onno liest ihn, faltet ihn wieder zusammen und steckt ihn ein. Er sagt nicht, was darauf steht.');
+  szene('AUSSEN. DECK - NACHT');
+  tu_('Onno spielt, erst falsch, dann weniger falsch. Gesche steht an der Reling mit dem Rücken zu ihm.');
+  sag('GESCHE', 'Einunddreißig Jahre. Hin und zurück, hin und zurück.\nIch weiß nicht, was ich morgen um neun mache.');
+  tu_('Das Akkordeon verstummt.');
+  sag('ONNO', 'Um neun könnten Sie mir den Friedhof zeigen.');
+  tu_('Sie antwortet nicht. Aber sie nickt, immer noch mit dem Rücken zu ihm.');
+  szene('AUSSEN. FAHRWASSER - MORGEN');
+  tu_('Das Wasser läuft zurück unter den Rumpf. Ein Ruck. Die Fähre schwimmt.');
+  tu_('Gesche schläft auf der Bank. Onno legt ihr die Decke über die Schultern und setzt ihre Mütze auf, um nach vorn zu sehen.');
+  szene('AUSSEN. INSELHAFEN - MORGEN');
+  tu_('Die Sonne steht flach über dem Deich. Die Fähre legt an. Niemand wartet.');
+  tu_('Gesche macht die Leine fest. Dann nimmt sie den Koffer, steigt als Erste aus und hält Onno die Hand hin.');
+  sag('ONNO', 'Müssen Sie nicht zurück?');
+  sag('GESCHE', 'Zu wem?');
+  tu_('Sie gehen den Deich hinauf. Auf dem Poller liegt die letzte Fahrkarte, mit einem Zwei-Mark-Stück beschwert.');
   bl('uebergang', 'ABBLENDE.');
-  el(f, 'ideen', 'b-i1', { titel: 'Schlussbild', art: 'Bild', text: 'Die leere Fähre im Morgenlicht, ihre Mütze liegt auf dem Ruder.' });
-  el(f, 'ereignisse', 'b-e1', { pos: 10, wann: '1995', strang: 'Gesche', titel: 'Erste Fahrt als Kapitänin' });
-  el(f, 'ereignisse', 'b-e2', { pos: 20, wann: '1998', strang: 'Onno', titel: 'Streit mit dem Bruder, Onno geht fort' });
-  el(f, 'ereignisse', 'b-e3', { pos: 30, wann: 'Vor einem Jahr', strang: 'Onno', titel: 'Der Bruder stirbt', rueck: true });
-  el(f, 'ereignisse', 'b-e4', { pos: 40, wann: 'Film, Abend', strang: 'Gesche', titel: 'Letzte Fahrt' });
-  [['Recherche und Buch', -60, -8, true], ['Förderung', -20, 14, false], ['Vorbereitung', 5, 34, false], ['Dreh', 35, 37, false], ['Schnitt und Ton', 40, 80, false]].forEach(([name, a2, b2, fertig], i) => el(f, 'phasen', 'b-ph' + i, { name, von: t(a2), bis: t(b2), fertig }));
-  el(f, 'orte', 'b-o1', { name: 'Fähranleger Muschelhafen', adresse: 'Am Hafen 2, 26999 Muschelhafen', lat: '53,62', lon: '7,16', genehmigung: 'angefragt', ansprech: 'Hafenmeister Wilts' });
-  el(f, 'orte', 'b-o2', { name: 'Museumsfähre „Lüttje“', adresse: 'Museumshafen Muschelhafen', lat: '53,62', lon: '7,17', genehmigung: 'erteilt', ansprech: 'Förderverein', kostenCent: 30000 });
-  el(f, 'team', 'b-t1', { name: 'Hilke Saathoff', art: 'Darsteller', rolle: 'Schauspiel', figur: 'b-f1', email: 'hilke@example.org', gageCent: 90000 });
-  el(f, 'team', 'b-t2', { name: 'Fokko Janssen', art: 'Darsteller', rolle: 'Schauspiel', figur: 'b-f2', email: 'fokko@example.org', gageCent: 90000, frei: datumDe(t(37)) });
-  el(f, 'team', 'b-t3', { name: 'Mara Lübben', art: 'Team', rolle: 'Kamera', email: 'mara@example.org' });
-  el(f, 'team', 'b-t4', { name: 'Jelto Friesenborg', art: 'Team', rolle: 'Ton', email: 'jelto@example.org' });
-  el(f, 'drehtage', 'b-dt1', { datum: t(35), ruf: '15:00', erste: '17:00', schluss: '23:00', ort: 'b-o1', verpflegung: 'Suppe und Brote an Bord', wetter: 'Bei Sturm: Innenszenen vorziehen', notfall: 'Klinik Norddeich, Ansprechperson Mara' });
-  el(f, 'drehtage', 'b-dt2', { datum: t(36), ruf: '19:00', erste: '21:00', schluss: '02:00', ort: 'b-o2' });
-  f.szeneninfo.push({ id: 'b-z0', tagId: 'b-dt1', reihe: 0, dauerMin: 120, requisiten: 'Koffer, Leine, Schild', kostuem: 'Gesche: Troyer und Mütze', besonderes: 'Nebelmaschine', erledigt: false });
-  f.szeneninfo.push({ id: 'b-z8', tagId: 'b-dt2', reihe: 0, dauerMin: 90, requisiten: 'Thermoskanne', kostuem: '', besonderes: '', erledigt: false });
-  [['b-z0', 'Totale', 'Augenhöhe', 'Statisch', 'Der Anleger im Nebel, die Fähre liegt still.', 6], ['b-z0', 'Halbnah', 'Augenhöhe', 'Schwenk', 'Gesche wirft die Leine los.', 4], ['b-z0', 'Nah', 'Untersicht', 'Statisch', 'Onnos Hand am Koffergriff.', 3], ['b-z8', 'Groß', 'Augenhöhe', 'Handkamera', 'Onnos Gesicht im grünen Licht.', 5]].forEach(([szene, groesse, winkel, bewegung, text, sek], i) => el(f, 'shots', 'b-s' + i, { szene, groesse, winkel, bewegung, text, sek }));
-  el(f, 'technik', 'b-te1', { gruppe: 'Kamera', name: 'Filmkamera', menge: 1, gepackt: true });
-  el(f, 'technik', 'b-te2', { gruppe: 'Ton', name: 'Funkstrecke mit Ansteckmikrofon', menge: 2 });
-  el(f, 'freigaben', 'b-fg1', { person: 'Hilke Saathoff', art: 'Darsteller', status: 'unterschrieben', datum: t(-5) });
-  el(f, 'freigaben', 'b-fg2', { person: 'Fokko Janssen', art: 'Darsteller', status: 'offen' });
-  [['Gagen Darsteller', 'Zwei Hauptrollen', 1800, 0], ['Technik', 'Licht und Nebel', 650, 180], ['Drehorte', 'Museumsfähre', 300, 300], ['Reise und Verpflegung', 'Catering 2 Tage', 420, 0], ['Musik', 'Komposition', 500, 0], ['Reserve', '10 Prozent', 400, 0]].forEach(([gruppe, posten, p2, i2], i) => el(f, 'kalk', 'b-k' + i, { gruppe, posten, planCent: p2 * 100, istCent: i2 * 100 }));
-  el(f, 'foerder', 'b-fo1', { name: 'Kurzfilmförderung Küste (erfunden)', art: 'Förderung', frist: t(12), betragCent: 300000, status: 'geplant', unterlagen: 'Drehbuch, Kalkulation, Zeitplan' });
-  el(f, 'aufgaben', 'b-a1', { titel: 'Drehgenehmigung Anleger nachfragen', bis: t(3), wer: 'Du' });
-  el(f, 'aufgaben', 'b-a2', { titel: 'Kostümprobe', bis: t(20), wer: 'Mara' });
-  el(f, 'lizenzen', 'b-l1', { was: 'Kurzgeschichte „Ebbe“', richtung: 'Ich darf nutzen', art: 'Stoff / Buchvorlage', partner: 'Autorin Wiebke Doden', gebiet: 'Weltweit', von: t(-90), bis: t(640), exklusiv: true, kostenCent: 50000, status: 'schriftlich geklärt', nennung: '„Nach einer Erzählung von Wiebke Doden“' });
-  el(f, 'lizenzen', 'b-l2', { was: 'Shanty „Weite See“', richtung: 'Ich darf nutzen', art: 'Musik', partner: 'Chor Muschelhafen', gebiet: 'Deutschland', status: 'angefragt' });
+  const fassung = (id, name, tage, bis) => f.skript.fassungen.push({ id, name, datum: t(tage), blocks: f.skript.blocks.slice(0, f.skript.blocks.findIndex(b => b.id === sz[bis])).map(b => ({ ...b })), av: [] });
+  fassung('b-v1', 'Erster Entwurf', -62, 4); fassung('b-v2', 'Nach der Leseprobe', -20, 7);
+  f.sprecher = 'Einunddreißig Jahre ist sie hin und her gefahren. Heute zum letzten Mal. Die letzte Fähre, ein Kurzfilm aus dem Watt.';
+
+  [['Schlussbild', 'Bild', 'Die Fahrkarte auf dem Poller, die Münze darauf. Dahinter leer: beide sind schon weg.', 'bsp-i1'], ['Die Münze', 'Szene', 'Onno zahlt mit Geld, das es nicht mehr gibt. So merkt man, wie lange er weg war.', 'bsp-i2'], ['Akkordeon statt Urne', 'Idee', 'Das Publikum soll wie Gesche an eine Urne denken.', 'bsp-i3'], ['„Morgen ist mir egal“', 'Dialogfetzen', 'Am Anfang gelogen, am Ende wahr.', ''], ['Shanty am Ende', 'Musik', '„Weite See“ nur mit Akkordeon, sehr langsam.', '']].forEach(([titel, art, text, bild], i) => el(f, 'ideen', 'b-i' + (i + 1), { titel, art, text, bild }));
+  [[10, '1995', 'Gesche', 'Erste Fahrt als Kapitänin'], [20, '1998', 'Onno', 'Streit mit dem Bruder, Onno geht fort'], [25, '1999', 'Onno', 'Der Koffer kommt mit der Post'], [30, 'Vor einem Jahr', 'Onno', 'Der Bruder stirbt', true], [35, 'Vor drei Monaten', 'Gesche', 'Die Linie wird eingestellt'], [40, 'Film, Abend', 'Gesche', 'Letzte Fahrt'], [50, 'Film, Nacht', 'Beide', 'Auf der Sandbank'], [60, 'Film, Morgen', 'Beide', 'Ankunft auf Lüttsand']].forEach(([pos, wann, strang, titel, rueck], i) => el(f, 'ereignisse', 'b-e' + (i + 1), { pos, wann, strang, titel, rueck: !!rueck }));
+  [['Recherche und Buch', -90, -45, true], ['Förderung', -60, -25, true], ['Vorbereitung', -30, -3, true], ['Dreh', -1, 2, false], ['Schnitt und Ton', 5, 50, false], ['Festivals', 60, 130, false]].forEach(([name, a2, b2, fertig], i) => el(f, 'phasen', 'b-ph' + i, { name, von: t(a2), bis: t(b2), fertig, wer: i === 4 ? 'Pia' : 'Du' }));
+
+  const ort = (id, name, adresse, lat, lon, genehmigung, ansprech, foto, strom, kosten = 0) => el(f, 'orte', id, { name, adresse, lat, lon, genehmigung, ansprech, foto, strom, kostenCent: kosten });
+  ort('b-o1', 'Fähranleger Muschelhafen', 'Am Hafen 2, 26999 Muschelhafen', '53,62', '7,16', 'erteilt', 'Hafenmeister Wilts', 'bsp-o1', 'Strom am Kiosk, Toiletten im Hafenamt. Bis 20 Uhr Möwen.');
+  ort('b-o2', 'Museumsfähre „Lüttje“', 'Museumshafen Muschelhafen', '53,62', '7,17', 'erteilt', 'Förderverein', 'bsp-o2', 'Bordstrom 16 A. Kajüte sehr eng, höchstens vier Personen.', 30000);
+  ort('b-o3', 'Inselhafen Lüttsand', 'Deichweg, 26999 Lüttsand', '53,68', '7,20', 'angefragt', 'Gemeinde Lüttsand', 'bsp-o3', 'Kein Strom, Akkus einpacken.');
+
+  const person = (id, name, art, rolle, mehr = {}) => el(f, 'team', id, { name, art, rolle, email: name.split(' ')[0].toLowerCase() + '@example.org', ...mehr });
+  person('b-t1', 'Hilke Saathoff', 'Darsteller', 'Schauspiel', { figur: 'b-f1', gageCent: 90000, essen: 'vegetarisch' });
+  person('b-t2', 'Fokko Janssen', 'Darsteller', 'Schauspiel', { figur: 'b-f2', gageCent: 90000, frei: datumDe(t(12)) });
+  person('b-t5', 'Ubbo Kruse', 'Darsteller', 'Schauspiel', { figur: 'b-f3', gageCent: 20000 });
+  person('b-t3', 'Mara Lübben', 'Team', 'Kamera und Drohne');
+  person('b-t4', 'Jelto Friesenborg', 'Team', 'Ton');
+  person('b-t6', 'Insa Behrends', 'Team', 'Kostüm und Maske', { essen: 'keine Nüsse' });
+  person('b-t7', 'Pia Donner', 'Dienstleister', 'Schnitt und Tonmischung', { gageCent: 50000 });
+
+  const tag = (id, werte) => el(f, 'drehtage', id, { verpflegung: 'Suppe und Brote an Bord', notfall: 'Klinik Norddeich, Ansprechperson Mara', ...werte });
+  tag('b-dt1', { datum: t(-1), ruf: '14:00', erste: '16:00', schluss: '22:00', ort: 'b-o1', wetter: 'Nebel erwünscht, sonst Nebelmaschine', parken: 'Parkplatz hinter dem Hafenamt', hinweise: 'Warme Sachen. Handys am Set stumm.' });
+  tag('b-dt2', { datum: t(1), ruf: '17:00', erste: '19:00', schluss: '02:00', ort: 'b-o2', wetter: 'Bei Sturm: Kajütenszene vorziehen', parken: 'Museumshafen, Tor 2', hinweise: 'Akkordeon wird von der Musikschule gebracht.' });
+  tag('b-dt3', { datum: t(2), ruf: '05:30', erste: '07:15', schluss: '12:00', ort: 'b-o3', wetter: 'Bei Regen ohne Sonne drehen, Text passt auch so', parken: 'Überfahrt mit dem Boot der Wasserwacht um 5:45', hinweise: 'Morgenlicht: pünktlich sein.' });
+  [['b-dt1', 0, 75, 'Kiste, Foto, Fahrpläne, Fahrkarte', 'Gesche: Troyer und Mütze', 'Nebelmaschine', true], ['b-dt1', 1, 75, 'Koffer, Leine, Zwei-Mark-Stück', 'Onno: dünner Mantel', '', true], ['b-dt1', 2, 45, 'Koffer', '', 'Drohne', true], ['b-dt2', 0, 120, 'Thermoskanne, Becher', '', 'Regen mit Gießkanne auf die Scheibe'], ['b-dt2', 1, 30, '', '', 'Drohne bei Nacht, nur mit Freigabe'], ['b-dt2', 2, 90, 'Decke', '', ''], ['b-dt2', 3, 75, 'Koffer, Akkordeon, Zettel, Lampe', '', 'Sehr enge Kajüte'], ['b-dt2', 4, 45, 'Akkordeon', '', ''], ['b-dt3', 0, 45, 'Decke, Mütze', '', ''], ['b-dt3', 1, 90, 'Koffer, Fahrkarte, Münze', '', 'Schlussbild zuerst, solange das Licht flach ist']].forEach(([tagId, reihe, dauerMin, requisiten, kostuem, besonderes, erledigt], i) => f.szeneninfo.push({ id: sz[i], tagId, reihe, dauerMin, requisiten, kostuem, besonderes, erledigt: !!erledigt }));
+
+  [[0, 'Totale', 'Augenhöhe', 'Statisch', 'Der Anleger im Nebel, die Fähre liegt still.', 6, 'Nebelhorn, Wasser', '24 mm'],
+    [0, 'Halbnah', 'Augenhöhe', 'Fahrt', 'Gesche trägt die Kiste von Bord.', 5, 'Schritte auf Metall', '35 mm'],
+    [0, 'Detail', 'Aufsicht', 'Statisch', 'Die letzte Fahrkarte in Wilts’ Hand.', 3, 'Wilts: „Die letzte.“', '85 mm'],
+    [1, 'Halbnah', 'Augenhöhe', 'Schwenk', 'Gesche wirft die Leine los.', 4, 'Leine klatscht', '35 mm'],
+    [1, 'Nah', 'Untersicht', 'Statisch', 'Onnos Hand am Koffergriff.', 3, 'Holz knarrt', '50 mm'],
+    [1, 'Detail', 'Aufsicht', 'Statisch', 'Das Zwei-Mark-Stück in Gesches Hand.', 3, '', '85 mm'],
+    [2, 'Weit', 'Vogelperspektive', 'Drohne', 'Die Fähre zieht allein durchs graue Wasser.', 8, 'Diesel, fern', '24 mm'],
+    [2, 'Halbtotale', 'Schulterblick', 'Statisch', 'Über Gesches Schulter: Wilts winkt am Anleger.', 5, 'Kurzes Tuten', '50 mm'],
+    [3, 'Halbnah', 'Augenhöhe', 'Statisch', 'Onno in der Tür mit der Thermoskanne.', 6, 'Regen', '35 mm'],
+    [3, 'Groß', 'Augenhöhe', 'Handkamera', 'Onnos Gesicht im grünen Licht.', 5, '„Können Sie hier anhalten?“', '85 mm'],
+    [3, 'Detail', 'Aufsicht', 'Zoom', 'Gesches Hand nimmt das Gas zurück.', 4, 'Maschine verstummt', '50 mm'],
+    [4, 'Weit', 'Vogelperspektive', 'Drohne', 'Die Fähre schief auf dem Sand, halber Mond.', 10, 'Stille', '24 mm'],
+    [5, 'Halbtotale', 'Augenhöhe', 'Statisch', 'Beide auf der Bank unter einer Decke.', 12, 'Wind', '35 mm'],
+    [6, 'Nah', 'Aufsicht', 'Statisch', 'Der Koffer geht auf: das Akkordeon.', 5, 'Zwei Schlösser', '50 mm'],
+    [7, 'Halbtotale', 'Augenhöhe', 'Fahrt', 'Gesche an der Reling, hinter ihr spielt Onno.', 14, 'Akkordeon', '35 mm'],
+    [8, 'Halbnah', 'Aufsicht', 'Neigen', 'Gesche schläft, Onno trägt ihre Mütze.', 6, 'Wasser am Rumpf', '50 mm'],
+    [9, 'Totale', 'Augenhöhe', 'Statisch', 'Beide gehen den Deich hinauf.', 9, 'Akkordeonthema', '24 mm'],
+    [9, 'Detail', 'Aufsicht', 'Statisch', 'Die Fahrkarte auf dem Poller, die Münze darauf.', 6, 'Möwen', '85 mm']
+  ].forEach(([s, groesse, winkel, bewegung, text, sek, ton, objektiv], i) => el(f, 'shots', 'b-s' + i, { szene: sz[s], groesse, winkel, bewegung, text, sek, ton, objektiv, bild: 'bsp-s' + i, gedreht: s < 3 }));
+
+  [['Kamera', 'Filmkamera', 1], ['Kamera', 'Drohne mit 3 Akkus', 1], ['Objektive', 'Objektivsatz 24/35/50/85 mm', 1], ['Speicher', 'Speicherkarten 256 GB', 4], ['Strom und Akkus', 'Kamera-Akkus', 6], ['Ton', 'Funkstrecke mit Ansteckmikrofon', 2], ['Ton', 'Richtmikrofon mit Angel', 1], ['Licht', 'LED-Leuchte mit Stativ', 2], ['Licht', 'Nebelmaschine', 1, 'Theaterverein'], ['Grip', 'Stativ und Schulterstütze', 1], ['Requisite', 'Koffer mit Akkordeon', 1, 'Musikschule'], ['Kostüm', 'Troyer und zwei Mützen', 1]].forEach(([gruppe, name, menge, leih], i) => el(f, 'technik', 'b-te' + (i + 1), { gruppe, name, menge, leih: leih || '', gepackt: true }));
+  [['Hilke Saathoff', 'Darsteller', 'unterschrieben', -12, 'bsp-u1'], ['Fokko Janssen', 'Darsteller', 'unterschrieben', -12, 'bsp-u2'], ['Ubbo Kruse', 'Darsteller', 'unterschrieben', -1, 'bsp-u3'], ['Förderverein Museumsfähre', 'Drehort / Hausrecht', 'unterschrieben', -18, ''], ['Gemeinde Lüttsand', 'Drehort / Hausrecht', 'offen', 0, '']].forEach(([person2, art, status, d, unterschrift], i) => el(f, 'freigaben', 'b-fg' + (i + 1), { person: person2, art, status, datum: d ? t(d) : '', unterschrift, umfang: 'Kurzfilm „Die letzte Fähre“, Festivals, Sendung und Online' }));
+  [['1.1', 0, 1, 'Tonfehler', 'A001', 'Möwen über dem Dialog'], ['1.1', 0, 2, 'brauchbar', 'A002', ''], ['1.1', 0, 3, 'gut', 'A003', 'Nebel perfekt'], ['1.2', 0, 1, 'gut', 'A004', ''], ['1.3', 0, 1, 'Bildfehler', 'A005', 'Fokus auf dem Ärmel'], ['1.3', 0, 2, 'gut', 'A006', ''], ['2.1', 1, 1, 'brauchbar', 'A007', ''], ['2.1', 1, 2, 'gut', 'A008', ''], ['2.2', 1, 1, 'gut', 'A009', ''], ['2.3', 1, 1, 'gut', 'A010', 'Münze glänzt schön'], ['3.1', 2, 1, 'gut', 'D001', 'Drohne'], ['3.2', 2, 1, 'gut', 'A011', '']].forEach(([einstellung, s, take, urteil, tc, notiz], i) => el(f, 'klappen', 'b-kl' + i, { datum: t(-1), szene: sz[s], einstellung, take, urteil, tc, karte: tc[0] === 'D' ? 'Drohne 1' : 'Karte 1', notiz }));
+  el(f, 'fluege', 'b-fl1', { datum: t(-1), start: '16:40', ende: '16:52', ort: 'Fähranleger Muschelhafen', pilot: 'Mara Lübben', drohne: 'Drohne 1', erlaubnis: true, notiz: 'Keine Vorkommnisse, Wind mäßig.' });
+
+  [['Entwicklung', 'Drehbuch und Recherche', 900, 900], ['Rechte', 'Kurzgeschichte „Ebbe“', 500, 500], ['Gagen Darsteller', 'Drei Rollen', 2000, 0], ['Gagen Team', 'Schnitt und Ton', 500, 0], ['Technik', 'Licht und Nebel', 650, 480], ['Drehorte', 'Museumsfähre', 300, 300], ['Reise und Verpflegung', 'Catering 3 Tage, Überfahrt', 560, 172], ['Ausstattung', 'Kostüm und Requisiten', 350, 290], ['Musik', 'Komposition', 500, 0], ['Versicherung', 'Produktionshaftpflicht', 180, 180], ['Reserve', '10 Prozent', 600, 0]].forEach(([gruppe, posten, p2, i2], i) => el(f, 'kalk', 'b-k' + i, { gruppe, posten, planCent: p2 * 100, istCent: i2 * 100 }));
+  [['Kurzfilmförderung Küste (erfunden)', 'Förderung', -40, 500000, 'zugesagt', 'Drehbuch, Kalkulation, Zeitplan'], ['Stiftung Wattenmeer (erfunden)', 'Stipendium', -35, 150000, 'abgelehnt', 'Exposé'], ['Kurzfilmtage Muschelhafen (erfunden)', 'Festival', 70, 2500, 'geplant', 'Fertiger Film, Standbilder, Inhaltsangabe'], ['Sender Deichwelle, Kurzfilmnacht', 'Redaktion', 80, 0, 'geplant', 'Sichtungslink']].forEach(([name, art, frist, betragCent, status, unterlagen], i) => el(f, 'foerder', 'b-fo' + (i + 1), { name, art, frist: t(frist), betragCent, status, unterlagen }));
+  [['Drehgenehmigung Inselhafen nachfragen', 0, 'Du', false], ['Muster vom ersten Drehtag sichten', 1, 'Du', false], ['Akkordeon bei der Musikschule abholen', 1, 'Insa', false], ['Überfahrt mit der Wasserwacht bestätigen', 1, 'Mara', false], ['Material an Pia übergeben', 4, 'Jelto', false], ['Kostümprobe', -10, 'Insa', true], ['Leseprobe', -20, 'Du', true]].forEach(([titel, d, wer, fertig], i) => el(f, 'aufgaben', 'b-a' + (i + 1), { titel, bis: t(d), wer, fertig }));
+
+  el(f, 'lizenzen', 'b-l1', { was: 'Kurzgeschichte „Ebbe“', richtung: 'Ich darf nutzen', art: 'Stoff / Buchvorlage', partner: 'Autorin Wiebke Doden', nutzung: 'Verfilmung, Festivals, Sendung, Online', gebiet: 'Weltweit', von: t(-90), bis: t(640), exklusiv: true, kostenCent: 50000, status: 'schriftlich geklärt', nennung: '„Nach einer Erzählung von Wiebke Doden“' });
+  el(f, 'lizenzen', 'b-l2', { was: 'Shanty „Weite See“', richtung: 'Ich darf nutzen', art: 'Musik', partner: 'Chor Muschelhafen', nutzung: 'Abspann', gebiet: 'Deutschland', status: 'angefragt' });
   el(f, 'lizenzen', 'b-l3', { was: 'Festivalvorführung', richtung: 'Ich erlaube anderen', art: 'Kino / Vorführung', partner: 'Kurzfilmtage Muschelhafen', gebiet: 'Deutschland', von: t(120), bis: t(125), status: 'schriftlich geklärt' });
-  el(f, 'musik', 'b-m1', { titel: 'Thema Gesche', komponist: 'R. Ukena', sek: 140, art: 'Hintergrund', lizenz: 'eigene Komposition' });
+  el(f, 'lizenzen', 'b-l4', { was: 'Archivfoto der alten Fähre', richtung: 'Ich darf nutzen', art: 'Foto / Grafik', partner: 'Heimatverein Muschelhafen', nutzung: 'Als Rahmenbild in der Kiste', gebiet: 'Weltweit', kostenCent: 4000, status: 'schriftlich geklärt', nennung: 'Heimatverein Muschelhafen' });
+  [['Thema Gesche', 'R. Ukena', 140, 'Hintergrund', 'eigene Komposition', '00:00:40'], ['Akkordeon auf dem Deck', 'R. Ukena', 95, 'Vordergrund', 'eigene Komposition', '00:07:10'], ['Weite See', 'überliefert', 80, 'Abspann', 'noch klären', '00:09:20']].forEach(([titel, komponist, sek, art, lizenz, tc], i) => el(f, 'musik', 'b-m' + (i + 1), { titel, komponist, sek, art, lizenz, tc }));
+  [['2', '4,5', 'Die letzte. Nummer 44.812.'], ['5', '7', 'Für wen? Fährt doch keiner.'], ['7,5', '10', 'Dachte, du willst sie vielleicht behalten.'], ['18', '20', 'Nehmen Sie noch einen mit?'], ['20,5', '23', 'Wenn Sie nicht seekrank werden.'], ['23,5', '26', 'Ich bin es früher nie geworden.']].forEach(([von, bis, text], i) => el(f, 'untertitel', 'b-ut' + (i + 1), { von, bis, text }));
+  el(f, 'verwertung', 'b-vw1', { wo: 'Teaser auf der eigenen Webseite', datum: t(-6), art: 'Online', umfang: '30 Sekunden', meldung: 'nichts zu melden' });
+  /* Recherche zum Kurzfilm */
+  el(f, 'quellen', 'b-fq1', { name: 'Gespräch mit einem früheren Fährkapitän', art: 'Person', fundstelle: 'Tonaufnahme, 40 Minuten', abgerufen: t(-70), guete: 'hoch' });
+  el(f, 'quellen', 'b-fq2', { name: 'Gezeitentafel Muschelhafen (erfunden)', art: 'Dokument', fundstelle: 'Heft des Hafenamts, Seite 14', abgerufen: t(-12), guete: 'hoch' });
+  el(f, 'fakten', 'b-ff1', { behauptung: 'Eine flache Fähre kann bei Ebbe auf dem Sand aufsitzen, ohne Schaden zu nehmen.', status: 'belegt (2 Quellen)', quelle1: 'b-fq1', quelle2: 'b-fq2', notiz: 'Wichtig für die Glaubwürdigkeit der Nacht.' });
+  el(f, 'interviews', 'b-fin1', { person: 'Kapitän im Ruhestand Meinders', datum: t(-70), zeit: '15:00', ort: 'Seemannsheim', regel: 'frei zitierbar', fragen: 'Wie klingt die Maschine, wenn sie ausgeht?\nWas macht man eine Nacht lang auf dem Sand?', otoene: '00:12:30 „Man hört auf einmal, wie still es ist.“', status: 'geführt' });
+  el(f, 'anfragen', 'b-fan1', { an: 'Hafenamt Muschelhafen', gesendet: t(-40), frist: t(-33), fragen: 'Dürfen wir am Anleger mit Drohne drehen?', status: 'beantwortet', antwort: 'Ja, bis 20 Uhr und nicht über die Liegeplätze.' });
   /* --- Reportage --- */
   const r = projekt('b-p2', { titel: 'Wem gehört der Deich?', art: 'Reportage', status: 'Entwicklung', laengeMin: 28, abgabe: t(48), sperrfrist: t(50) });
   Object.assign(r.konzept, { logline: 'Der Deich schützt alle – aber wer bezahlt, wenn er höher werden muss?', relevanz: 'Die Beiträge sollen steigen, der Verband entscheidet in zwei Monaten.' });
@@ -1100,6 +1218,28 @@ function beispielDaten() {
   el(r, 'fakten', 'b-fk2', { behauptung: 'Der Deich wird auf 12 Kilometern erhöht.', status: 'belegt (2 Quellen)', quelle1: 'b-q1', quelle2: 'b-q2' });
   el(r, 'interviews', 'b-in1', { person: 'Antje Dirks', datum: t(5), zeit: '10:00', ort: 'Hof Dirks', regel: 'Zitate zur Freigabe', fragen: 'Was stand in dem Bescheid?\nWas bedeutet das für den Hof?', status: 'zugesagt' });
   el(r, 'anfragen', 'b-an1', { an: 'Deichverband Muschelhafen', gesendet: t(-6), frist: t(2), fragen: '1. Wie setzt sich die Erhöhung zusammen?\n2. Welche Zuschüsse wurden beantragt?', status: 'gesendet' });
+  r.konzept.expose = 'Der Deichverband will den Deich um einen Meter erhöhen. Die Beiträge sollen kräftig steigen. Wir begleiten eine Bäuerin, die nicht weiß, wie sie das bezahlen soll, und den Deichrichter, der sagt, dass es ohne nicht geht.';
+  r.konzept.zielgruppe = 'Regionalfernsehen, Zuschauer an der Küste'; r.konzept.genre = 'Sachlich, nah an den Menschen'; r.konzept.stil = 'Lange Einstellungen am Deich, Gespräche am Küchentisch';
+  BEAT_VORLAGEN['Reportage'].forEach(([name, prozent, frage], i) => el(r, 'beats', 'b-rb' + i, { name, prozent, frage, fertig: i < 4, text: ['Antje Dirks öffnet den Bescheid.', 'Der Beitrag soll sich verdoppeln.', 'Haushaltsplan und Pegelstände.', 'Zwei Höfe, ein Mietshaus.', '', '', ''][i] || '' }));
+  [['Baustelle am Deich, Bagger', 'Zwölf Kilometer sollen höher werden.', 8], ['Karte mit Deichlinie', 'Wer hinter dieser Linie wohnt, zahlt mit.', 6], ['Antje Dirks im Stall', 'O-Ton: Ich kann das Geld nicht zweimal ausgeben.', 14], ['Sonnenuntergang über dem Watt', 'Das Meer wartet nicht auf die Abstimmung.', 7]].forEach(([bild, ton, sek], i) => r.skript.av.push({ id: 'b-av' + (i + 3), bild, ton, sek }));
+  el(r, 'quellen', 'b-q3', { name: 'Pegelstände des Landesbetriebs (erfunden)', art: 'Behörde', fundstelle: 'Jahresbericht, Tabelle 4', abgerufen: t(-4), guete: 'hoch' });
+  el(r, 'interviews', 'b-in2', { person: 'Deichrichter Hayen', datum: t(-9), zeit: '14:00', ort: 'Baustelle', regel: 'frei zitierbar', fragen: 'Warum ein Meter?\nWas passiert ohne Erhöhung?', otoene: '00:02:10 „Ohne das saufen wir ab.“', status: 'geführt' });
+  el(r, 'aufgaben', 'b-ra1', { titel: 'Zweite Quelle für die 40 Prozent suchen', bis: t(4), wer: 'Du' });
+  el(r, 'kalk', 'b-rk1', { gruppe: 'Reise und Verpflegung', posten: 'Fahrten an die Küste', planCent: 18000, istCent: 6400 });
+  el(r, 'figuren', 'b-rf1', { name: 'Antje Dirks', rolle: 'Protagonist (echt)', alter: '46', will: 'Den Hof halten', braucht: 'Eine ehrliche Rechnung', sprache: 'Direkt, mit trockenem Humor' });
+  el(r, 'ideen', 'b-ri1', { titel: 'Pegellatte als roter Faden', art: 'Bild', text: 'Jedes Kapitel beginnt mit dem Wasserstand.' });
+  [[10, '1962', 'Deich', 'Die große Sturmflut'], [20, '1996', 'Verband', 'Letzte Deicherhöhung'], [30, 'Dieses Jahr', 'Familie Dirks', 'Der neue Bescheid kommt']].forEach(([pos, wann, strang, titel], i) => el(r, 'ereignisse', 'b-re' + i, { pos, wann, strang, titel }));
+  [['Recherche', -20, 8, false], ['Dreh', 12, 20, false], ['Schnitt', 22, 45, false]].forEach(([name, a2, b2, fertig], i) => el(r, 'phasen', 'b-rph' + i, { name, von: t(a2), bis: t(b2), fertig, wer: 'Du' }));
+  el(r, 'orte', 'b-ro1', { name: 'Hof Dirks', adresse: 'Deichstraße 7, 26999 Muschelhafen', lat: '53,63', lon: '7,14', genehmigung: 'erteilt', ansprech: 'Antje Dirks' });
+  el(r, 'team', 'b-rt1', { name: 'Mara Lübben', art: 'Team', rolle: 'Kamera', email: 'mara@example.org' });
+  el(r, 'team', 'b-rt2', { name: 'Antje Dirks', art: 'Interviewpartner', rolle: 'Landwirtin', email: 'antje@example.org' });
+  el(r, 'drehtage', 'b-rdt1', { datum: t(12), ruf: '09:00', erste: '10:00', schluss: '16:00', ort: 'b-ro1', hinweise: 'Gummistiefel mitbringen.' });
+  el(r, 'shots', 'b-rs1', { groesse: 'Weit', winkel: 'Vogelperspektive', bewegung: 'Drohne', text: 'Der Deich von oben, links Meer, rechts Höfe.', sek: 8, bild: 'bsp-o3' });
+  el(r, 'freigaben', 'b-rfg1', { person: 'Antje Dirks', art: 'Interview', status: 'offen' });
+  [['Kamera', 'Filmkamera', 1], ['Ton', 'Ansteckmikrofon', 2], ['Kamera', 'Drohne', 1]].forEach(([gruppe, name, menge], i) => el(r, 'technik', 'b-rte' + i, { gruppe, name, menge }));
+  el(r, 'foerder', 'b-rfo1', { name: 'Sender Deichwelle, Redaktion Land und Leute', art: 'Redaktion', frist: t(9), status: 'eingereicht', unterlagen: 'Exposé, Drehplan' });
+  el(r, 'lizenzen', 'b-rl1', { was: 'Luftaufnahmen der Sturmflut 1962', richtung: 'Ich darf nutzen', art: 'Filmausschnitt / Archiv', partner: 'Heimatarchiv (erfunden)', gebiet: 'Deutschland', status: 'angefragt' });
+  el(r, 'musik', 'b-rm1', { titel: 'Flutthema', komponist: 'R. Ukena', sek: 60, art: 'Hintergrund', lizenz: 'eigene Komposition' });
   r.check = { zwei: false, gehoert: true };
   x.aktiv = 'b-p1';
   x.projekte = saubereProjekte(x.projekte);
@@ -1113,6 +1253,90 @@ function beispielDaten() {
 }
 /** Leeres Listenelement ohne Vorbelegung (für die Beispiele) */
 function leeresElementNackt(k) { const o = {}; for (const f of LISTEN[k].felder) o[f.k] = f.a === 'c' ? false : f.a === 'n' ? null : f.a === 'g' ? 0 : ''; return o; }
+
+/* ---------- Gezeichnete Bilder zum Beispielprojekt (entstehen erst, wenn sie gebraucht werden) ---------- */
+function beispielBild(id) {
+  const m = /^bsp-([sfiou])(\d+)$/.exec(id); if (!m) return Promise.resolve(undefined);
+  const art = m[1], nr = Number(m[2]), W = art === 'f' ? 400 : 640, H = art === 'f' ? 400 : art === 'u' ? 200 : 360;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#2b2f33'; g.lineWidth = 3; g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, W, H);
+  const weg = (p, zu) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); if (zu) g.closePath(); };
+  const l = (...p) => { weg(p); g.stroke(); };
+  const fl = (farbe, ...p) => { weg(p, true); g.fillStyle = farbe; g.fill(); g.stroke(); };
+  const kreis = (x, y, r, farbe) => { g.beginPath(); g.arc(x, y, r, 0, 7); if (farbe) { g.fillStyle = farbe; g.fill(); } g.stroke(); };
+  const flaeche = (farbe, x, y, w, h) => { g.fillStyle = farbe; g.fillRect(x, y, w, h); };
+  const bogen = (x, y, r, a, b) => { g.beginPath(); g.arc(x, y, r, a, b); g.stroke(); };
+  const wellen = (y, n = 3) => { g.save(); g.lineWidth = 2; for (let r = 0; r < n; r++) for (let x = 20 + r * 37; x < W - 40; x += 92) bogen(x + 14, y + r * 24 - 10, 18, .6, 2.5); g.restore(); };
+  const nebel = (...ys) => { g.save(); g.strokeStyle = 'rgba(120,130,140,.45)'; g.lineWidth = 12; ys.forEach((y, i) => l(30 + i * 70, y, 260 + i * 110, y)); g.restore(); };
+  const regen = () => { g.save(); g.strokeStyle = 'rgba(70,100,130,.6)'; g.lineWidth = 2; for (let i = 0; i < 70; i++) { const x = (i * 97) % W, y = (i * 53) % H; l(x, y, x - 6, y + 18); } g.restore(); };
+  const mond = (x, y) => { kreis(x, y, 26, '#f4eecb'); };
+  const faehre = (x, y, s = 1, kipp = 0) => { g.save(); g.translate(x, y); g.rotate(kipp); g.scale(s, s); g.lineWidth = 3 / s;
+    fl('#8fa3ad', -170, 0, 170, 0, 135, 50, -140, 50); fl('#e9e6dc', -60, 0, -60, -62, 45, -62, 45, 0); fl('#c9d8de', -46, -50, -18, -50, -18, -28, -46, -28); fl('#c9d8de', -4, -50, 28, -50, 28, -28, -4, -28);
+    fl('#b9574a', 62, 0, 62, -46, 86, -46, 86, 0); l(-130, 0, -130, -28, -72, -28); l(-130, -14, -72, -14); l(112, 0, 112, -90); fl('#b9574a', 112, -90, 146, -80, 112, -70); g.restore(); };
+  const mensch = (x, y, s = 1, o = {}) => { g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 3 / s;
+    l(-12, 58, -18, 112, -30, 112); l(12, 58, 18, 112, 30, 112);
+    fl(o.farbe || '#6f8591', -26, -30, 26, -30, o.mantel ? 36 : 28, o.mantel ? 76 : 58, o.mantel ? -36 : -28, o.mantel ? 76 : 58);
+    l(-25, -24, ...(o.links || [-46, 16, -40, 46])); l(25, -24, ...(o.rechts || [46, 16, 40, 46]));
+    kreis(0, -55, 22, '#f2e2d0');
+    if (o.muetze) fl('#2f4a5e', -23, -62, -18, -82, 0, -88, 18, -82, 23, -62);
+    if (o.haar) { bogen(0, -55, 25, 3.5, 6); l(-24, -50, -28, -36); l(24, -50, 28, -36); }
+    if (o.bart) fl('#d8d8d4', -15, -46, 0, -24, 15, -46, 0, -40);
+    g.restore(); };
+  const gesche = (x, y, s, o) => mensch(x, y, s, { muetze: true, farbe: '#3f627a', ...o });
+  const onno = (x, y, s, o) => mensch(x, y, s, { bart: true, mantel: true, farbe: '#8a7a66', ...o });
+  const koffer = (x, y, s = 1) => { g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 3 / s; fl('#8b5e3c', -36, -22, 36, -22, 36, 26, -36, 26); l(-12, -22, -12, -34, 12, -34, 12, -22); l(-20, -22, -20, 26); l(20, -22, 20, 26); g.restore(); };
+  const hand = (x, y, s = 1, dreh = 0) => { g.save(); g.translate(x, y); g.rotate(dreh); g.scale(s, s); g.lineWidth = 3 / s;
+    fl('#f2e2d0', -60, 40, -60, -20, -22, -34, 40, -34, 52, -24, 8, -18, 60, -14, 64, -2, 14, 0, 58, 6, 58, 18, 12, 16, 44, 24, 40, 34, -6, 34, -20, 44);
+    fl('#3f627a', -130, 52, -130, -30, -60, -20, -60, 40); g.restore(); };
+  const gesicht = (x, y, r, o = {}) => { kreis(x, y, r, o.haut || '#f2e2d0'); const a = r * .38;
+    kreis(x - a, y - r * .12, r * .06, '#2b2f33'); kreis(x + a, y - r * .12, r * .06, '#2b2f33'); l(x - a - r * .15, y - r * .32, x - a + r * .15, y - r * .3); l(x + a - r * .15, y - r * .3, x + a + r * .15, y - r * .32);
+    l(x, y - r * .05, x - r * .08, y + r * .25, x + r * .08, y + r * .25); l(x - r * .25, y + r * .52, x + r * .25, y + r * .5);
+    if (o.muetze) fl('#2f4a5e', x - r * 1.05, y - r * .42, x - r * .85, y - r * 1.15, x, y - r * 1.38, x + r * .85, y - r * 1.15, x + r * 1.05, y - r * .42);
+    if (o.haar) { bogen(x, y, r * 1.12, 3.4, 6.05); l(x - r * 1.05, y - r * .2, x - r * 1.2, y + r * .6); l(x + r * 1.05, y - r * .2, x + r * 1.2, y + r * .6); }
+    if (o.bart) fl('#dcdcd6', x - r * .75, y + r * .35, x, y + r * 1.35, x + r * .75, y + r * .35, x + r * .3, y + r * .65, x - r * .3, y + r * .65); };
+  const akkordeon = (x, y, s = 1) => { g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 3 / s; fl('#9c3b32', -90, -50, -48, -50, -48, 50, -90, 50); fl('#9c3b32', 48, -50, 90, -50, 90, 50, 48, 50); for (let i = -48; i < 48; i += 16) l(i, -46, i + 8, 46, i + 16, -46); for (let i = -36; i < 40; i += 18) { kreis(-69, i, 5, '#f4eecb'); kreis(69, i, 5, '#f4eecb'); } g.restore(); };
+  const karte = (x, y, s = 1) => { g.save(); g.translate(x, y); g.rotate(-.12); g.scale(s, s); g.lineWidth = 3 / s; fl('#f4eecb', -70, -40, 70, -40, 70, 40, -70, 40); l(-52, -18, 52, -18); l(-52, 2, 20, 2); l(-52, 20, 40, 20); g.restore(); };
+  const muenze = (x, y, r) => { kreis(x, y, r, '#cfc7a8'); kreis(x, y, r * .72); g.fillStyle = '#2b2f33'; g.font = `bold ${r}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2', x, y); };
+  const poller = (x, y) => { fl('#6b7075', x - 40, y, x - 28, y - 80, x + 28, y - 80, x + 40, y); fl('#6b7075', x - 40, y - 80, x + 40, y - 80, x + 36, y - 98, x - 36, y - 98); };
+  const steg = y => { fl('#c7b49a', 0, y, 330, y, 330, y + 22, 0, y + 22); for (let x = 30; x < 330; x += 75) fl('#a89478', x, y + 22, x + 14, y + 22, x + 14, H, x, H); };
+  const himmel = (farbe, y) => flaeche(farbe, 0, 0, W, y);
+  const see = (farbe, y) => { flaeche(farbe, 0, y, W, H - y); l(0, y, W, y); };
+  const bank = (x, y) => { l(x - 130, y, x + 130, y); l(x - 130, y - 44, x + 130, y - 44); l(x - 110, y, x - 110, y + 46); l(x + 110, y, x + 110, y + 46); };
+  const fenster = () => { g.save(); g.lineWidth = 10; l(20, 20, 620, 20, 620, 210, 20, 210, 20, 20); l(220, 20, 220, 210); l(420, 20, 420, 210); g.restore(); };
+  const steuerrad = (x, y, r) => { kreis(x, y, r); kreis(x, y, r * .3, '#8b5e3c'); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; l(x + Math.cos(a) * r * .3, y + Math.sin(a) * r * .3, x + Math.cos(a) * r * 1.2, y + Math.sin(a) * r * 1.2); } };
+
+  if (art === 's') [
+    () => { himmel('#e4e7ea', 220); see('#cfd9de', 220); faehre(420, 214); steg(240); wellen(300); nebel(120, 165, 196); poller(80, 240); },
+    () => { himmel('#e4e7ea', 250); faehre(520, 240, .8); steg(270); gesche(230, 160, 1.1, { links: [-40, 0, -10, 10], rechts: [40, 0, 10, 10] }); fl('#c7a77d', 190, 150, 270, 150, 270, 196, 190, 196); l(205, 150, 205, 128, 236, 128, 236, 150); nebel(70, 100); },
+    () => { flaeche('#dfe3e6', 0, 0, W, H); hand(300, 200, 1.9); karte(400, 160, 1.3); },
+    () => { himmel('#e4e7ea', 220); see('#cfd9de', 220); faehre(500, 214, .9); steg(250); gesche(180, 138, 1, { rechts: [70, -50, 110, -66] }); g.save(); g.lineWidth = 6; g.strokeStyle = '#8b5e3c'; g.beginPath(); g.moveTo(290, 72); g.bezierCurveTo(360, 30, 380, 180, 440, 190); g.stroke(); g.restore(); },
+    () => { flaeche('#dfe3e6', 0, 0, W, H); koffer(330, 250, 3.4); hand(330, 118, 1.3, 1.35); },
+    () => { flaeche('#dfe3e6', 0, 0, W, H); hand(300, 220, 2.2); muenze(350, 190, 46); },
+    () => { flaeche('#c3d0d7', 0, 0, W, H); wellen(60, 12); g.save(); g.lineWidth = 2; l(330, 190, 620, 330); l(330, 205, 520, 355); g.restore(); faehre(290, 175, .55, .2); },
+    () => { himmel('#d9dee3', 190); see('#bccbd3', 190); steg(196); mensch(150, 118, .55, { rechts: [34, -50, 40, -80] }); gesche(500, 300, 2.3, { links: [-40, 20, -20, 40] }); wellen(270, 2); },
+    () => { flaeche('#8a96a0', 0, 0, W, H); fl('#c9d3d9', 200, 20, 440, 20, 440, 360, 200, 360); onno(310, 190, 1.45, { rechts: [40, 10, 20, -6] }); fl('#7b8f6a', 330, 150, 372, 150, 372, 230, 330, 230); fl('#2b2f33', 336, 134, 366, 134, 366, 150, 336, 150); regen(); },
+    () => { flaeche('#4f5f58', 0, 0, W, H); gesicht(320, 185, 125, { bart: true, haut: '#cfe0c4' }); kreis(70, 300, 26, '#8fd19a'); kreis(570, 80, 14, '#8fd19a'); },
+    () => { flaeche('#59636b', 0, 0, W, H); fl('#3a4147', 0, 250, 640, 210, 640, 360, 0, 360); fl('#b9574a', 340, 120, 372, 112, 410, 250, 378, 258); kreis(356, 108, 26, '#2b2f33'); hand(268, 140, 1.6, .25); kreis(520, 270, 36, '#8fd19a'); kreis(120, 300, 30, '#f4eecb'); },
+    () => { flaeche('#3e4c63', 0, 0, W, 200); flaeche('#8d8a80', 0, 200, W, 160); l(0, 200, W, 200); mond(520, 80); faehre(280, 240, .85, -.09); g.save(); g.strokeStyle = 'rgba(255,255,255,.55)'; wellen(300, 2); g.restore(); l(60, 330, 200, 320); l(380, 340, 600, 326); },
+    () => { flaeche('#4a586e', 0, 0, W, H); mond(560, 60); bank(320, 250); gesche(260, 190, 1.05); onno(380, 190, 1.05); fl('#a4584e', 215, 210, 430, 210, 455, 310, 195, 310); },
+    () => { flaeche('#6b5646', 0, 0, W, H); fl('#8b5e3c', 110, 40, 530, 40, 500, 160, 140, 160); fl('#8b5e3c', 110, 170, 530, 170, 560, 330, 80, 330); fl('#9c3b32', 140, 186, 500, 186, 520, 314, 120, 314); akkordeon(320, 250, 1.35); karte(320, 96, .7); },
+    () => { flaeche('#4a586e', 0, 0, W, 230); see('#2f3d4f', 230); mond(90, 70); l(0, 250, 640, 250); for (let x = 20; x < 640; x += 90) l(x, 250, x, 360); gesche(200, 200, 1.35, { links: [-20, 30, 20, 50], rechts: [30, 30, 50, 50] }); onno(470, 230, 1.05, { links: [-60, 10, -30, 20], rechts: [60, 10, 30, 20] }); akkordeon(470, 245, .75); },
+    () => { himmel('#dfe3e6', 360); see('#cfd9de', 300); bank(250, 250); g.save(); g.translate(250, 210); g.rotate(-1.35); gesche(0, 0, 1); g.restore(); onno(490, 190, 1.2, { muetze: true, rechts: [-10, 10, -120, 20] }); wellen(322, 2); },
+    () => { himmel('#f2e6c8', 250); kreis(110, 120, 40, '#f0c95c'); fl('#9fb489', 0, 300, 160, 250, 480, 190, 640, 180, 640, 360, 0, 360); l(160, 360, 440, 200); l(240, 360, 470, 200); gesche(380, 170, .55); onno(440, 160, .55); koffer(352, 196, .45); },
+    () => { himmel('#f2e6c8', 180); see('#cfd9de', 180); flaeche('#c7b49a', 0, 290, W, 70); l(0, 290, W, 290); poller(320, 310); karte(320, 196, .8); muenze(338, 198, 22); wellen(230, 2); }
+  ][nr]?.();
+  if (art === 'f') { flaeche(['#d5e0e6', '#e6ddcf', '#dde4d6'][nr - 1] || '#eee', 0, 0, W, H); fl(['#3f627a', '#8a7a66', '#56645a'][nr - 1] || '#777', 50, 400, 90, 320, 160, 290, 240, 290, 310, 320, 350, 400); gesicht(200, 195, 100, nr === 1 ? { muetze: true, haar: true } : nr === 2 ? { bart: true } : { muetze: true }); }
+  if (art === 'i') [null, () => { himmel('#f2e6c8', 230); see('#cfd9de', 230); flaeche('#c7b49a', 0, 290, W, 70); l(0, 290, W, 290); poller(200, 310); karte(200, 196, .8); muenze(218, 198, 22); }, () => { muenze(320, 180, 120); l(80, 60, 130, 100); l(560, 60, 510, 100); l(80, 300, 130, 260); }, () => { akkordeon(180, 200, 1.4); g.fillStyle = '#2b2f33'; g.font = 'bold 90px sans-serif'; g.fillText('≠', 340, 230); fl('#9aa4ab', 460, 280, 480, 130, 540, 130, 560, 280); fl('#9aa4ab', 470, 130, 510, 100, 550, 130); l(440, 90, 590, 310); }][nr]?.();
+  if (art === 'o') [null, () => { himmel('#cfe0ea', 200); see('#a9c0cc', 200); steg(220); faehre(450, 196, .7); poller(90, 220); fl('#e9e6dc', 160, 220, 160, 130, 270, 130, 270, 220); fl('#b9574a', 148, 130, 215, 90, 282, 130); wellen(290); }, () => { himmel('#cfe0ea', 230); see('#a9c0cc', 230); faehre(320, 240, 1.45); wellen(330, 1); }, () => { himmel('#e5ecef', 190); fl('#9fb489', 0, 250, 180, 170, 640, 210, 640, 360, 0, 360); see('#a9c0cc', 300); steg(285); fl('#e9e6dc', 430, 190, 430, 130, 520, 130, 520, 190); fl('#b9574a', 418, 130, 475, 92, 532, 130); }][nr]?.();
+  if (art === 'u') { flaeche('#ffffff', 0, 0, W, H); g.lineWidth = 4; g.strokeStyle = '#17325c'; g.beginPath(); g.moveTo(60, 130); for (let i = 1; i <= 8; i++) g.bezierCurveTo(30 + i * 60, 40 + (i * nr * 37) % 90, 110 + i * 60, 180 - (i * nr * 23) % 80, 60 + i * 62, 110 + (i * nr * 17) % 40); g.stroke(); l(90, 160, 520, 150 - nr * 6); }
+
+  return new Promise(ok => c.toBlob(async blob => {
+    if (!blob) return ok(undefined);
+    const b = { id, name: `Beispiel-${id.slice(4)}.png`, typ: 'image/png', blob, zeit: Date.now() };
+    try { await belegeSchreiben([b]); } catch (e) { /* dann eben nur für diesen Aufruf */ }
+    ok(b);
+  }, 'image/png'));
+}
 
 /* ---------- Symbole ---------- */
 const SYM = {
