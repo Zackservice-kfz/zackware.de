@@ -676,7 +676,7 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .fotohero :is(.lead,.for,.crumb,.crumb a,.pr small,.ah.big span){color:#D3DBE4}.fotohero .crumb a:hover{color:#fff}
 .fotohero :is(.ashot,.desk,.astage .box){display:none}
 @media (min-width:1001px){
- .fotohero::before{left:33%;background:linear-gradient(90deg,#0E1722 0,rgba(14,23,34,.72) 11%,rgba(14,23,34,0) 27%),url(img/nornet-pro-arbeitsplatz.jpg) left center/cover no-repeat}
+ .fotohero::before{left:33%;background:linear-gradient(90deg,#0E1722 0,rgba(14,23,34,.72) 11%,rgba(14,23,34,0) 27%),url(img/nornet-pro-arbeitsplatz.jpg?v=2) left center/cover no-repeat}
 }
 @media (min-width:1600px){.fotohero::before{left:39%}}
-@media (max-width:1000px){.fotohero .stage.astage{height:62vw;min-height:250px;background:url(img/nornet-pro-arbeitsplatz.jpg) 40% center/cover no-repeat}}
+@media (max-width:1000px){.fotohero .stage.astage{height:62vw;min-height:250px;background:url(img/nornet-pro-arbeitsplatz.jpg?v=2) 40% center/cover no-repeat}}
