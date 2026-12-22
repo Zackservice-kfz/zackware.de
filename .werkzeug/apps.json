@@ -120,6 +120,16 @@
   "price": "299 €"
  },
  {
+  "slug": "zackfilm",
+  "color": "#155E6B",
+  "name": "ZackFilm",
+  "new": true,
+  "tagline": "Vom ersten Einfall bis zur Rechnung",
+  "shot": "zackfilm-start.jpg",
+  "text": "Konzept, Drehbuch, Storyboard, Drehplan, Recherche und Büro in einer App. Für Filmemacher, Autoren und Journalisten.",
+  "price": "249 €"
+ },
+ {
   "slug": "zackcreator",
   "color": "#6A3577",
   "name": "ZackCreator",

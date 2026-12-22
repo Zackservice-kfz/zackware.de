@@ -2638,6 +2638,7 @@
    "Internet geht nicht"
   ]
  },
+ "zackfilm": {"wer": ["Filmemacher", "Filmschaffende", "Filmproduktion", "Regisseur", "Drehbuchautor", "Autor", "Journalist", "Reporter", "Dokumentarfilmer", "Videograf", "Kameramann", "Filmstudent", "Freischaffende", "Künstler"], "was": ["Drehbuch", "Exposé", "Treatment", "Storyboard", "Shotliste", "Drehplan", "Tagesdispo", "Drehort", "Casting", "Filmklappe", "Teleprompter", "Untertitel", "Nutzungsrechte", "Lizenzen", "Recherche", "Faktencheck", "Quellen", "Filmförderung", "Sonnenstand"], "auch": ["Film", "Kurzfilm", "Doku", "Reportage", "Video", "Imagefilm", "Drehtag", "Kalkulation", "Rechnung", "Buchhaltung", "GEMA"]},
  "zackcreator": {
   "wer": [
    "YouTuber",

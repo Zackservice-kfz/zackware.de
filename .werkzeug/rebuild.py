@@ -10,8 +10,10 @@ e = lambda s: html.escape(str(s), quote=True)
 
 # ---------- Welten (Sortierung der Apps) ----------
 WORLDS = [
-  ('firma', 'Firma & Handwerk', 'Für Betriebe, die anpacken', 'Angebote, Aufträge, Rechnungen, Lager und Kunden – für Handwerk, Kfz- und PC-Werkstatt, Handel, Creator und das ganze Büro.', '#E2541B', '#FF9A3D', 'brief',
-   ['zackbuero', 'zackservice', 'zackservice-kfz', 'zackelektro', 'zackplan', 'zackwerkstatt-it', 'hausmeister-pro', 'zackhandel', 'zackvertrieb', 'zackcreator', 'zackbestatter']),
+  ('firma', 'Firma & Handwerk', 'Für Betriebe, die anpacken', 'Angebote, Aufträge, Rechnungen, Lager und Kunden – für Handwerk, Kfz- und PC-Werkstatt, Handel und das ganze Büro.', '#E2541B', '#FF9A3D', 'brief',
+   ['zackbuero', 'zackservice', 'zackservice-kfz', 'zackelektro', 'zackplan', 'zackwerkstatt-it', 'hausmeister-pro', 'zackhandel', 'zackvertrieb', 'zackbestatter']),
+  ('kreativ', 'Kreative & Freischaffende', 'Für Film, Text und Social Media', 'Für Filmemacher, Autoren, Journalisten und Creator: vom ersten Einfall über Drehbuch und Drehplan bis zur Rechnung und Buchhaltung – dein Stoff bleibt auf deinem Rechner.', '#155E6B', '#7FD3DF', 'spark',
+   ['zackfilm', 'zackcreator']),
   ('normen', 'Normen & Nachweise', 'Für alle, die Prüfer erwarten', 'Qualitätsmanagement nach ISO, Fristen und Unterweisungen für Amt und Prüfer, EU-Pflichten wie Produktsicherheit, Verpackung und KI-Schulung: alles dokumentiert, mit Nachweis auf Knopfdruck – ohne Cloud.', '#0F766E', '#5EEAD4', 'shield',
    ['zackqm', 'zackamt', 'zackeu']),
   ('recht', 'Kanzlei & Recht', 'Für Anwälte, Betreuer und Sachverständige', 'Für Anwälte, Berufsbetreuer, Nachlasspfleger und Sachverständige: Fristen, Akten, Gutachten, Vergütung nach RVG, VBVG und JVEG, Berichte und Rechnungslegung. Die Daten bleiben im Büro, keine Cloud.', '#8B1E3F', '#E7C75A', 'scale',
@@ -57,7 +59,7 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 51  # nach Stil-Änderungen hochzählen
+CSSV = 52  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'

@@ -719,6 +719,7 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .ff.f-hf{--fg:#1B1512;--foto:url(img/hufschmied-pro-schmiede.jpg);--fl:440px;--fr:-102px;--f1:310px;--f2:388px;--fp:right 20%;--fm:75%}
 .ff.f-hm{--fg:#0E1F17;--foto:url(img/hausmeister-pro-buero.jpg);--fl:507px;--fr:-35px;--f1:377px;--f2:455px;--fp:right 20%;--fm:75%}
 .ff.f-zc{--fg:#1A1420;--foto:url(img/zackcreator-studio.jpg);--fl:430px;--fr:-112px;--f1:300px;--f2:378px;--fp:right 20%;--fm:75%}
+.ff.f-zf{--fg:#141A1D;--foto:url(img/zackfilm-studio.jpg);--fl:430px;--fr:-112px;--f1:300px;--f2:378px;--fp:right 20%;--fm:75%}
 .ff.fotohero{background:var(--fg)}
 .ff .ah.big h1{font-size:clamp(34px,3.9vw,56px)}@media (min-width:1341px){.ff .ah.big span{display:block;max-width:375px}}
 @media (min-width:1341px){
@@ -778,3 +779,4 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .f-hf .btn[href*="demo/"]{background:#A8501A;box-shadow:0 5px 0 #5E2B0C}
 .f-hm .btn[href*="demo/"]{background:#2F6B1A;box-shadow:0 5px 0 #1A3E0D}
 .f-zc .btn[href*="demo/"]{background:#6A3577;box-shadow:0 5px 0 #40204A}
+.f-zf .btn[href*="demo/"]{background:#155E6B;box-shadow:0 5px 0 #0C3B44}
