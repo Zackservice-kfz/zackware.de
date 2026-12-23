@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ZackPresse – Demo</title>
+<meta name="theme-color" content="#2f4a8a">
+<meta name="description" content="ZackPresse – Recherche, Belege und Büro für Journalisten. Offline, ohne Abo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232f4a8a'/%3E%3Cpath d='M8 7h16v18H8zM11 12h10M11 16h5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M15 21l2.5 2.5L23 17' fill='none' stroke='%239fd0ff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>window.__ZP_DEMO__=true;</script>
+<style>
+:root{--grund:#d8dbdf;--flaeche:#f3f4f5;--feld:#fff;--tinte:#20242a;--leise:#5a626c;--linie:#c3c8ce;--akzent:#2f4a8a;--akzent-tinte:#fff;--link:#243a70;--gewaehlt:#d6deef;--rot:#a3241c;--rot-f:#f6dcd9;--gelb:#7a5200;--gelb-f:#f5e6bf;--p-gruen:#2e8b57;--p-gelb:#e0a100;--p-rot:#c8372d;--p-grau:#8b939c;--leiste:#2a2e35;--leiste-t:#d5d9de;color-scheme:light}
+[data-theme=dunkel]{--grund:#1a1d21;--flaeche:#25292f;--feld:#1c2024;--tinte:#e6e8eb;--leise:#a4acb6;--linie:#3b414a;--akzent:#4a6cc0;--link:#a9c1ff;--gewaehlt:#25304d;--rot:#ff9f96;--rot-f:#4a2523;--gelb:#f0c665;--gelb-f:#453817;--p-gruen:#4db57d;--p-gelb:#e8b42f;--p-rot:#ec6a5f;--leiste:#121417;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--grund);color:var(--tinte);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+h1,h2,h3,p,dl,dd,ul{margin:0}ul{padding:0;list-style:none}
+h1{font-size:26px;line-height:1.2;font-weight:650;letter-spacing:-.01em}h2{font-size:17px;font-weight:650}h3{font-size:15px;font-weight:650}
+small{font-size:13px;color:var(--leise)}.klein{font-size:13px;color:var(--leise);max-width:85ch}.nichts{color:var(--leise)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--feld);border:1px solid var(--linie);border-radius:6px;padding:8px 14px;min-height:40px}
+button:hover{border-color:var(--leise)}button:disabled{opacity:.5;cursor:default}
+button.haupt{background:var(--akzent);border-color:var(--akzent);color:var(--akzent-tinte);font-weight:600}button.haupt:hover{filter:brightness(1.12)}
+button.gefahr{background:#a3241c;border-color:#a3241c;color:#fff;font-weight:600}button.gefahr-text{border-color:transparent;background:none;color:var(--rot)}
+button.link{border:0;background:none;padding:0;min-height:0;color:var(--link);font-weight:600;text-align:left;overflow-wrap:anywhere}button.link:hover,a:hover{text-decoration:underline}a{color:var(--link)}
+:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}[data-theme=dunkel] :focus-visible{outline-color:var(--link)}
+.sym{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rot{color:var(--rot)}.bald{color:var(--gelb)}small.rot,small .rot{color:var(--rot)}small.bald{color:var(--gelb)}
+/* Leiste */
+.leiste{position:fixed;inset:0 auto 0 0;width:224px;background:var(--leiste);color:var(--leiste-t);display:flex;flex-direction:column;padding:18px 12px;overflow-y:auto}
+.marke{display:flex;align-items:center;gap:10px;font-size:18px;color:#fff;padding:0 8px 20px}.logo{width:32px;height:32px;flex:none}
+.nav{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:inherit;text-align:left;padding:10px;margin-bottom:2px;min-height:44px}
+.nav:hover{background:#ffffff14}.nav.an{background:#ffffff21;color:#fff;font-weight:600}.leiste :focus-visible{outline-color:#9fd0ff}
+.fuss{margin-top:auto;padding:16px 8px 0;font-size:12.5px;color:#aab1ba;display:grid;gap:6px}.hell{background:none;border-color:#ffffff33;color:var(--leiste-t);font-size:13px}
+main{margin-left:224px;padding:26px 32px 90px;max-width:1480px}
+.kopf{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px;flex-wrap:wrap}.kopf p{color:var(--leise);margin-top:3px}.knoepfe,.reihe{display:flex;gap:10px;flex-wrap:wrap}
+.band{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--gewaehlt);border-radius:6px;padding:10px 14px;margin-bottom:20px}.band span{flex:1 1 280px}.band.rot{background:var(--rot-f);color:var(--tinte)}
+/* Übersicht */
+.karten{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.karte{display:grid;gap:3px;text-align:left;background:var(--flaeche);padding:15px 17px;align-content:start}.karte span{color:var(--leise)}.karte strong{font-size:27px;line-height:1.25;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.karte.alarm strong{color:var(--rot)}
+.tafel{background:var(--flaeche);border:1px solid var(--linie);border-radius:6px;padding:18px 20px;margin-bottom:18px}.tafel>h2{margin-bottom:12px}.tafel>p{max-width:75ch;margin-bottom:10px}.tafel>.klein{margin:10px 0 0}
+.dreier{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}.dreier h3{padding-bottom:8px;border-bottom:1px solid var(--linie)}.dreier .nichts{padding:10px 0}.zahl{font-weight:400;color:var(--leise)}
+.dreier li{border-bottom:1px solid var(--linie)}.dreier li:last-child{border:0}.dreier li button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;border-radius:0;background:none;padding:9px 0;text-align:left}.dreier li button:hover b{text-decoration:underline}
+.was{min-width:0}.was b,.was span{display:block;overflow-wrap:anywhere}.was span{font-size:13px;color:var(--leise)}.wann{text-align:right;font-size:13px;color:var(--leise);white-space:nowrap}.wann b{display:block;font-size:15px;color:var(--tinte);font-variant-numeric:tabular-nums}.wann.rot,.wann.rot b{color:var(--rot)}.wann.bald,.wann.bald b{color:var(--gelb)}
+.pipe{display:grid;grid-template-columns:repeat(8,1fr);border:1px solid var(--linie);border-radius:6px;overflow:hidden;background:var(--linie);gap:1px}.pipe button{border:0;border-radius:0;display:grid;gap:1px;text-align:left;padding:10px 12px}.pipe button:hover{background:var(--gewaehlt)}.pipe b{font-size:21px;line-height:1.3}.pipe span{font-size:13.5px}.pipe :focus-visible{outline-offset:-3px}
+/* Listen */
+.filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.filter input{flex:1 1 220px;max-width:380px}.stufen{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 100%}
+.stufen button{padding:5px 11px;min-height:36px;background:var(--flaeche)}.stufen button b{font-weight:400;color:var(--leise);margin-left:2px}.stufen button[aria-pressed=true],.stufen button.an{background:var(--gewaehlt);border-color:var(--akzent);font-weight:600}
+.kurz{display:flex;align-items:center;gap:8px}.auswahl{margin-bottom:10px;color:var(--leise)}.auswahl b{color:var(--tinte)}
+.liste{width:100%;border-collapse:collapse;background:var(--flaeche);border:1px solid var(--linie);margin-bottom:10px}
+.liste th{text-align:left;font-size:13px;font-weight:600;color:var(--leise);padding:9px 14px;border-bottom:1px solid var(--linie)}.liste td{padding:10px 14px;vertical-align:top;border-bottom:1px solid var(--linie);overflow-wrap:break-word}.liste tr:last-child td{border-bottom:0}.liste small{display:block}.liste small .sym{width:15px;height:15px;vertical-align:-2.5px}.liste .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.punkt{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--p-grau);margin-right:7px}.punkt.gruen{background:var(--p-gruen)}.punkt.gelb{background:var(--p-gelb)}.punkt.rot{background:var(--p-rot)}
+.leer{background:var(--flaeche);border:1px solid var(--linie);border-radius:6px;padding:34px 20px;text-align:center;display:grid;gap:14px;justify-items:center;color:var(--leise)}
+.summen{display:flex;gap:36px;flex-wrap:wrap;margin:16px 0 14px}.summen dt{font-size:13px;color:var(--leise)}.summen dd{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+/* Formulare */
+input,select,textarea{width:100%;background:var(--feld);border:1px solid var(--linie);border-radius:6px;padding:8px 10px;min-height:40px}select{cursor:pointer}textarea{resize:vertical;display:block}
+input[readonly]{background:transparent;color:var(--leise)}::placeholder{color:var(--leise);opacity:.8}.kurz select,.liste select{width:auto}.liste select{min-height:36px;padding:5px 8px}
+[aria-invalid=true]{border-color:var(--p-rot)}
+.raster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;align-items:start}.raster.drei{grid-template-columns:repeat(3,minmax(0,1fr))}.voll{grid-column:1/-1}.zwei{grid-column:span 2}
+.feld{display:block}.feld>span{display:block;font-size:13.5px;margin-bottom:4px}.feld small{display:block;margin-top:3px}.fehler{display:block;font-style:normal;font-size:13px;color:var(--rot)}.fehler:empty{display:none}
+.haken{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}.haken input{width:19px;height:19px;min-height:0;flex:none;accent-color:var(--akzent)}.belegzeile small{display:block;margin-left:29px}
+.tafel form .reihe,.schnell .reihe{margin-top:14px}.knoepfe:empty{display:none}.rechnung{color:var(--leise)}
+.warnung{display:flex;gap:12px;background:var(--rot-f);border:2px solid var(--p-rot);border-radius:6px;padding:12px 14px}.warnung .sym{color:var(--p-rot);width:26px;height:26px}.warnung p{margin-top:4px}
+/* Finanzen, Angebote, Kennzahlen */
+.ksk{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}.ksk>div{flex:1 1 320px}.ksk strong{font-size:27px;font-weight:650;font-variant-numeric:tabular-nums}
+.tun{white-space:nowrap;text-align:right}.tun button{min-height:36px;padding:4px 11px;margin-left:6px}.abstand{margin-top:14px}.nurLeser{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}button.link.rot{color:var(--rot)}
+.raster.vier{grid-template-columns:repeat(4,minmax(0,1fr))}.raster.einspaltig{grid-template-columns:minmax(0,1fr)}.stufen.frei{flex:0 1 auto}
+.pakete{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.paket{display:flex;flex-direction:column;border:1px solid var(--linie);border-radius:6px;background:var(--feld)}.paket>button:first-child{flex:1;display:flex;flex-direction:column;gap:4px;border:0;background:none;text-align:left;padding:12px 14px 4px}.paket>button:first-child:hover b{text-decoration:underline}.paket span{font-size:13px;color:var(--leise);flex:1}.paket strong{font-size:17px;font-variant-numeric:tabular-nums}.paket .link{font-weight:400;font-size:13px;padding:6px 14px 11px;align-self:start}
+.angebot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}.angebot h3{margin:20px 0 10px}.angebot form>.feld{margin-top:10px}#nullFeld{margin-top:10px}.vorschau>.reihe{margin-bottom:14px}
+.pos{display:grid;grid-template-columns:minmax(0,1fr) 62px 104px 36px;gap:8px;margin-bottom:12px}.pos textarea{grid-column:1/4}.pos .fehler{grid-column:1/-1}.pos .sym-knopf{align-self:center}
+.blatt{background:#fff;color:#1b1e22;padding:9%;font-size:13px;line-height:1.5;border:1px solid var(--linie);overflow-wrap:anywhere}.blatt p{margin:0 0 12px}.blatt .absender{text-align:right;margin-bottom:28px}.blattKopf{display:flex;justify-content:space-between;gap:24px;margin-bottom:28px}.blatt address{font-style:normal}.blatt dl{display:grid;grid-template-columns:auto auto;gap:2px 14px;align-content:start}.blatt dt{color:#555}.blatt dd{text-align:right}.blatt h2{font-size:21px;margin-bottom:14px}
+.blatt table{width:100%;border-collapse:collapse;margin:16px 0 8px}.blatt th{text-align:left;white-space:nowrap;overflow-wrap:normal;border-bottom:1.5px solid #1b1e22;padding:6px 8px 6px 0;font-size:12px}.blatt td{vertical-align:top;border-bottom:1px solid #d5d8dc;padding:8px 8px 8px 0}.blatt .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.blatt th:last-child,.blatt td:last-child{padding-right:0}.blatt th.r,.blatt td.r{padding-left:8px}.blatt .endsumme{width:auto;min-width:56%;margin:0 0 20px auto}.blatt .endsumme td{border:0;padding:3px 0 3px 14px}.blatt .gesamt td{font-weight:700;font-size:15px;border-top:1.5px solid #1b1e22;padding-top:7px}.blatt footer{border-top:1px solid #d5d8dc;margin-top:28px;padding-top:10px;font-size:12px;color:#555}
+.bild{position:relative;padding-top:4px}.bild svg{display:block;max-width:100%}.bild text{font-size:12px;fill:var(--leise);font-variant-numeric:tabular-nums}.bild .wert{font-size:14px;font-weight:650;fill:var(--tinte)}.gitter{stroke:var(--linie)}.faden{stroke:var(--leise)}.faden[hidden]{display:none}.linie{fill:none;stroke:var(--link);stroke-width:2;stroke-linejoin:round}.bild circle{fill:var(--link);stroke:var(--flaeche);stroke-width:2}.tipp{position:absolute;top:0;background:var(--tinte);color:var(--flaeche);border-radius:5px;padding:3px 9px;font-size:13px;white-space:nowrap;pointer-events:none}
+/* Buchhaltung */
+.karten.dreiK{grid-template-columns:repeat(3,1fr)}div.karte{border:1px solid var(--linie);border-radius:6px}.paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.summenliste{width:100%;border-collapse:collapse}.summenliste td,.summenliste th{text-align:left;padding:7px 0;border-bottom:1px solid var(--linie);overflow-wrap:anywhere}.summenliste thead th{font-size:13px;color:var(--leise);font-weight:600}.summenliste td+td,.summenliste th+th{padding-left:14px}.summenliste .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.summenliste tfoot th{border-bottom:0;border-top:2px solid var(--leise);font-size:16px}.summenliste .kz{width:76px;font-variant-numeric:tabular-nums}
+.kopfzeile{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.belege li{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--linie);min-height:40px}.beleg{margin:0 0 18px}.beleg figcaption{margin-bottom:8px}.beleg img{max-width:100%;display:block;background:#fff}.beleg iframe{width:100%;height:62vh;border:1px solid var(--linie);background:#fff}.dinhalt .reihe{margin-top:10px}.blatt h3{margin:22px 0 0}.blatt.eng table{margin:10px 0 6px}.blatt.eng td{padding-top:3px;padding-bottom:3px}.blatt.eng h2{margin-top:0}.blatt.eng footer{margin-top:14px}.blatt.eng .endsumme{margin:0 0 10px auto}
+#druck{display:none}.nav.mehr{display:none}
+/* Fenster */
+.dlg{border:0;border-radius:8px;padding:0;width:min(500px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);background:var(--flaeche);color:var(--tinte);box-shadow:0 18px 50px #0006;overflow:hidden}.dlg.breit{width:min(780px,calc(100vw - 24px))}.dlg::backdrop{background:#14171bb3}
+.dlg[open],.dlg form{display:flex;flex-direction:column;min-height:0}.dlg form{max-height:calc(100dvh - 24px)}
+.dkopf{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--linie)}.dkopf h2{overflow-wrap:anywhere}.sym-knopf{border:0;background:none;padding:8px;display:flex}
+.dinhalt{padding:18px 20px;overflow-y:auto;overscroll-behavior:contain}.dinhalt h3{margin:22px 0 10px}.dinhalt>p+p,.dinhalt>.warnung+p{margin-top:10px}.dinhalt>ul:not(.schlicht){list-style:disc;padding-left:20px;margin-bottom:10px}
+.dfuss{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:13px 20px;border-top:1px solid var(--linie)}.links{margin-right:auto}
+#meldungen{position:fixed;left:50%;transform:translateX(-50%);bottom:50px;display:grid;gap:8px;z-index:50;width:max-content;max-width:calc(100vw - 24px)}.meldung{display:flex;align-items:center;gap:14px;background:#20242a;color:#fff;border-radius:6px;padding:10px 16px;box-shadow:0 6px 20px #0005}.meldung button{background:none;border-color:#ffffff55;color:#fff;min-height:34px;padding:4px 10px}.meldung.schlecht{background:#8c1f18}
+/* Tablet: schmale Leiste */
+@media(max-width:1180px){.karten{grid-template-columns:repeat(2,1fr)}.pipe{grid-template-columns:repeat(4,1fr)}.dreier{grid-template-columns:1fr;gap:20px}.angebot,.paar{grid-template-columns:minmax(0,1fr)}.paar{gap:0}}
+@media(max-width:1080px){.leiste{width:92px;padding:14px 6px}.marke{justify-content:center;padding:0 0 14px}.marke b,.fuss{display:none}.nav{flex-direction:column;gap:3px;font-size:11.5px;text-align:center;padding:9px 2px}main{margin-left:92px;padding:22px 20px 90px}}
+@media(max-width:900px){
+.liste,.liste tbody{display:block}.liste thead{display:none}.liste tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 16px;padding:13px 14px;border-bottom:1px solid var(--linie)}.liste tr:last-child{border:0}.liste td,.liste td.r{display:block;padding:0;border:0;text-align:left}.liste .tun{grid-column:1/-1;display:flex;gap:8px;white-space:normal}.liste .tun:empty{display:none}.liste .tun button{margin:0;flex:1}.liste td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--leise)}.liste select{width:100%}}
+/* Handy: Menü unten */
+@media(max-width:760px){
+.leiste{inset:auto 0 0 0;width:auto;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));z-index:20;overflow:visible}.marke{display:none}.leiste nav{display:grid;grid-template-columns:repeat(5,1fr)}.nav.mehr{display:flex}.nav.neben{display:none}.mehrAuf .nav{grid-row:2}.mehrAuf .nav.neben{display:flex;grid-row:1}.mehrAuf .leiste{box-shadow:0 -8px 30px #0006}.mehrAuf .zl-b,.mehrAuf .zsk-b{display:none!important}.nav{margin:0;min-height:54px;font-size:10.5px;padding:6px 0;gap:2px}.nav span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+main{margin:0;padding:16px 14px calc(130px + env(safe-area-inset-bottom,0px))}h1{font-size:23px}.kopf{margin-bottom:14px}.knoepfe{width:100%}.knoepfe button{flex:1 1 auto}
+.karten.dreiK{grid-template-columns:1fr}.karten{gap:10px}.karte{padding:12px}.karte strong{font-size:20px}.karte span,.karte small{font-size:12.5px}.tafel{padding:15px 14px}
+.pipe{grid-template-columns:repeat(2,1fr)}.stufen{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:3px 14px;scrollbar-width:none}.stufen button{white-space:nowrap;flex:none}.filter input{max-width:none;flex-basis:100%}.kurz{flex:1 1 100%;justify-content:space-between}
+.raster.vier{grid-template-columns:repeat(2,minmax(0,1fr))}.pos{grid-template-columns:72px minmax(0,1fr) 36px}.pos [name=name],.pos textarea{grid-column:1/-1}.blattKopf{flex-direction:column}.raster:not(.vier),.raster.drei{grid-template-columns:minmax(0,1fr)}.zwei{grid-column:auto}input,select,textarea{font-size:16px}
+.dinhalt{padding:15px 14px}.dkopf,.dfuss{padding:11px 14px}.dfuss button{flex:1 1 auto}.links{margin:0}#meldungen{bottom:calc(112px + env(safe-area-inset-bottom,0px))}.zsk-b{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}}
+@media(max-width:330px){.karten{grid-template-columns:1fr}}
+@media(min-width:761px) and (max-width:1080px){.leiste{overflow-x:hidden}.leiste h4{display:none}.leiste .projektwahl{margin:0 0 6px;width:100%;padding-left:4px;padding-right:4px}}
+@media print{@page{size:A4;margin:18mm 18mm 16mm}html,body{background:#fff!important;color-scheme:light}body>*:not(#druck){display:none!important}#druck{display:block}#druck .blatt{border:0;padding:0;font-size:10.5pt}#druck .blattKopf{flex-direction:row}#druck tr,#druck .endsumme,#druck footer{break-inside:avoid}#druck thead{display:table-header-group}}
+
+
+/* ---------- ZackPresse ---------- */
+.leiste h4{margin:14px 10px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8d96a1}.leiste nav .nav{min-height:36px;padding:6px 10px}.projektwahl{margin:0 4px 6px;width:auto;background:#1c2024;color:#fff;border-color:#ffffff33;flex:none}
+.leiste .panik{margin:12px 4px 0;background:#8c1f18;border-color:#8c1f18;color:#fff;font-weight:600;flex:none}
+.reiter{display:flex;gap:2px;flex-wrap:wrap;border-bottom:2px solid var(--linie);margin-bottom:18px}.reiter button{border:0;border-radius:6px 6px 0 0;background:none;margin-bottom:-2px;border-bottom:3px solid transparent}.reiter button[aria-selected=true]{border-bottom-color:var(--akzent);font-weight:650}
+.kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:18px}
+.kachel{display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;background:var(--flaeche);padding:13px 15px;overflow:hidden}.kachel b{font-size:17px;overflow-wrap:anywhere}.kachel span{color:var(--leise);font-size:13.5px;overflow-wrap:anywhere}.kachel.projekt{border-top:5px solid var(--linie)}.kachel.projekt.an{border-top-color:var(--akzent)}
+.mb{margin-bottom:14px}.schmal{width:auto}
+.zeilen li{display:flex;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--linie);padding:8px 0}.zeilen li>:first-child{flex:1;min-width:0}.zeilen small{white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.ampelzahl{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px}
+.pruefer{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.saetze{line-height:2.1;font-size:17px}
+.satz{display:inline;text-align:left;border:0;border-bottom:3px solid var(--p-grau);border-radius:3px;padding:2px 3px;min-height:0;background:transparent;line-height:inherit;font-size:inherit;white-space:normal;overflow-wrap:anywhere}
+.satz.gruen{background:color-mix(in srgb,var(--p-gruen) 20%,transparent);border-color:var(--p-gruen)}.satz.gelb{background:color-mix(in srgb,var(--p-gelb) 26%,transparent);border-color:var(--p-gelb)}.satz.rot{background:color-mix(in srgb,var(--p-rot) 22%,transparent);border-color:var(--p-rot);color:inherit}.satz.an{outline:3px solid var(--akzent)}
+.zitat{font-size:16px;border-left:4px solid var(--linie);padding-left:12px;margin-bottom:10px}.hakenliste .haken{align-items:flex-start;padding:5px 0;min-height:32px}
+.strahl{list-style:none;margin:0;padding:0 0 0 18px;border-left:3px solid var(--akzent)}.strahl li{position:relative;padding:7px 0;display:flex;gap:14px;align-items:baseline}.strahl li::before{content:"";position:absolute;left:-25px;top:15px;width:11px;height:11px;border-radius:50%;background:var(--akzent)}.strahl time{font-variant-numeric:tabular-nums;color:var(--leise);white-space:nowrap}.strahl .luecke{color:var(--gelb);font-style:italic}.strahl .luecke::before{background:var(--p-gelb)}
+#netz,.netzdruck{width:100%;height:auto;touch-action:none;background:var(--feld);border:1px solid var(--linie);border-radius:6px}
+.kante line{stroke:var(--leise);stroke-width:1.5}.kante.geld line{stroke:var(--akzent);stroke-width:4}.kante text{font-size:14px;text-anchor:middle;fill:var(--tinte);paint-order:stroke;stroke:var(--feld);stroke-width:4px}
+.knoten{cursor:grab}.knoten circle{fill:var(--akzent);stroke:var(--akzent);stroke-width:2}.knoten.org circle{fill:var(--leise);stroke:var(--leise)}.knoten.schutz circle{fill:var(--feld);stroke-dasharray:5 4}.knoten text{text-anchor:middle;font-size:15px;fill:var(--tinte);paint-order:stroke;stroke:var(--feld);stroke-width:4px}.knoten .ini{fill:#fff;font-weight:700;stroke:none}.knoten.schutz .ini{fill:var(--tinte)}
+.zeichen{display:block;max-width:100%;height:auto;background:#fff;border:1px solid var(--linie);touch-action:none;cursor:crosshair;margin-top:10px}
+img.gross,video.gross{max-width:100%}iframe.pdf{width:100%;height:62vh;border:1px solid var(--linie);background:#fff}audio{width:100%;margin-bottom:8px}
+#sperre{position:fixed;inset:0;z-index:100;background:var(--grund);display:grid;place-items:center}#sperre form{display:grid;gap:10px;text-align:center;width:220px}
+.blatt h3{margin:22px 0 6px}.blatt td small,.blatt th{font-size:11px}.blatt td{overflow-wrap:anywhere}.blatt .netzdruck{border:0}
+@media(max-width:900px){.pruefer{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.leiste .panik{position:fixed;right:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));margin:0;width:auto}.zeilen li{flex-wrap:wrap}.zeilen small{max-width:100%}.strahl li{flex-direction:column;gap:0}}
+/* Schreiben */
+.schreibraum{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}.schreibraum.fokus{grid-template-columns:minmax(0,860px);justify-content:center}.schreibraum.fokus .nebenbei{display:none}
+.werkzeuge{display:flex;gap:4px;flex-wrap:wrap;position:sticky;top:0;background:var(--grund);padding:6px 0;z-index:5}.werkzeuge button{min-width:40px;padding:6px 10px}.werkzeuge select{width:auto}.werkzeuge button[aria-pressed=true]{background:var(--gewaehlt);border-color:var(--akzent)}
+#editor{background:var(--feld);border:1px solid var(--linie);border-radius:6px;padding:40px 6%;min-height:62vh;line-height:1.75;font-family:Georgia,"Times New Roman",serif;overflow-wrap:break-word}
+#editor p{margin:0 0 .8em}#editor h2{font-size:1.5em;margin:.6em 0 .5em}#editor h3{font-size:1.15em;margin:.8em 0 .4em}#editor blockquote{margin:0 0 .8em;padding-left:16px;border-left:4px solid var(--akzent)}#editor ul{list-style:disc;padding-left:24px}#editor ol{padding-left:24px}
+.zaehler{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;color:var(--leise);padding:8px 0}.zaehler input{width:110px}.schreibraum .reihe input{width:auto;flex:1 1 160px}
+.manuskript{line-height:2}
+/* Medien */
+.vorschau{height:150px;width:100%;object-fit:cover;border-radius:4px;background:var(--feld)}.sinnbild{display:grid;place-items:center;font-size:44px;color:var(--leise)}.kachel .reihe{gap:6px}.kachel .reihe button{padding:5px 9px;min-height:36px}
+@media(max-width:1100px){.schreibraum{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.leiste h4{display:none}.leiste .projektwahl{display:none;margin:4px 4px 6px;width:auto;font-size:16px}.mehrAuf .leiste .projektwahl{display:block}.mehrAuf .leiste{overflow-y:auto;max-height:85vh}.mehrAuf .leiste nav .nav,.mehrAuf .leiste nav .nav.neben{grid-row:auto}.leiste nav .nav{min-height:54px;padding:6px 0}.zl-b{bottom:calc(70px + env(safe-area-inset-bottom,0px))!important}.leiste .panik{bottom:calc(122px + env(safe-area-inset-bottom,0px))}.mehrAuf .leiste .panik{position:static;width:100%;margin:8px 0 0}}
+</style></head>
+<body><noscript>Bitte JavaScript einschalten. ZackPresse läuft komplett auf diesem Gerät.</noscript><div id="app"></div><div id="meldungen"></div><div id="druck"></div>
+<script>
+/* =========================================================
+   ZackPresse – Recherche, Belege und Büro für Journalisten. Eine Datei, offline, ohne Abo.
+   © 2026 Michael Gieser – Osteel
+   ========================================================= */
+const IS_DEMO = !!window.__ZP_DEMO__;
+const APP_NAME = 'ZackPresse';
+const APP_VERSION = '1.0';
+const FORMAT = 1;
+const DB_NAME = 'zackpresse' + (IS_DEMO ? '-demo' : '');
+const LS = 'zpr' + (IS_DEMO ? 'd' : '') + '_';
+
+/* ---------- Helfer ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nl = s => esc(s).replace(/\n/g, '<br>');
+const klein = s => String(s ?? '').toLocaleLowerCase('de').replace(/\s+/g, ' ').trim();
+const kopie = o => JSON.parse(JSON.stringify(o));
+const neueId = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(36).padStart(2, '0')).join('');
+const summe = (l, f) => l.reduce((a, x) => a + f(x), 0);
+const zwei = n => String(n).padStart(2, '0');
+
+/* Datum: immer „JJJJ-MM-TT“, gerechnet in ganzen Tagen */
+let testHeute = '';
+function heute() { if (testHeute) return testHeute; const d = new Date(); return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`; }
+function datumOk(s) {
+  if (typeof s !== 'string') return false; const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3]));
+  return +m[1] >= 1900 && +m[1] <= 2100 && d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3];
+}
+const tagNr = s => { const [j, m, t] = s.split('-').map(Number); return Math.round(Date.UTC(j, m - 1, t) / 864e5); };
+const plusTage = (s, n) => new Date((tagNr(s) + n) * 864e5).toISOString().slice(0, 10);
+/** Einen Monat später; 31.01. wird 28./29.02. */
+function plusMonat(s) { const [j, m, t] = s.split('-').map(Number), letzter = new Date(Date.UTC(j, m + 1, 0)).getUTCDate(); return new Date(Date.UTC(j, m, Math.min(t, letzter))).toISOString().slice(0, 10); }
+const tageBis = s => tagNr(s) - tagNr(heute());
+const datumDe = s => s ? s.split('-').reverse().join('.') : '';
+const tageText = n => n === 0 ? 'heute' : n === 1 ? 'morgen' : n === -1 ? 'seit gestern' : n > 0 ? `in ${n} Tagen` : `seit ${-n} Tagen`;
+
+/* Geld: immer ganze Cent */
+const ganz = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const vz = c => c < 0 ? '-' : '';
+const zahlDe = c => vz(c) + ganz(Math.floor(Math.abs(c) / 100)) + ',' + zwei(Math.abs(c) % 100);
+const euro = c => zahlDe(c) + ' €';
+const csvZahl = c => vz(c) + Math.floor(Math.abs(c) / 100) + ',' + zwei(Math.abs(c) % 100);
+function leseGeld(t) {
+  t = String(t ?? '').replace(/€|EUR/gi, '').replace(/[\s\u00a0']/g, '');
+  if (!t) return 0;
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d+(,\d{1,2})?$/.test(t)) t = t.replace(',', '.');
+  else if (!/^\d+\.\d{1,2}$/.test(t)) return null;
+  const [e, c = ''] = t.split('.'); const n = Number(e) * 100 + Number(c.padEnd(2, '0'));
+  return n <= 1e11 ? n : null;
+}
+const ustCent = r => Math.round(r.netto * r.ust / 100);
+const brutto = r => r.netto + ustCent(r);
+
+/* ---------- Festwerte ---------- */
+const KAT_BEWIRTUNG = 'Bewirtung (zählt zu 70 %)';
+const KAT_AUS = ['Arbeitsmittel und Technik', 'Software und Abos', 'Fahrten und Reisen', 'Telefon und Internet', 'Büro und Porto', 'Recherche (Akten, Archive, Gebühren)', 'Fortbildung und Fachliteratur', 'Honorare an andere', 'Versicherungen und Beiträge', 'Arbeitszimmer', KAT_BEWIRTUNG, 'Sonstiges'];
+const KAT_EIN = ['VG Wort / VG Bild-Kunst', 'Stipendium / Preis', 'Lesung / Vortrag / Moderation', 'Sonstige Einnahme'];
+const STUFEN = [['offen', 'Offen – mit Namen'], ['zugesichert', 'Vertraulichkeit zugesichert'], ['hintergrund', 'Hintergrund – ohne Quelle'], ['offrecord', 'Off the record – nie verwenden']];
+const STUFE_KURZ = { offen: 'offen', zugesichert: 'vertraulich', hintergrund: 'Hintergrund', offrecord: 'Off the record' };
+const BELEG_ARTEN = ['Dokument', 'Aussage', 'Eigene Beobachtung', 'Foto / Video', 'Audio', 'Internetseite', 'Datensatz'];
+const GESCH_STATUS = ['Idee', 'Recherche', 'Schreiben', 'Prüfen', 'Veröffentlicht', 'Liegt'];
+const FORMEN = ['Meldung', 'Bericht', 'Reportage', 'Hintergrund / Analyse', 'Interview', 'Radiobeitrag', 'Podcast-Folge', 'Fernseh- oder Videobeitrag', 'Fachmagazin', 'Newsletter', 'Vortrag'];
+const ANFRAGE_ARTEN = ['Presseanfrage', 'Bitte um Stellungnahme', 'Antrag nach Informationsfreiheitsgesetz'];
+const ANFRAGE_STATUS = ['Entwurf', 'Verschickt', 'Teilantwort', 'Beantwortet', 'Abgelehnt', 'Erledigt ohne Antwort'];
+const VORGANG_ARTEN = ['Erinnerung verschickt', 'Eingang bestätigt', 'Teilantwort erhalten', 'Antwort erhalten', 'Ablehnung erhalten', 'Widerspruch eingelegt', 'Beschwerde / Aufsicht', 'Klage', 'Notiz'];
+const FREIGABEN = ['noch offen', 'schriftlich freigegeben', 'mündlich freigegeben', 'nicht nötig', 'widerrufen'];
+const PRESSE_CHECK = [
+  ['quellen', 'Kernaussagen sind belegt, strittige durch zwei unabhängige Quellen'],
+  ['gehoer', 'Betroffene konnten sich äußern, die Antwort kommt im Text vor'],
+  ['verdacht', 'Verdacht ist als Verdacht formuliert, niemand wird vorverurteilt'],
+  ['namen', 'Namen, Fotos und Details verletzen keine Persönlichkeitsrechte'],
+  ['schutz', 'Opfer, Kinder und vertrauliche Quellen sind nicht erkennbar'],
+  ['bild', 'Bildrechte sind geklärt, Fotos sind nicht irreführend'],
+  ['zitate', 'Zitate stimmen mit Aufnahme oder Mitschrift überein'],
+  ['trennung', 'Werbung und Redaktion sind getrennt, Interessenkonflikte offengelegt']
+];
+const BETROFFEN_CHECK = [
+  ['minder', 'Sind Minderjährige betroffen? Dann besonders schützen.'],
+  ['pranger', 'Prangerwirkung: Muss der Name wirklich genannt werden?'],
+  ['gefahr', 'Kann jemand durch die Veröffentlichung in Gefahr geraten (Job, Familie, Leib)?'],
+  ['anonym', 'Ist die Anonymisierung dicht? Beruf, Ort und Alter zusammen verraten oft zu viel.'],
+  ['opfer', 'Opferschutz: keine unnötigen Einzelheiten zu Leid, Krankheit oder Tat.'],
+  ['einwill', 'Liegt eine Einwilligung vor, wo sie nötig ist?']
+];
+
+/* ---------- Aufbau der Daten: aus einer Beschreibung werden Formulare, Prüfung und Säuberung ----------
+   [Feld, Art, Beschriftung, Zusatz]   Arten: t Text, l langer Text, d Datum, w Auswahl, g Geld, z ganze Zahl, h Haken, r Verweis, rr mehrere Verweise, o Objekt mit Haken */
+const SCHEMA = {
+  geschichten: { name: 'Geschichte', felder: [['titel', 't', 'Arbeitstitel', { pflicht: 1 }], ['status', 'w', 'Stand', { l: GESCH_STATUS }], ['these', 'l', 'Worum geht es? (These, offene Fragen)'], ['sperrfrist', 'd', 'Sperrfrist / Embargo bis'], ['sperrgrund', 't', 'Grund der Sperre'], ['frist', 'd', 'Abgabetermin']], extra: ['text', 'links', 'check', 'betroffen', 'html', 'ziel', 'fassungen'] },
+  belege: { name: 'Beleg', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['titel', 't', 'Kurztitel', { pflicht: 1 }], ['art', 'w', 'Art', { l: BELEG_ARTEN }], ['datum', 'd', 'Datum des Belegs'], ['herkunft', 't', 'Von wem / woher? (für „zwei unabhängige Quellen“)'], ['person', 'r', 'Person dazu', { auf: 'personen' }], ['stufe', 'w', 'Vertraulichkeit', { l: STUFEN }], ['fundstelle', 't', 'Fundstelle, Aktenzeichen, Zeitmarke, Link'], ['notiz', 'l', 'Inhalt / Notiz']], extra: ['datei'] },
+  personen: { name: 'Person oder Organisation', felder: [['name', 't', 'Name', { pflicht: 1 }], ['typ', 'w', 'Art', { l: ['Person', 'Firma', 'Behörde', 'Verein / Partei', 'Sonstiges'] }], ['rolle', 't', 'Funktion / Rolle'], ['deckname', 't', 'So heißt sie in Exporten, wenn geschützt'], ['stufe', 'w', 'Schutzstufe', { l: STUFEN }], ['kontakt', 'l', 'Kontakt'], ['notiz', 'l', 'Notiz']], extra: ['x', 'y'] },
+  verbindungen: { name: 'Verbindung', felder: [['von', 'r', 'Von', { auf: 'personen', pflicht: 1 }], ['nach', 'r', 'Zu', { auf: 'personen', pflicht: 1 }], ['art', 't', 'Was verbindet sie? (z. B. Auftrag, Spende, Verwandt)', { pflicht: 1 }], ['betrag', 'g', 'Geldbetrag (falls Geld fließt)'], ['beleg', 'r', 'Beleg dafür', { auf: 'belege' }]] },
+  worte: { name: 'Äußerung', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['person', 'r', 'Wer?', { auf: 'personen', pflicht: 1 }], ['datum', 'd', 'Wann?', { pflicht: 1 }], ['thema', 't', 'Thema (gleiche Schreibweise = Vergleich)', { pflicht: 1 }], ['wortlaut', 'l', 'Was wurde gesagt?', { pflicht: 1 }], ['einordnung', 'w', 'Einordnung', { l: ['Aussage', 'Korrektur', 'Widerspruch', 'ausgewichen', 'nicht beantwortet'] }], ['beleg', 'r', 'Beleg', { auf: 'belege' }]] },
+  anfragen: { name: 'Anfrage', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['art', 'w', 'Art', { l: ANFRAGE_ARTEN }], ['an', 't', 'An (Stelle, Ansprechperson)', { pflicht: 1 }], ['person', 'r', 'Betrifft', { auf: 'personen' }], ['fragen', 'l', 'Fragen'], ['gesendet', 'd', 'Verschickt am'], ['weg', 't', 'Wie verschickt, Versandnachweis'], ['frist', 'd', 'Antwort bis'], ['mail', 't', 'E-Mail-Adresse der Stelle'], ['status', 'w', 'Stand', { l: ANFRAGE_STATUS }]] },
+  vorgang: { name: 'Eintrag im Vorgang', felder: [['a', 'r', 'Anfrage', { auf: 'anfragen', pflicht: 1 }], ['datum', 'd', 'Am', { pflicht: 1 }], ['art', 'w', 'Was ist passiert?', { l: VORGANG_ARTEN }], ['text', 'l', 'Inhalt, Begründung, Nachweis']], extra: ['mailid'] },
+  interviews: { name: 'Gespräch', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['person', 'r', 'Mit wem?', { auf: 'personen' }], ['titel', 't', 'Titel', { pflicht: 1 }], ['datum', 'd', 'Datum'], ['ort', 't', 'Ort / Weg'], ['fragen', 'l', 'Fragen'], ['mitschrift', 'l', 'Mitschrift']], extra: ['datei'] },
+  passagen: { name: 'Passage', felder: [['i', 'r', 'Gespräch', { auf: 'interviews', pflicht: 1 }], ['zeit', 't', 'Zeitmarke (mm:ss)'], ['text', 'l', 'O-Ton', { pflicht: 1 }], ['stufe', 'w', 'Vertraulichkeit', { l: STUFEN }], ['freigabe', 'w', 'Freigabe', { l: FREIGABEN }]] },
+  angebote: { name: 'Angebot an eine Redaktion', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten', pflicht: 1 }], ['an', 't', 'Redaktion / Sender', { pflicht: 1 }], ['form', 'w', 'Form', { l: FORMEN }], ['angeboten', 'd', 'Angeboten am'], ['status', 'w', 'Stand', { l: ['angeboten', 'zugesagt', 'geliefert', 'veröffentlicht', 'abgelehnt'] }], ['nachhaken', 'd', 'Nachhaken am'], ['recht', 'w', 'Nutzungsrecht', { l: ['einfach', 'exklusiv'] }], ['exklusivBis', 'd', 'Exklusiv bis'], ['erschienen', 'd', 'Erschienen am'], ['link', 't', 'Link oder Ausgabe'], ['zeichen', 'z', 'Zeichen (mit Leerzeichen)'], ['honorar', 'g', 'Vereinbartes Honorar (netto)'], ['vg', 'h', 'An VG Wort gemeldet']] },
+  rechnungen: { name: 'Rechnung', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['an', 'l', 'Empfänger mit Anschrift', { pflicht: 1 }], ['nr', 't', 'Rechnungsnummer', { pflicht: 1 }], ['datum', 'd', 'Rechnungsdatum', { pflicht: 1 }], ['leistung', 'l', 'Leistung (Titel, Nutzungsrecht, Erscheinen)', { pflicht: 1 }], ['netto', 'g', 'Betrag netto', { pflicht: 1 }], ['ust', 'w', 'Umsatzsteuer', { l: [[7, '7 % (Nutzungsrechte)'], [19, '19 %'], [0, '0 % (Kleinunternehmer)']], zahl: 1 }], ['ziel', 'z', 'Zahlbar in Tagen'], ['bezahlt', 'd', 'Bezahlt am'], ['ksk', 'h', 'Zählt zum Einkommen für die Künstlersozialkasse']] },
+  ausgaben: { name: 'Ausgabe', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['datum', 'd', 'Bezahlt am', { pflicht: 1 }], ['text', 't', 'Wofür?', { pflicht: 1 }], ['kat', 'w', 'Kategorie', { l: KAT_AUS }], ['netto', 'g', 'Betrag netto', { pflicht: 1 }], ['ust', 'w', 'Umsatzsteuer', { l: [[19, '19 %'], [7, '7 %'], [0, '0 %']], zahl: 1 }], ['jahre', 'w', 'Abschreiben über (Anschaffungen)', { l: [[0, 'sofort absetzen'], [3, '3 Jahre'], [5, '5 Jahre'], [7, '7 Jahre'], [13, '13 Jahre']], zahl: 1 }]], extra: ['datei'] },
+  einnahmen: { name: 'Einnahme', felder: [['datum', 'd', 'Eingegangen am', { pflicht: 1 }], ['text', 't', 'Wofür?', { pflicht: 1 }], ['kat', 'w', 'Kategorie', { l: KAT_EIN }], ['netto', 'g', 'Betrag netto', { pflicht: 1 }], ['ust', 'w', 'Umsatzsteuer', { l: [[7, '7 %'], [19, '19 %'], [0, '0 %']], zahl: 1 }]] },
+  zeiten: { name: 'Arbeitszeit', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten', pflicht: 1 }], ['datum', 'd', 'Datum', { pflicht: 1 }], ['minuten', 'z', 'Minuten', { pflicht: 1 }], ['was', 't', 'Was gemacht?']] },
+  medien: { name: 'Medium', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['titel', 't', 'Titel', { pflicht: 1 }], ['datum', 'd', 'Aufgenommen am'], ['person', 'r', 'Person dazu', { auf: 'personen' }], ['stufe', 'w', 'Vertraulichkeit', { l: STUFEN }], ['notiz', 'l', 'Notiz']], extra: ['datei'] },
+  notizen: { name: 'Notiz', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['datum', 'd', 'Datum', { pflicht: 1 }], ['text', 'l', 'Notiz', { pflicht: 1 }], ['erledigt', 'h', 'Erledigt']] }
+};
+const BEREICHE = Object.keys(SCHEMA);
+const leereEinst = () => ({ name: '', adresse: '', email: '', steuernr: '', iban: '', ziel: 14, pin: '', klein: false, mailVon: '', mailUser: '', smtpHost: '', smtpPort: 465, imapHost: '', imapPort: 993 });
+const leereDaten = () => ({ format: FORMAT, ...Object.fromEntries(BEREICHE.map(b => [b, []])), einst: leereEinst(), tresor: null, protokoll: [], meta: { beispiel: false, sicherung: '' }, rev: 0 });
+const optWert = o => Array.isArray(o) ? o[0] : o;
+function vorgabe(f) {
+  const [, art, , z = {}] = f;
+  if (art === 'w') return optWert(z.l[0]);
+  if (art === 'g' || art === 'z') return 0;
+  if (art === 'h') return false;
+  return '';
+}
+function neuesObjekt(bereich, mehr = {}) {
+  const o = { id: neueId() };
+  SCHEMA[bereich].felder.forEach(f => o[f[0]] = vorgabe(f));
+  if (bereich === 'geschichten') Object.assign(o, { text: '', links: {}, check: {}, betroffen: {}, html: '', ziel: 0, fassungen: [] });
+  if (['belege', 'interviews', 'medien', 'ausgaben'].includes(bereich)) o.datei = null;
+  if (bereich === 'vorgang') o.mailid = '';
+  if (bereich === 'personen') Object.assign(o, { x: null, y: null });
+  return Object.assign(o, mehr);
+}
+
+/* ---------- Prüfen (Speicher und Sicherungsdateien) ---------- */
+const istObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const idOk = s => typeof s === 'string' && /^[\w-]{1,60}$/.test(s);
+const dateiOk = d => d === null || (istObj(d) && idOk(d.id) && typeof d.name === 'string' && typeof d.typ === 'string' && Number.isInteger(d.groesse) && /^[0-9a-f]{64}$/.test(d.sha));
+function wertOk(f, v) {
+  const [, art, , z = {}] = f;
+  if (art === 't' || art === 'l') return typeof v === 'string' && v.length <= 200000;
+  if (art === 'd') return v === '' || datumOk(v);
+  if (art === 'w') return z.l.some(o => optWert(o) === v);
+  if (art === 'g' || art === 'z') return Number.isInteger(v) && v >= 0 && v <= 1e11;
+  if (art === 'h') return typeof v === 'boolean';
+  if (art === 'r') return v === '' || idOk(v);
+  return false;
+}
+function pruefeDaten(x) {
+  const fehler = [], hinweise = [];
+  if (!istObj(x)) return { fehler: ['Die Datei enthält keine Daten.'], hinweise };
+  for (const b of BEREICHE) {
+    const S = SCHEMA[b];
+    if (!Array.isArray(x[b])) { fehler.push(`Der Bereich „${S.name}“ fehlt oder ist beschädigt.`); continue; }
+    const ids = new Set();
+    x[b].forEach((o, i) => {
+      const wo = `${S.name} ${i + 1}`;
+      if (!istObj(o) || !idOk(o.id)) return fehler.push(`${wo} ist beschädigt.`);
+      if (ids.has(o.id)) fehler.push(`${wo} ist doppelt vorhanden.`); ids.add(o.id);
+      S.felder.forEach(f => { if (!wertOk(f, o[f[0]])) fehler.push(`${wo}: „${f[2]}“ ist ungültig.`); });
+      if (b === 'geschichten' && (typeof o.text !== 'string' || !istObj(o.links) || !istObj(o.check) || !istObj(o.betroffen) || Object.values(o.links).some(l => !istObj(l) || !Array.isArray(l.b) || l.b.some(i => !idOk(i))))) fehler.push(`${wo}: Text oder Verknüpfungen sind beschädigt.`);
+      if (b === 'geschichten' && (typeof o.html !== 'string' || !Number.isInteger(o.ziel) || o.ziel < 0 || !Array.isArray(o.fassungen) || o.fassungen.some(v => !istObj(v) || typeof v.zeit !== 'string' || typeof v.name !== 'string' || typeof v.html !== 'string'))) fehler.push(`${wo}: Die Fassungen sind beschädigt.`);
+      if (b === 'vorgang' && typeof o.mailid !== 'string') fehler.push(`${wo} ist beschädigt.`);
+      if (['belege', 'interviews', 'medien', 'ausgaben'].includes(b) && !dateiOk(o.datei)) fehler.push(`${wo}: Die Angaben zur Datei sind beschädigt.`);
+      if (b === 'personen' && [o.x, o.y].some(v => v !== null && !Number.isFinite(v))) fehler.push(`${wo}: Die Lage im Netz ist ungültig.`);
+    });
+  }
+  const e = x.einst;
+  if (!istObj(e) || ['name', 'adresse', 'email', 'steuernr', 'iban', 'pin'].some(k => typeof e[k] !== 'string') || !Number.isInteger(e.ziel) || typeof e.klein !== 'boolean' || ['mailVon', 'mailUser', 'smtpHost', 'imapHost'].some(k => typeof e[k] !== 'string') || ['smtpPort', 'imapPort'].some(k => !Number.isInteger(e[k]))) fehler.push('Die Einstellungen sind beschädigt.');
+  if (x.tresor !== null && !(istObj(x.tresor) && ['salz', 'iv', 'daten'].every(k => typeof x.tresor[k] === 'string'))) fehler.push('Der Tresor ist beschädigt.');
+  if (!Array.isArray(x.protokoll) || x.protokoll.some(p => !istObj(p) || typeof p.zeit !== 'string' || typeof p.text !== 'string' || typeof p.hash !== 'string')) fehler.push('Das Protokoll ist beschädigt.');
+  if (!istObj(x.meta)) fehler.push('Die Verwaltungsdaten fehlen.');
+  return { fehler, hinweise };
+}
+/** Nur bekannte Felder übernehmen */
+function saeubern(x) {
+  const n = leereDaten();
+  for (const b of BEREICHE) n[b] = x[b].map(o => { const r = neuesObjekt(b); Object.keys(r).forEach(k => r[k] = o[k]); return kopie(r); });
+  Object.keys(n.einst).forEach(k => n.einst[k] = x.einst[k]);
+  n.tresor = x.tresor && { salz: x.tresor.salz, iv: x.tresor.iv, daten: x.tresor.daten };
+  n.protokoll = x.protokoll.map(p => ({ zeit: p.zeit, text: p.text, hash: p.hash }));
+  n.meta = { beispiel: x.meta.beispiel === true, sicherung: datumOk(x.meta.sicherung) ? x.meta.sicherung : '' };
+  n.rev = Number.isInteger(x.rev) ? x.rev : 0;
+  return n;
+}
+
+/* ---------- Prüfwerte, Tresor ---------- */
+const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+const sha256 = async d => hex(await crypto.subtle.digest('SHA-256', typeof d === 'string' ? new TextEncoder().encode(d) : d));
+const b64 = u => { let s = ''; const a = new Uint8Array(u); for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function tresorSchluessel(pw, salz) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salz, iterations: 310000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function tresorZu(schluessel, salz, inhalt) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return { salz: b64(salz), iv: b64(iv), daten: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, schluessel, new TextEncoder().encode(JSON.stringify(inhalt)))) };
+}
+async function tresorAuf(pw, t) {
+  const salz = unb64(t.salz), schluessel = await tresorSchluessel(pw, salz);
+  const klar = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(t.iv) }, schluessel, unb64(t.daten));
+  return { schluessel, salz, inhalt: JSON.parse(new TextDecoder().decode(klar)) };
+}
+
+/* ---------- Speicher (IndexedDB): Daten und Dateien, jede Änderung in einem Schritt ---------- */
+let D = leereDaten(), db = null, speicherFehler = '', reihe = Promise.resolve();
+const anfrageFertig = r => new Promise((ok, nein) => { r.onsuccess = () => ok(r.result); r.onerror = () => nein(r.error); });
+const txFertig = t => new Promise((ok, nein) => { t.oncomplete = () => ok(); t.onerror = () => nein(t.error); t.onabort = () => nein(t.error); });
+function dbAuf() {
+  const r = indexedDB.open(DB_NAME, 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  return anfrageFertig(r).then(d => db = d);
+}
+const leseRoh = () => anfrageFertig(db.transaction('kv').objectStore('kv').get('daten'));
+/** Bricht ab, wenn ein zweites Fenster dazwischen gespeichert hat. */
+async function schreibe(neu, erwartet) {
+  const t = db.transaction('kv', 'readwrite'), kv = t.objectStore('kv');
+  let veraltet = false;
+  const fertig = txFertig(t);
+  kv.get('daten').onsuccess = e => {
+    const alt = e.target.result;
+    if (erwartet !== null && alt && alt.rev !== erwartet) { veraltet = true; t.abort(); return; }
+    try { kv.put(neu, 'daten'); } catch (x) { t.abort(); }
+  };
+  try { await fertig; } catch (e) { if (veraltet) return 'veraltet'; throw e || new Error('Abbruch'); }
+  return 'ok';
+}
+/** Alle angehängten Dateien (jede einmal, auch wenn Beleg und Medium dieselbe nutzen) */
+const dateien = x => new Map([...x.belege, ...x.interviews, ...x.medien, ...x.ausgaben].filter(o => o.datei).map(o => [o.datei.id, o.datei]));
+/** Nicht mehr gebrauchte Dateien entfernen – erst, nachdem die neuen Daten gespeichert sind */
+async function aufraeumen(alt, neu) { const da = dateien(neu); for (const [id, d] of dateien(alt)) if (!da.has(id)) await ablageLoeschen(d); }
+/** Änderung an einer Kopie, Protokolleintrag mit Prüfkette, dann speichern. Bei Fehler bleibt alles wie vorher. */
+function aendern(fn, was) {
+  const lauf = reihe.then(async () => {
+    for (let versuch = 0; versuch < 4; versuch++) {
+      const roh = await leseRoh(); if (roh && roh.rev !== D.rev) D = saeubern(roh);
+      const neu = kopie(D); if (fn(neu) === false) return false;
+      neu.rev = D.rev + 1;
+      if (was) { const zeit = new Date().toISOString(), vor = neu.protokoll.length ? neu.protokoll[neu.protokoll.length - 1].hash : ''; neu.protokoll.push({ zeit, text: was, hash: await sha256(vor + '|' + zeit + '|' + was) }); }
+      const p = pruefeDaten(neu); if (p.fehler.length) { speicherFehler = p.fehler[0]; return false; }
+      if (await schreibe(neu, D.rev) === 'ok') { const alt = D; D = neu; speicherFehler = ''; await aufraeumen(alt, neu); return true; }
+    }
+    speicherFehler = 'Ein zweites Fenster speichert gerade. Bitte noch einmal versuchen.'; return false;
+  }).catch(e => { speicherFehler = e && e.name === 'QuotaExceededError' ? 'Der Speicher ist voll. Bitte eine Sicherung speichern und große Dateien löschen.' : 'Speichern fehlgeschlagen. Deine alten Daten sind unverändert.'; return false; });
+  reihe = lauf; return lauf;
+}
+/** @returns Nummer des ersten kaputten Eintrags (ab 1) oder 0 */
+async function protokollPruefen(l = D.protokoll) {
+  let vor = '';
+  for (let i = 0; i < l.length; i++) { if (await sha256(vor + '|' + l[i].zeit + '|' + l[i].text) !== l[i].hash) return i + 1; vor = l[i].hash; }
+  return 0;
+}
+
+/* ---------- Sicherung ---------- */
+async function sicherungObjekt() {
+  const liste = [], ausgelassen = []; let gesamt = 0;
+  for (const d of [...dateien(D).values()].sort((a, b) => a.groesse - b.groesse)) {
+    const blob = d.groesse <= SICH_EINZEL && gesamt + d.groesse <= SICH_GESAMT ? await dateiLesen(d) : null;
+    if (blob) { gesamt += d.groesse; liste.push({ id: d.id, typ: blob.type, b64: b64(await blob.arrayBuffer()) }); } else ausgelassen.push(d.name);
+  }
+  return { app: APP_NAME, format: FORMAT, version: APP_VERSION, erstellt: new Date().toISOString(), daten: kopie(D), dateien: liste, ausgelassen };
+}
+function pruefeSicherung(text) {
+  let o; const nein = m => ({ fehler: [m], hinweise: [] });
+  try { o = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch (e) { return nein('Die Datei ist beschädigt oder keine Sicherung.'); }
+  if (!istObj(o) || o.app !== APP_NAME) return nein('Das ist keine ZackPresse-Sicherung.');
+  if (!Number.isInteger(o.format) || o.format < 1) return nein('Die Sicherung hat keine gültige Versionsangabe.');
+  if (o.format > FORMAT) return nein('Die Sicherung stammt aus einer neueren Version. Bitte zuerst die App aktualisieren.');
+  auffuellen(o.daten);
+  const p = pruefeDaten(o.daten); if (p.fehler.length) return p;
+  const l = o.dateien === undefined ? [] : o.dateien;
+  if (!Array.isArray(l) || l.some(d => !istObj(d) || !idOk(d.id) || typeof d.typ !== 'string' || typeof d.b64 !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(d.b64) || d.b64.length % 4)) return nein('Eine Datei in der Sicherung ist beschädigt.');
+  const da = new Set(l.map(d => d.id)), fehlt = [...dateien(o.daten).keys()].filter(i => !da.has(i)).length;
+  if (fehlt) p.hinweise.push(`${fehlt} angehängte Datei(en) stecken nicht in der Sicherung. Sie bleiben nur erhalten, wenn sie auf diesem Gerät noch vorhanden sind.`);
+  return { fehler: [], hinweise: p.hinweise, daten: saeubern(o.daten), dateien: l, erstellt: String(o.erstellt || '').slice(0, 10) };
+}
+/** Erst die Dateien ablegen, dann die Daten, zuletzt Altes entfernen. Schlägt etwas fehl, bleibt der alte Stand. */
+async function sicherungLaden(p) {
+  const neu = kopie(p.daten); neu.rev = D.rev + 1;
+  const infos = dateien(neu), alt = D, frisch = [];
+  try {
+    for (const f of p.dateien) {
+      const d = infos.get(f.id); if (!d || await dateiLesen(d)) continue;
+      frisch.push(d); await ablageSchreiben(d, new Blob([unb64(f.b64)], { type: f.typ }));
+    }
+    await schreibe(neu, null); D = neu; await aufraeumen(alt, neu); return true;
+  } catch (e) { for (const d of frisch) await ablageLoeschen(d); speicherFehler = 'Laden fehlgeschlagen. Deine alten Daten sind unverändert.'; return false; }
+}
+function csv(zeilen) {
+  const z = v => { let s = String(v ?? '').replace(/\r?\n/g, ' '); if (/^[=+\-@\t]/.test(s) && !/^-\d+,\d\d$/.test(s)) s = "'" + s; return /[";]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return '\uFEFF' + zeilen.map(r => r.map(z).join(';')).join('\r\n') + '\r\n';
+}
+
+/* ---------- Auswertungen: Schutz, Wackel-Ampel, Anwalts-Brille, Fristen, Geld ---------- */
+const nach = (b, id) => D[b].find(o => o.id === id);
+const nameVon = id => (nach('personen', id) || {}).name || '';
+
+/* ---------- Quellenschutz: was nach außen darf ---------- */
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wortRe = (w, flags = 'giu') => new RegExp(`(?<![\\p{L}\\p{N}])${reEsc(w)}${/[sßxz]$/i.test(w) ? "(?:’|')?" : "(?:s|’s|'s)?"}(?![\\p{L}\\p{N}])`, flags);
+const TITEL = /^(dr|prof|herr|frau|dipl|ing|von|van|de|der|die|das|zu)\.?$/i;
+/** Alle Schreibweisen, unter denen eine Person im Text auftauchen kann: voller Name und Nachname */
+function namensteile(p) {
+  const l = [p.name.trim()];
+  if (p.typ === 'Person') { const t = p.name.trim().split(/\s+/).filter(x => !TITEL.test(x)); if (t.length > 1 && t[t.length - 1].length >= 3) l.push(t[t.length - 1]); }
+  return l.filter(Boolean);
+}
+const geschuetzte = () => D.personen.filter(p => p.stufe !== 'offen');
+const ersatz = p => p.deckname.trim() || 'eine informierte Person';
+/** Ersetzt Namen geschützter Personen. Gilt für jeden Export. */
+function schuetze(text, personen = geschuetzte()) {
+  let s = String(text ?? '');
+  const paare = personen.flatMap(p => namensteile(p).map(n => [n, ersatz(p)])).sort((a, b) => b[0].length - a[0].length);
+  paare.forEach(([n, e], i) => { s = s.replace(wortRe(n), `\u0001${i}\u0001`); });
+  return s.replace(/\u0001(\d+)\u0001/g, (_, i) => paare[+i][1]);
+}
+const verraet = (text, personen = geschuetzte()) => personen.filter(p => namensteile(p).some(n => wortRe(n, 'iu').test(String(text))));
+/** Darf ein Beleg überhaupt nach außen? Off the record nie. */
+const stufeBeleg = b => { const p = b.person && nach('personen', b.person); const rang = ['offen', 'zugesichert', 'hintergrund', 'offrecord']; return rang[Math.max(rang.indexOf(b.stufe), p ? rang.indexOf(p.stufe) : 0)]; };
+
+/* ---------- Text in Sätze ---------- */
+const ABK = /(?:^|[\s(„"])(?:[A-Za-zÄÖÜäöü]|Dr|Prof|Nr|bzw|ca|z\. ?B|u\. ?a|d\. ?h|St|Str|Abs|Art|vgl|Mio|Mrd|Tsd|inkl|ggf|evtl|sog|Hr|Fr|Co|etc|usw|Jan|Feb|Aug|Sept|Okt|Nov|Dez)\.$/;
+function saetze(text) {
+  const l = [];
+  for (const absatz of String(text).split(/\n+/)) {
+    let start = 0; const re = /[.!?…]+[“”"«»)]*(?=\s+[„"»(\p{Lu}\d]|\s*$)/gu; let m;
+    while ((m = re.exec(absatz))) {
+      const bis = m.index + m[0].length, stueck = absatz.slice(start, bis);
+      if (m[0][0] === '.' && (ABK.test(absatz.slice(start, m.index + 1)) || (/\d\.$/.test(absatz.slice(0, m.index + 1)) && /^\s+(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Quartal|Jahr|Mal)/.test(absatz.slice(bis))))) continue;
+      if (stueck.trim()) l.push(stueck.trim()); start = bis;
+    }
+    const rest = absatz.slice(start).trim(); if (rest) l.push(rest);
+  }
+  return l;
+}
+const satzKey = s => klein(s);
+
+/* ---------- Wackel-Ampel ---------- */
+const VORWURF = /betr[uü]g|betrog|beloge|gelogen|lügt|lügner|gestohlen|stahl |veruntreu|bestech|bestochen|korrupt|korruption|schmiergeld|vertusch|manipulier|gefälscht|fälsch|illegal|rechtswidrig|strafbar|kriminell|verbrech|hinterzog|hinterzieh|erpress|misshand|missbrauch|skandal|abzock|abgezockt|filz|vetternwirtschaft|täuscht|getäuscht|verschwieg|verheimlich|pfusch|gesetzeswidrig|untreue/i;
+const SUPERLATIV = /(?<!\p{L})(erstmals|erstmalig|einzige[rsn]?|nie|niemals|immer|alle|jede[rsn]?|keine[rsn]? einzige[rsn]?|größte[rsn]?|höchste[rsn]?|meiste[nrs]?|teuerste[rsn]?|schlimmste[rsn]?|beste[rsn]?|rekord\p{L}*)(?!\p{L})/iu;
+function warumBeleg(satz) {
+  const g = [];
+  if (/\d|(?<!\p{L})(Millionen|Milliarden|Tausende|Hunderte|Prozent|Hälfte|doppelt|dreimal)(?!\p{L})/u.test(satz)) g.push('Zahl');
+  if (/[„“"»«]/.test(satz)) g.push('Zitat');
+  if (VORWURF.test(satz)) g.push('Vorwurf');
+  if (SUPERLATIV.test(satz)) g.push('Absolute Aussage');
+  if (D.personen.some(p => namensteile(p).some(n => wortRe(n, 'iu').test(satz)))) g.push('Name');
+  if (/(?<!\p{L})(laut|sagte|sagt|erklärte|bestätigte|teilte mit|behauptet)(?!\p{L})/iu.test(satz)) g.push('Wiedergabe');
+  return g;
+}
+/** Bewertet einen Satz: gruen belegt, gelb wackelt, rot unbelegt, grau braucht keinen Beleg */
+function bewerte(satz, gesch) {
+  const l = gesch.links[satzKey(satz)] || { b: [] }, gruende = warumBeleg(satz);
+  const belege = l.b.map(id => nach('belege', id)).filter(Boolean);
+  if (l.meinung) return { farbe: 'grau', text: 'Als Meinung / Einordnung markiert', belege, gruende };
+  const nutzbar = belege.filter(b => stufeBeleg(b) !== 'offrecord');
+  const quellen = new Set(nutzbar.map(b => klein(b.herkunft) || (b.person ? 'p:' + b.person : 'b:' + b.id)));
+  if (quellen.size >= 2) return { farbe: 'gruen', text: `Belegt durch ${quellen.size} unabhängige Quellen`, belege, gruende };
+  if (quellen.size === 1) return { farbe: 'gelb', text: 'Nur eine Quelle', belege, gruende };
+  if (belege.length) return { farbe: 'rot', text: 'Nur Off the record belegt – so nicht verwendbar', belege, gruende };
+  if (!gruende.length) return { farbe: 'grau', text: 'Braucht vermutlich keinen Beleg', belege, gruende };
+  return { farbe: 'rot', text: 'Noch ohne Beleg', belege, gruende };
+}
+
+/* ---------- Anwalts-Brille (Hinweise, keine Rechtsberatung) ---------- */
+const HEIKEL = [
+  [/(?<!ent)täusch|hintergangen|in die irre geführt/i, 'getäuscht', '„nannte andere Zahlen, als in den Unterlagen stehen“'],
+  [/betr[uü]g|betrog/i, 'betrogen', '„soll … getäuscht haben“ oder den belegten Vorgang beschreiben'],
+  [/lügt|lügner|gelogen|belog/i, 'gelogen', '„die Angabe widerspricht den Unterlagen“'],
+  [/korrupt|bestech|bestochen|schmiergeld/i, 'Bestechung', '„Geld floss“ plus Beleg, Bewertung dem Verdacht überlassen'],
+  [/veruntreu|untreue|gestohlen|stahl /i, 'Untreue / Diebstahl', '„steht im Verdacht, …“'],
+  [/illegal|rechtswidrig|strafbar|kriminell|gesetzeswidrig/i, 'rechtliche Wertung', '„nach Ansicht von …“ oder das Urteil nennen'],
+  [/vertusch|verheimlich|verschwieg/i, 'vertuscht', '„machte dazu keine Angaben“ oder „veröffentlichte … nicht“'],
+  [/abzock|abgezockt|pfusch|filz|vetternwirtschaft|skandal/i, 'Schlagwort', 'sachlich beschreiben, was passiert ist'],
+  [/manipulier|gefälscht|fälsch/i, 'Fälschung', '„weicht vom Original ab“ plus Beleg']
+];
+const VORSICHTIG = /(?<!\p{L})(soll(en)?|sollte[n]?|angeblich|mutmaßlich|offenbar|Verdacht|verdächtigt|nach Ansicht|laut|wirft .+ vor|Vorwurf)(?!\p{L})/iu;
+function brille(gesch) {
+  const l = [];
+  for (const satz of saetze(gesch.text)) {
+    const treffer = HEIKEL.filter(h => h[0].test(satz)); if (!treffer.length) continue;
+    const personen = D.personen.filter(p => namensteile(p).some(n => wortRe(n, 'iu').test(satz)));
+    const hinweise = [];
+    if (!VORSICHTIG.test(satz)) treffer.forEach(t => hinweise.push({ art: 'rot', text: `Klingt wie eine Tatsache („${t[1]}“). Vorschlag: ${t[2]}.` }));
+    else hinweise.push({ art: 'gelb', text: 'Als Verdacht formuliert. Prüfe: Gibt es genug Anhaltspunkte, und steht auch die Gegenseite im Text?' });
+    for (const p of personen) {
+      const a = D.anfragen.filter(a => a.person === p.id && (!a.g || a.g === gesch.id) && a.gesendet);
+      if (!a.length) hinweise.push({ art: 'rot', text: `${p.name} hatte noch keine Gelegenheit zur Stellungnahme (keine verschickte Anfrage).` });
+      else if (!a.some(x => x.status === 'Beantwortet' || x.status === 'Teilantwort' || (x.frist && tageBis(x.frist) < 0))) hinweise.push({ art: 'gelb', text: `${p.name}: Antwortfrist läuft noch.` });
+    }
+    l.push({ satz, hinweise });
+  }
+  return l;
+}
+
+/* ---------- Sperrfrist, Fristen ---------- */
+const gesperrt = g => !!(g && g.sperrfrist && tageBis(g.sperrfrist) > 0);
+const faellig = r => plusTage(r.datum, r.ziel);
+function fristen() {
+  const l = [], neu = (datum, text, seite, g) => l.push({ datum, text, seite, g });
+  D.geschichten.forEach(g => { if (g.frist && !['Veröffentlicht', 'Liegt'].includes(g.status)) neu(g.frist, `Abgabe: ${g.titel}`, 'geschichten', g.id); if (gesperrt(g)) neu(g.sperrfrist, `Sperrfrist endet: ${g.titel}`, 'geschichten', g.id); });
+  D.anfragen.forEach(a => { if (a.frist && ['Verschickt', 'Teilantwort'].includes(a.status)) neu(a.frist, `Antwort fällig: ${a.an}`, 'anfragen', a.g); });
+  D.vorgang.forEach(v => { const a = nach('anfragen', v.a); if (v.art === 'Ablehnung erhalten' && a && a.status === 'Abgelehnt' && !D.vorgang.some(w => w.a === v.a && (w.art === 'Widerspruch eingelegt' || w.art === 'Klage'))) neu(plusMonat(v.datum), `Widerspruch möglich bis (bitte Bescheid prüfen): ${a.an}`, 'anfragen', a.g); });
+  D.angebote.forEach(a => { if (a.nachhaken && a.status === 'angeboten') neu(a.nachhaken, `Nachhaken bei ${a.an}`, 'verkaufen', a.g); });
+  D.rechnungen.forEach(r => { if (!r.bezahlt) neu(faellig(r), `Zahlung fällig: Rechnung ${r.nr}`, 'geld', r.g); });
+  return l.sort((a, b) => a.datum.localeCompare(b.datum));
+}
+
+/* ---------- Aus eins mach fünf, Lohnt sich das? ---------- */
+const exklusiv = gid => D.angebote.filter(a => a.g === gid && a.recht === 'exklusiv' && a.exklusivBis && tageBis(a.exklusivBis) >= 0 && a.status !== 'abgelehnt');
+const offeneFormen = gid => FORMEN.filter(f => !D.angebote.some(a => a.g === gid && a.form === f && a.status !== 'abgelehnt'));
+const FORM_TIPP = { 'Meldung': 'Die Nachricht in zehn Zeilen.', 'Bericht': 'Das Thema mit Stimmen beider Seiten.', 'Reportage': 'Vor Ort, mit Menschen und Szenen.', 'Hintergrund / Analyse': 'Warum passiert das, wer profitiert?', 'Interview': 'Die spannendste Person im Gespräch.', 'Radiobeitrag': 'O-Töne aus den Gesprächen nutzen.', 'Podcast-Folge': 'Die Recherche selbst erzählen.', 'Fernseh- oder Videobeitrag': 'Orte und Dokumente zeigen.', 'Fachmagazin': 'Für die Branche: Zahlen und Verfahren.', 'Newsletter': 'Persönlich: was nicht in den Artikel passte.', 'Vortrag': 'Für Vereine, Volkshochschule, Verbände.' };
+function lohnt(gid) {
+  const min = summe(D.zeiten.filter(z => z.g === gid), z => z.minuten);
+  const rein = summe(D.rechnungen.filter(r => r.g === gid), r => r.netto), raus = summe(D.ausgaben.filter(r => r.g === gid), r => r.netto);
+  return { min, rein, raus, rest: rein - raus, jeStunde: min ? Math.round((rein - raus) * 60 / min) : null };
+}
+function naechsteNr() {
+  const j = heute().slice(0, 4), alle = new Set(D.rechnungen.map(r => klein(r.nr)));
+  let n = D.rechnungen.reduce((m, r) => { const x = new RegExp(`^${j}-(\\d{1,6})$`).exec(r.nr); return x ? Math.max(m, +x[1]) : m; }, 0), s;
+  do s = `${j}-${String(++n).padStart(3, '0')}`; while (alle.has(klein(s)));
+  return s;
+}
+/* geldJahr steht in 06b_fibu.js */
+
+/* ---------- Oberfläche: Menü, Fenster, Formulare ---------- */
+const SYM = {
+  start: '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/>',
+  schreiben: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+  medien: '<path d="M3 5h18v14H3zM10 9l5 3-5 3z"/>',
+  geschichten: '<path d="M6 3h12v18H6zM9 8h6M11 11h4M11 14h4M9 17h6"/>',
+  text: '<path d="M4 6h16M4 11h10M4 16h8M15 17l2 2 4-5"/>',
+  belege: '<path d="M7 3h8l4 4v14H7zM14 3v5h5M10 13h6M10 17h4"/>',
+  personen: '<circle cx="6" cy="7" r="3"/><circle cx="18" cy="9" r="3"/><circle cx="10" cy="18" r="3"/><path d="M9 8l6 1M7 10l2 5M16 12l-4 4"/>',
+  zeit: '<path d="M3 12h18M6 8v8M12 6v12M18 9v6"/>',
+  anfragen: '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>',
+  gespraeche: '<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  schwaerzen: '<path d="M4 5h16v14H4zM7 9h10M7 13h6"/><path d="M7 16h10" stroke-width="4"/>',
+  tresor: '<path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+  verkaufen: '<path d="M4 4h9l7 7-9 9-7-7z"/><circle cx="8.5" cy="8.5" r="1.3"/>',
+  geld: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/>',
+  einstellungen: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  mehr: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  zu: '<path d="M6 6l12 12M18 6L6 18"/>',
+  warn: '<path d="M12 4L2.5 20h19zM12 10v5M12 17.5v.5"/>'
+};
+const sym = n => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true">${SYM[n]}</svg>`;
+const LOGO = '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#2f4a8a"/><path d="M8 7h16v18H8zM11 12h10M11 16h5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M15 21l2.5 2.5L23 17" fill="none" stroke="#9fd0ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+const SEITEN = {
+  start: ['Übersicht', () => seiteStart()], geschichten: ['Geschichten', () => seiteGeschichten()], schreiben: ['Schreiben', () => seiteSchreiben()], text: ['Text prüfen', () => seiteText()], belege: ['Belege', () => seiteBelege()], medien: ['Medien', () => seiteMedien()],
+  personen: ['Personen & Netz', () => seitePersonen()], zeit: ['Zeitstrahl', () => seiteZeit()], anfragen: ['Anfragen', () => seiteAnfragen()], gespraeche: ['Gespräche', () => seiteGespraeche()],
+  schwaerzen: ['Schwärzen', () => seiteSchwaerzen()], tresor: ['Quellen-Tresor', () => seiteTresor()], verkaufen: ['Verkaufen', () => seiteVerkaufen()], geld: ['Geld', () => seiteGeld()], einstellungen: ['Einstellungen', () => seiteEinstellungen()]
+};
+const GRUPPEN = { geschichten: 'Recherche', verkaufen: 'Büro' };
+const HANDY = ['start', 'schreiben', 'text', 'medien'];
+const V = { seite: 'start', g: '', tab: { geschichten: 'liste', text: 'ampel', personen: 'netz', geld: 'rechnungen', medien: 'alle' }, satz: null, interview: '', q: '', jahr: '', mehr: false };
+let U = { theme: 'hell', g: '', schrift: 19, fokus: false };
+const ladenUi = () => { try { const u = JSON.parse(localStorage.getItem(LS + 'ui')); if (u) { U.theme = u.theme === 'dunkel' ? 'dunkel' : 'hell'; U.g = String(u.g || ''); U.schrift = [16, 19, 23].includes(u.schrift) ? u.schrift : 19; U.fokus = u.fokus === true; } } catch (e) { /* Standard */ } };
+const speichernUi = () => { try { localStorage.setItem(LS + 'ui', JSON.stringify(U)); } catch (e) { /* nur Anzeige */ } };
+const $ = (s, w = document) => w.querySelector(s);
+/** Die gewählte Geschichte (oder die erste) */
+const G = () => nach('geschichten', U.g) || D.geschichten[0] || null;
+/** Einträge der gewählten Geschichte, dazu die ohne Zuordnung */
+const vonG = b => { const g = G(); return D[b].filter(o => !o.g || (g && o.g === g.id)); };
+
+function geheZu(s) { textSichern(); if (!SEITEN[s]) s = 'start'; if (s !== 'tresor') trZu(); V.seite = s; V.mehr = false; V.satz = null; zeichne(); window.scrollTo(0, 0); }
+function zeichne() {
+  document.documentElement.dataset.theme = U.theme;
+  const g = G();
+  const nav = Object.entries(SEITEN).map(([k, [n]]) => `${GRUPPEN[k] ? `<h4>${GRUPPEN[k]}</h4>` : ''}<button class="nav${V.seite === k ? ' an' : ''}${HANDY.includes(k) ? '' : ' neben'}" data-a="seite" data-s="${k}"${V.seite === k ? ' aria-current="page"' : ''}>${sym(k)}<span>${n}</span></button>`).join('') + `<button class="nav mehr${HANDY.includes(V.seite) ? '' : ' an'}" data-a="mehr">${sym('mehr')}<span>Mehr</span></button>`;
+  document.body.classList.toggle('mehrAuf', V.mehr);
+  const band = IS_DEMO ? '<div class="band"><span><b>Demo-Version.</b> Alle Namen, Orte und Zahlen sind erfunden.</span><button data-a="demoNeu">Demo zurücksetzen</button></div>'
+    : D.meta.beispiel ? '<div class="band"><span>Du siehst Beispieldaten. Alles ist erfunden.</span><button data-a="beispieleWeg">Beispiele entfernen und loslegen</button></div>' : '';
+  $('#app').innerHTML = `<aside class="leiste"><div class="marke">${LOGO}<b>ZackPresse</b></div>${D.geschichten.length ? `<select class="projektwahl" data-i="geschichte" aria-label="Geschichte wählen">${wahl(D.geschichten.map(x => [x.id, x.titel]), g.id)}</select>` : ''}<nav aria-label="Hauptmenü">${nav}</nav>
+    <button class="hell panik" data-a="panik" title="Sofort sperren (zweimal Esc)">Panik-Knopf</button>
+    <div class="fuss"><button class="hell" data-a="thema">${U.theme === 'dunkel' ? 'Helle Ansicht' : 'Dunkle Ansicht'}</button><p>${D.meta.sicherung ? 'Letzte Sicherung: ' + datumDe(D.meta.sicherung) : 'Noch keine Sicherung gespeichert'}</p><p>© 2026 Michael Gieser – Osteel</p></div></aside>
+    <main id="inhalt">${band}${SEITEN[V.seite][1]()}</main>`;
+  nachZeichnen();
+}
+const kopf = (titel, unter, knoepfe = '') => `<header class="kopf"><div><h1>${titel}</h1>${unter ? `<p>${unter}</p>` : ''}</div><div class="knoepfe">${knoepfe}</div></header>`;
+const leer = (t, knopf = '') => `<div class="leer"><p>${t}</p>${knopf}</div>`;
+const wahl = (l, v) => l.map(o => { const [w, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(w)}"${String(w) === String(v) ? ' selected' : ''}>${esc(t)}</option>`; }).join('');
+const reiter = (seite, l) => `<div class="reiter" role="tablist">${l.map(([k, t]) => `<button role="tab" aria-selected="${V.tab[seite] === k}" data-a="tab" data-s="${seite}" data-id="${k}">${t}</button>`).join('')}</div>`;
+const knopfNeu = (bereich, text, mehr = '') => `<button class="haupt" data-a="neu" data-s="${bereich}" ${mehr}>${text}</button>`;
+
+/* ---------- Fenster und Meldungen ---------- */
+function dialog(html, { breit = false } = {}) {
+  const el = document.createElement('dialog'); el.className = 'dlg' + (breit ? ' breit' : ''); el.innerHTML = html;
+  let ok, auf = true; const fertig = new Promise(r => ok = r);
+  const zu = v => { if (!auf) return; auf = false; if (el.open) el.close(); el.remove(); ok(v ?? null); };
+  el.addEventListener('cancel', e => { if (e.target !== el) return; e.preventDefault(); zu(null); });
+  el.addEventListener('close', () => zu(null));
+  el.addEventListener('click', e => { const b = e.target.closest('[data-zu]'); if (b) zu(b.dataset.zu === 'x' ? null : b.dataset.zu); });
+  document.body.append(el); el.showModal();
+  return { el, zu, fertig };
+}
+const dlgKopf = t => `<div class="dkopf"><h2>${t}</h2><button type="button" class="sym-knopf" data-zu="x" aria-label="Schließen">${sym('zu')}</button></div>`;
+async function frage(titel, text, ja = 'Ja', { gefahr = false, nein = 'Abbrechen' } = {}) {
+  return await dialog(`${dlgKopf(titel)}<div class="dinhalt">${text}</div><div class="dfuss"><button type="button" data-zu="x">${nein}</button><button type="button" class="${gefahr ? 'gefahr' : 'haupt'}" data-zu="ja">${ja}</button></div>`).fertig === 'ja';
+}
+function meldung(t, { schlecht = false } = {}) {
+  const box = $('#meldungen'), m = document.createElement('div'); m.className = 'meldung' + (schlecht ? ' schlecht' : ''); m.setAttribute('role', schlecht ? 'alert' : 'status'); m.textContent = t;
+  while (box.children.length > 2) box.firstChild.remove();
+  box.append(m); setTimeout(() => m.remove(), schlecht ? 9000 : 4000);
+}
+async function tu(fn, was, text) {
+  if (!await aendern(fn, was)) { if (speicherFehler) meldung(speicherFehler, { schlecht: true }); return false; }
+  zeichne(); if (text) meldung(text); return true;
+}
+function datei(name, inhalt, typ) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(inhalt instanceof Blob ? inhalt : new Blob([inhalt], { type: typ })); a.download = name; document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+const waehleDatei = accept => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept || ''; i.onchange = () => ok(i.files[0] || null); i.click(); });
+function drucke(html) { window.__letzterDruck = html; $('#druck').innerHTML = `<div class="blatt">${html}</div>`; window.print(); }
+
+/* ---------- Formulare aus der Beschreibung ---------- */
+const feld = (name, titel, innen, cls = '') => `<label class="feld ${cls}"><span>${titel}</span>${innen}<em class="fehler" data-f="${name}"></em></label>`;
+const titelVon = (b, o) => o.titel || o.name || o.an || o.nr || o.thema || o.art || '(ohne Titel)';
+function eingabe(f, o) {
+  const [k, art, titel, z = {}] = f, v = o[k];
+  if (art === 'h') return `<label class="haken voll"><input type="checkbox" name="${k}"${v ? ' checked' : ''}><span>${titel}</span></label>`;
+  let innen;
+  if (art === 'l') innen = `<textarea name="${k}" rows="${k === 'mitschrift' || k === 'fragen' ? 6 : 3}">${esc(v)}</textarea>`;
+  else if (art === 'd') innen = `<input type="date" name="${k}" value="${esc(v)}" min="1900-01-01" max="2100-12-31">`;
+  else if (art === 'w') innen = `<select name="${k}">${wahl(z.l, v)}</select>`;
+  else if (art === 'r') innen = `<select name="${k}">${wahl([['', '–'], ...D[z.auf].map(x => [x.id, titelVon(z.auf, x)])], v)}</select>`;
+  else if (art === 'g') innen = `<input name="${k}" inputmode="decimal" value="${v ? zahlDe(v) : ''}">`;
+  else if (art === 'z') innen = `<input name="${k}" inputmode="numeric" value="${v || ''}">`;
+  else innen = `<input name="${k}" value="${esc(v)}" autocomplete="off">`;
+  return feld(k, titel + (z.pflicht ? ' *' : ''), innen, art === 'l' ? 'voll' : '');
+}
+/** Liest das Formular. Gibt [werte, fehler] zurück. */
+function liesForm(form, felder) {
+  const w = {}, f = {};
+  for (const [k, art, , z = {}] of felder) {
+    const e = form.elements.namedItem(k); if (!e) continue;
+    if (art === 'h') w[k] = e.checked;
+    else if (art === 'd') { if ((e.validity && e.validity.badInput) || (e.value && !datumOk(e.value))) f[k] = 'Bitte ein gültiges Datum eingeben.'; w[k] = e.value; }
+    else if (art === 'g') { const n = leseGeld(e.value); if (n === null) f[k] = 'Bitte einen Betrag eingeben, z. B. 120,50.'; w[k] = n || 0; }
+    else if (art === 'z') { const t = e.value.replace(/[.\s]/g, ''); if (t && !/^\d{1,9}$/.test(t)) f[k] = 'Bitte eine ganze Zahl eingeben.'; w[k] = Number(t) || 0; }
+    else if (art === 'w') w[k] = z.zahl ? Number(e.value) : e.value;
+    else w[k] = e.value.trim();
+    if (z.pflicht && !f[k] && (w[k] === '' || w[k] === 0)) f[k] = 'Bitte ausfüllen.';
+  }
+  return [w, f];
+}
+function zeigeFehler(form, fehler) {
+  form.querySelectorAll('.fehler').forEach(e => e.textContent = fehler[e.dataset.f] || '');
+  const k = Object.keys(fehler)[0]; if (k && form.elements.namedItem(k)) form.elements.namedItem(k).focus();
+  return !k;
+}
+/** Bereichs-Regeln, die ein einzelnes Feld nicht prüfen kann */
+function regeln(b, o) {
+  const f = {};
+  if (b === 'rechnungen') { if (D.rechnungen.some(r => r.id !== o.id && klein(r.nr) === klein(o.nr))) f.nr = 'Diese Nummer gibt es schon.'; if (o.bezahlt && o.datum && o.bezahlt < o.datum) f.bezahlt = 'Liegt vor dem Rechnungsdatum.'; }
+  if (b === 'verbindungen' && o.von && o.von === o.nach) f.nach = 'Bitte zwei verschiedene wählen.';
+  if (b === 'angebote' && o.recht === 'exklusiv' && !o.exklusivBis) f.exklusivBis = 'Bis wann gilt das exklusive Recht?';
+  return f;
+}
+function formular(bereich, id, start = {}) {
+  const S = SCHEMA[bereich], alt = id && nach(bereich, id), o = alt ? kopie(alt) : neuesObjekt(bereich, start);
+  const mitDatei = ['belege', 'interviews', 'medien', 'ausgaben'].includes(bereich);
+  const dateiTeil = !mitDatei ? '' : `<div class="voll dateiteil">${o.datei ? `<p><b>${esc(o.datei.name)}</b> · ${ganz(Math.ceil(o.datei.groesse / 1024))} KB<br><small>Prüfwert beim Einlesen: ${o.datei.sha.slice(0, 32)}…</small></p><div class="reihe"><button type="button" data-d="ansehen">Ansehen</button><button type="button" data-d="pruefen">Unverändert?</button><button type="button" class="gefahr-text" data-d="weg">Datei entfernen</button></div>` : ''}<label class="feld"><span>${bereich === 'interviews' ? 'Aufnahme anhängen' : 'Datei anhängen (Original)'}</span><input type="file" name="upload"${bereich === 'interviews' ? ' accept="audio/*,video/*"' : ''}></label></div>`;
+  const dlg = dialog(`<form novalidate>${dlgKopf((alt ? '' : 'Neu: ') + S.name)}<div class="dinhalt"><div class="raster">${S.felder.map(f => eingabe(f, o)).join('')}${dateiTeil}</div></div><div class="dfuss">${alt ? '<button type="button" class="gefahr-text links" data-d="loesch">Löschen</button>' : ''}<button type="button" data-zu="x">Abbrechen</button><button class="haupt">Speichern</button></div></form>`, { breit: true });
+  const form = $('form', dlg.el); let dateiWeg = false;
+  dlg.el.addEventListener('click', async e => {
+    const t = e.target.dataset.d; if (!t) return;
+    if (t === 'ansehen') dateiAnsehen(o.datei);
+    if (t === 'pruefen') { const blob = await dateiLesen(o.datei); const gleich = blob && await sha256(await blob.arrayBuffer()) === o.datei.sha; meldung(gleich ? 'Unverändert seit dem Einlesen.' : 'Achtung: Die Datei stimmt nicht mehr mit dem Prüfwert überein.', { schlecht: !gleich }); }
+    if (t === 'weg') { dateiWeg = true; e.target.closest('.dateiteil').querySelector('p').textContent = 'Die Datei wird beim Speichern entfernt.'; }
+    if (t === 'loesch' && await frage(S.name + ' löschen?', '<p>Das lässt sich nicht rückgängig machen.</p>', 'Löschen', { gefahr: true })) { if (await loeschen(bereich, o.id)) dlg.zu('weg'); }
+  });
+  let speichert = false;
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); if (speichert) return;
+    const [w, f] = liesForm(form, S.felder), neu = { ...o, ...w };
+    if (!zeigeFehler(form, Object.keys(f).length ? f : regeln(bereich, neu))) return;
+    speichert = true;
+    if (dateiWeg) neu.datei = null;
+    const up = mitDatei && form.elements.namedItem('upload').files[0];
+    if (up) { try { neu.datei = await dateiAblegen(up); } catch (x) { speichert = false; return meldung(x.message, { schlecht: true }); } }
+    if (bereich === 'medien' && !neu.datei) { speichert = false; return meldung('Bitte eine Datei anhängen.', { schlecht: true }); }
+    const ok = await tu(x => { const i = x[bereich].findIndex(y => y.id === neu.id); if (i < 0) x[bereich].push(neu); else x[bereich][i] = neu; }, `${S.name} ${alt ? 'geändert' : 'angelegt'}: ${titelVon(bereich, neu)}${up ? ` (Datei ${neu.datei.name}, Prüfwert ${neu.datei.sha.slice(0, 16)})` : ''}`, 'Gespeichert.');
+    if (!ok && up) await ablageLoeschen(neu.datei);
+    speichert = false;
+    if (ok) { if (bereich === 'geschichten' && !alt) { U.g = neu.id; speichernUi(); zeichne(); } dlg.zu('ok'); }
+  });
+  return dlg;
+}
+/** Löscht und löst alle Verweise darauf */
+function loeschen(bereich, id) {
+  const o = nach(bereich, id); if (!o) return Promise.resolve(false);
+  return tu(x => {
+    x[bereich] = x[bereich].filter(y => y.id !== id);
+    for (const b of BEREICHE) for (const [k, art, , z = {}] of SCHEMA[b].felder) if (art === 'r' && z.auf === bereich) { if (z.pflicht) x[b] = x[b].filter(y => y[k] !== id); else x[b].forEach(y => { if (y[k] === id) y[k] = ''; }); }
+    if (bereich === 'belege') x.geschichten.forEach(g => Object.values(g.links).forEach(l => l.b = l.b.filter(i => i !== id)));
+    if (bereich === 'anfragen') x.vorgang = x.vorgang.filter(v => v.a !== id);
+    if (bereich === 'interviews') x.passagen = x.passagen.filter(p => p.i !== id);
+  }, `${SCHEMA[bereich].name} gelöscht: ${titelVon(bereich, o)}`, 'Gelöscht.');
+}
+async function dateiAnsehen(d) {
+  const blob = await dateiLesen(d); if (!blob) return meldung(stickAn() || DESK ? 'Die Datei fehlt.' : 'Die Datei ist nicht da. Ist der Stick verbunden?', { schlecht: true });
+  const url = URL.createObjectURL(blob);
+  const innen = d.typ.startsWith('image/') ? `<img class="gross" src="${url}" alt="">` : d.typ.startsWith('audio/') ? `<audio controls src="${url}"></audio>` : d.typ.startsWith('video/') ? `<video controls class="gross" src="${url}"></video>` : d.typ === 'application/pdf' ? `<iframe class="pdf" src="${url}"></iframe>` : '<p>Vorschau nicht möglich. Du kannst die Datei speichern.</p>';
+  const dlg = dialog(`${dlgKopf(esc(d.name))}<div class="dinhalt">${innen}</div><div class="dfuss"><button type="button" class="haupt" data-d="speichern">Datei speichern</button></div>`, { breit: true });
+  dlg.el.addEventListener('click', e => { if (e.target.dataset.d === 'speichern') datei(d.name, blob); });
+  dlg.fertig.then(() => URL.revokeObjectURL(url));
+}
+
+/* ---------- Ereignisse ---------- */
+const AKT = {
+  seite: e => geheZu(e.dataset.s),
+  mehr: () => { V.mehr = !V.mehr; zeichne(); },
+  thema: () => { U.theme = U.theme === 'dunkel' ? 'hell' : 'dunkel'; speichernUi(); zeichne(); },
+  tab: e => { textSichern(); V.tab[e.dataset.s] = e.dataset.id; V.satz = null; zeichne(); },
+  neu: e => { const g = G(), b = e.dataset.s, start = {}; const f = SCHEMA[b].felder.map(x => x[0]); if (f.includes('g') && g) start.g = g.id; if (f.includes('datum')) start.datum = heute(); if (b === 'rechnungen') Object.assign(start, { nr: naechsteNr(), ziel: D.einst.ziel, ksk: true }); if (b === 'rechnungen' && D.einst.klein) start.ust = 0; if (e.dataset.x) Object.assign(start, JSON.parse(e.dataset.x)); formular(b, null, start); },
+  auf: e => formular(e.dataset.s, e.dataset.id)
+};
+const EING = {};
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && AKT[b.dataset.a]) AKT[b.dataset.a](b, e); });
+document.addEventListener('change', e => { const i = e.target.dataset && e.target.dataset.i; if (i && EING[i]) EING[i](e.target); });
+EING.geschichte = e => { textSichern(); U.g = e.value; V.satz = null; V.interview = ''; speichernUi(); zeichne(); };
+
+/* ---------- Übersicht mit „Schnell notieren“ ---------- */
+function seiteStart() {
+  const f = fristen().filter(x => tageBis(x.datum) <= 14), offen = D.notizen.filter(n => !n.erledigt).slice().reverse();
+  const rot = D.geschichten.map(g => ({ g, n: saetze(g.text).filter(s => bewerte(s, g).farbe === 'rot').length })).filter(x => x.n && x.g.status !== 'Liegt');
+  return kopf('Übersicht', `${D.geschichten.filter(g => !['Veröffentlicht', 'Liegt'].includes(g.status)).length} Geschichten in Arbeit`, knopfNeu('geschichten', 'Neue Geschichte'))
+    + `<section class="tafel"><h2>Schnell notieren</h2><form id="schnell" class="schnell"><textarea name="text" rows="2" placeholder="Anruf, Gedanke, Hinweis – einfach rein. Sortieren kannst du später."></textarea><div class="reihe"><button class="haupt">Merken</button></div></form>
+      ${offen.length ? `<ul class="zeilen">${offen.slice(0, 8).map(n => `<li><button class="link" data-a="auf" data-s="notizen" data-id="${n.id}">${esc(n.text.slice(0, 140))}</button><small>${datumDe(n.datum)}</small><button data-a="erledigt" data-id="${n.id}">Erledigt</button></li>`).join('')}</ul>` : ''}</section>
+    <div class="paar"><section class="tafel"><h2>Fristen (14 Tage)</h2>${f.length ? `<ul class="zeilen">${f.map(x => `<li><button class="link" data-a="zuFrist" data-s="${x.seite}" data-id="${x.g || ''}">${esc(x.text)}</button><small class="${tageBis(x.datum) < 0 ? 'rot' : tageBis(x.datum) <= 3 ? 'bald' : ''}">${datumDe(x.datum)} · ${tageText(tageBis(x.datum))}</small></li>`).join('')}</ul>` : '<p class="nichts">Nichts Dringendes.</p>'}</section>
+    <section class="tafel"><h2>Noch wackelig</h2>${rot.length ? `<ul class="zeilen">${rot.map(x => `<li><button class="link" data-a="zuText" data-id="${x.g.id}">${esc(x.g.titel)}</button><small class="rot">${x.n} ${x.n === 1 ? 'Satz' : 'Sätze'} ohne Beleg</small></li>`).join('')}</ul>` : '<p class="nichts">Keine unbelegten Sätze.</p>'}</section></div>`;
+}
+Object.assign(AKT, {
+  erledigt: e => tu(x => { x.notizen.find(n => n.id === e.dataset.id).erledigt = true; }, 'Notiz erledigt', 'Erledigt.'),
+  zuFrist: e => { if (e.dataset.id) { U.g = e.dataset.id; speichernUi(); } geheZu(e.dataset.s); },
+  zuText: e => { U.g = e.dataset.id; speichernUi(); geheZu('text'); }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'schnell') return; e.preventDefault();
+  const t = e.target.elements.namedItem('text').value.trim(); if (!t) return;
+  e.target.reset();
+  if (!await tu(x => { x.notizen.push(neuesObjekt('notizen', { text: t, datum: heute() })); }, 'Notiz angelegt', 'Gemerkt.')) $('#schnell textarea').value = t;
+});
+
+/* ---------- Geschichten ---------- */
+function seiteGeschichten() {
+  const g = G();
+  if (!g) return kopf('Geschichten') + leer('Jede Recherche beginnt hier.', knopfNeu('geschichten', 'Erste Geschichte anlegen'));
+  const sperre = gesperrt(g) ? `<div class="warnung">${sym('warn')}<div><b>Sperrfrist bis ${datumDe(g.sperrfrist)}</b><p>${esc(g.sperrgrund) || 'Vorher nichts veröffentlichen.'}</p></div></div><br>` : '';
+  const liste = `<div class="kacheln">${D.geschichten.map(x => `<button class="kachel projekt${x.id === g.id ? ' an' : ''}" data-a="waehle" data-id="${x.id}"><b>${esc(x.titel)}</b><span>${x.status}${x.frist ? ' · Abgabe ' + datumDe(x.frist) : ''}</span><span>${esc(x.these.slice(0, 130))}</span></button>`).join('')}</div>`;
+  const haken = (liste_, feld_) => `<ul class="hakenliste">${liste_.map(([k, t]) => `<li><label class="haken"><input type="checkbox" data-i="haken" data-s="${feld_}" data-id="${k}"${g[feld_][k] ? ' checked' : ''}><span>${t}</span></label></li>`).join('')}</ul>`;
+  const n = PRESSE_CHECK.filter(c => g.check[c[0]]).length;
+  return kopf('Geschichten', '', `<button data-a="auf" data-s="geschichten" data-id="${g.id}">Geschichte bearbeiten</button>${knopfNeu('geschichten', 'Neue Geschichte')}`)
+    + liste + sperre + `<div class="reihe abstand mb"><button data-a="seite" data-s="text">Text prüfen</button><button data-a="mappe">Beweis-Mappe drucken</button></div>
+    <div class="paar"><section class="tafel"><h2>Vor der Veröffentlichung <span class="zahl">${n}/${PRESSE_CHECK.length}</span></h2>${haken(PRESSE_CHECK, 'check')}<p class="klein">Orientiert am Pressekodex, ersetzt keine Rechtsberatung.</p></section>
+    <section class="tafel"><h2>Betroffenen-Check</h2>${haken(BETROFFEN_CHECK, 'betroffen')}</section></div>`;
+}
+Object.assign(AKT, { waehle: e => { U.g = e.dataset.id; speichernUi(); zeichne(); } });
+EING.haken = e => { const g = G(), k = e.dataset.id, f = e.dataset.s, an = e.checked; tu(x => { x.geschichten.find(y => y.id === g.id)[f][k] = an; }, `Check „${k}“ ${an ? 'abgehakt' : 'geöffnet'}: ${g.titel}`); };
+
+/* ---------- Text prüfen: Wackel-Ampel und Anwalts-Brille ---------- */
+function seiteText() {
+  const g = G(); if (!g) return kopf('Text prüfen') + leer('Lege zuerst eine Geschichte an.', knopfNeu('geschichten', 'Geschichte anlegen'));
+  const tab = V.tab.text, l = saetze(g.text), werte = l.map(s => bewerte(s, g));
+  const zahl = f => werte.filter(w => w.farbe === f).length;
+  let inhalt;
+  if (tab === 'anwalt') {
+    const b = brille(g);
+    inhalt = `<p class="klein mb">Hinweise aus festen Regeln. Ersetzt keinen Anwalt.</p>` + (b.length ? b.map(x => `<section class="tafel"><p class="zitat">${esc(x.satz)}</p><ul>${x.hinweise.map(h => `<li><span class="punkt ${h.art}"></span>${esc(h.text)}</li>`).join('')}</ul></section>`).join('') : leer('Keine heiklen Formulierungen gefunden.'));
+  } else {
+    const i = V.satz != null && V.satz < l.length ? V.satz : null;
+    const wahlBelege = vonG('belege');
+    const panel = i === null ? '<p class="nichts">Klick auf einen Satz, um Belege daran zu hängen.</p>' : (() => {
+      const w = werte[i], lk = g.links[satzKey(l[i])] || { b: [] };
+      return `<p class="zitat">${esc(l[i])}</p><p><span class="punkt ${w.farbe}"></span><b>${w.text}</b>${w.gruende.length ? `<br><small>Aufgefallen: ${w.gruende.join(', ')}</small>` : ''}</p>
+      <label class="haken"><input type="checkbox" data-i="meinung"${lk.meinung ? ' checked' : ''}><span>Meinung / Einordnung, kein Beleg nötig</span></label>
+      <h3>Belege</h3>${wahlBelege.length ? `<ul class="hakenliste">${wahlBelege.map(b => `<li><label class="haken"><input type="checkbox" data-i="belegLink" data-id="${b.id}"${lk.b.includes(b.id) ? ' checked' : ''}><span>${esc(b.titel)} <small>${b.art}${stufeBeleg(b) !== 'offen' ? ' · ' + STUFE_KURZ[stufeBeleg(b)] : ''}</small></span></label></li>`).join('')}</ul>` : '<p class="nichts">Noch keine Belege.</p>'}<div class="reihe abstand">${knopfNeu('belege', 'Neuer Beleg')}</div>`;
+    })();
+    inhalt = !l.length ? leer('Noch kein Text.', '<button class="haupt" data-a="seite" data-s="schreiben">Text schreiben</button>') : `<div class="ampelzahl"><span><span class="punkt gruen"></span>${zahl('gruen')} belegt</span><span><span class="punkt gelb"></span>${zahl('gelb')} wackelt</span><span><span class="punkt rot"></span>${zahl('rot')} ohne Beleg</span><span><span class="punkt"></span>${zahl('grau')} ohne Belegpflicht</span></div>
+      <div class="pruefer"><div class="tafel saetze">${l.map((s, k) => `<button class="satz ${werte[k].farbe}${k === i ? ' an' : ''}" data-a="satz" data-id="${k}" title="${esc(werte[k].text)}">${esc(s)}</button>`).join(' ')}</div><aside class="tafel">${panel}</aside></div><p class="klein">Die Ampel erkennt Zahlen, Zitate, Vorwürfe und Namen. Ob ein Beleg wirklich passt, entscheidest du. Wird ein Satz geändert, ist er neu zu belegen.</p>`;
+  }
+  return kopf('Text prüfen', esc(g.titel), '<button data-a="seite" data-s="schreiben">Text bearbeiten</button><button data-a="mappe">Beweis-Mappe drucken</button>') + (gesperrt(g) ? `<div class="warnung">${sym('warn')}<div><b>Sperrfrist bis ${datumDe(g.sperrfrist)}</b></div></div><br>` : '') + reiter('text', [['ampel', 'Wackel-Ampel'], ['anwalt', 'Anwalts-Brille']]) + inhalt;
+}
+function satzAendern(fn, was) {
+  const g = G(), s = saetze(g.text)[V.satz]; if (s === undefined) return;
+  tu(x => { const y = x.geschichten.find(z => z.id === g.id), k = satzKey(s); y.links[k] = y.links[k] || { b: [] }; fn(y.links[k]); }, `${was}: „${s.slice(0, 60)}“`);
+}
+EING.belegLink = e => { const id = e.dataset.id, an = e.checked; satzAendern(l => { l.b = l.b.filter(i => i !== id); if (an) l.b.push(id); }, an ? 'Beleg verknüpft' : 'Beleg gelöst'); };
+EING.meinung = e => { const an = e.checked; satzAendern(l => { if (an) l.meinung = true; else delete l.meinung; }, 'Einordnung geändert'); };
+/** Sperrfrist: nur mit ausdrücklicher Bestätigung nach außen */
+const sperreBestaetigt = async g => !gesperrt(g) || await frage('Sperrfrist läuft noch', `<p>Diese Geschichte ist bis ${datumDe(g.sperrfrist)} gesperrt. Trotzdem speichern oder drucken?</p>`, 'Trotzdem', { gefahr: true });
+Object.assign(AKT, {
+  satz: e => { V.satz = +e.dataset.id; zeichne(); },
+  textExport: async () => {
+    if (!await textSichern()) return; const g = G(); if (!await sperreBestaetigt(g)) return;
+    const n = verraet(g.text).length;
+    datei(`${dateiname(schuetze(g.titel))}-sicher.txt`, '\uFEFF' + schuetze(g.text).replace(/\n/g, '\r\n\r\n'), 'text/plain;charset=utf-8');
+    meldung(n ? `Gespeichert. ${n} geschützte Person(en) wurden ersetzt.` : 'Gespeichert.');
+  },
+  mappe: async () => { await textSichern(); const g = G(); if (await sperreBestaetigt(g)) drucke(mappeHtml(g)); }
+});
+const dateiname = s => String(s).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60) || 'Text';
+
+/* ---------- Beweis-Mappe: alles auf einen Blick, Quellenschutz immer an ---------- */
+function mappeHtml(g) {
+  const s = t => nl(schuetze(t));
+  const belege = D.belege.filter(b => (b.g === g.id || Object.values(g.links).some(l => l.b.includes(b.id))) && stufeBeleg(b) !== 'offrecord');
+  const nr = new Map(belege.map((b, i) => [b.id, i + 1]));
+  const offen = b => stufeBeleg(b) === 'offen';
+  const anfragen = D.anfragen.filter(a => a.g === g.id);
+  return `<h2>Beweis-Mappe: ${s(g.titel)}</h2><p>Stand ${datumDe(heute())}${D.einst.name ? ' · ' + esc(D.einst.name) : ''} · vertraulich</p>
+  <h3>Aussagen und Belege</h3><table><tr><th>Ampel</th><th>Aussage</th><th>Beleg Nr.</th></tr>${saetze(g.text).map(t => { const w = bewerte(t, g); return `<tr><td>${{ gruen: 'belegt', gelb: 'eine Quelle', rot: 'OFFEN', grau: '–' }[w.farbe]}</td><td>${s(t)}</td><td>${w.belege.map(b => nr.get(b.id)).filter(Boolean).join(', ')}</td></tr>`; }).join('')}</table>
+  <h3>Belege</h3><table><tr><th>Nr.</th><th>Beleg</th><th>Herkunft / Fundstelle</th><th>Datum</th><th>Prüfwert (SHA-256)</th></tr>${belege.map(b => `<tr><td>${nr.get(b.id)}</td><td>${s(b.titel)}<br><small>${b.art}${offen(b) ? '' : ' · ' + STUFE_KURZ[stufeBeleg(b)]}</small></td><td>${offen(b) ? s([b.herkunft, b.fundstelle].filter(Boolean).join(' · ')) : 'vertraulich'}</td><td>${datumDe(b.datum)}</td><td><small>${b.datei && offen(b) ? b.datei.sha : ''}</small></td></tr>`).join('')}</table>
+  ${anfragen.length ? `<h3>Anfragen und Stellungnahmen</h3>${anfragen.map(a => `<p><b>${s(a.an)}</b> · ${a.art} · ${a.gesendet ? 'verschickt ' + datumDe(a.gesendet) : 'nicht verschickt'}${a.weg ? ' (' + s(a.weg) + ')' : ''}${a.frist ? ' · Frist ' + datumDe(a.frist) : ''} · ${a.status}<br>${s(a.fragen)}</p>${D.vorgang.filter(v => v.a === a.id).sort((x, y) => x.datum.localeCompare(y.datum)).map(v => `<p>${datumDe(v.datum)} – ${v.art}: ${s(v.text)}</p>`).join('')}`).join('')}` : ''}
+  <footer>Geschützte Quellen sind unkenntlich gemacht, Off-the-record-Material ist nicht enthalten. Der Prüfwert zeigt, dass eine Datei seit dem Einlesen unverändert ist – nicht, dass sie echt ist.</footer>`;
+}
+
+/* ---------- Belege ---------- */
+function seiteBelege() {
+  const l = vonG('belege').slice().sort((a, b) => b.datum.localeCompare(a.datum));
+  return kopf('Belege', 'Originale bekommen beim Einlesen einen Prüfwert.', knopfNeu('belege', 'Neuer Beleg')) + (l.length ? `<table class="liste"><thead><tr><th>Beleg</th><th>Art</th><th>Herkunft</th><th>Datum</th><th>Schutz</th></tr></thead><tbody>${l.map(b => `<tr><td><button class="link" data-a="auf" data-s="belege" data-id="${b.id}">${esc(b.titel)}</button>${b.datei ? `<small>📎 ${esc(b.datei.name)}</small>` : ''}</td><td data-l="Art">${b.art}</td><td data-l="Herkunft">${esc(b.herkunft)}</td><td data-l="Datum">${datumDe(b.datum)}</td><td data-l="Schutz">${STUFE_KURZ[stufeBeleg(b)]}</td></tr>`).join('')}</tbody></table>` : leer('Dokumente, Fotos, Aussagen: alles, was eine Behauptung trägt.', knopfNeu('belege', 'Ersten Beleg anlegen')));
+}
+
+/* ---------- Zeitstrahl und „Wer sagte wann was“ ---------- */
+function zeitEintraege(g) {
+  const l = [], in_ = o => o.g === g.id;
+  D.belege.filter(in_).forEach(b => b.datum && l.push({ d: b.datum, art: 'Beleg', t: b.titel, s: 'belege', id: b.id }));
+  D.worte.filter(in_).forEach(w => l.push({ d: w.datum, art: w.einordnung, t: `${nameVon(w.person)}: ${w.wortlaut}`, s: 'worte', id: w.id }));
+  D.interviews.filter(in_).forEach(i => i.datum && l.push({ d: i.datum, art: 'Gespräch', t: i.titel, s: 'interviews', id: i.id }));
+  D.anfragen.filter(in_).forEach(a => a.gesendet && l.push({ d: a.gesendet, art: 'Anfrage', t: 'an ' + a.an, s: 'anfragen', id: a.id }));
+  return l.sort((a, b) => a.d.localeCompare(b.d));
+}
+function seiteZeit() {
+  const g = G(); if (!g) return kopf('Zeitstrahl') + leer('Lege zuerst eine Geschichte an.');
+  const l = zeitEintraege(g), themen = {};
+  D.worte.filter(w => w.g === g.id).forEach(w => (themen[klein(w.thema)] = themen[klein(w.thema)] || []).push(w));
+  const strahl = l.map((e, i) => { const luecke = i ? tagNr(e.d) - tagNr(l[i - 1].d) : 0; return `${luecke > 30 ? `<li class="luecke">Lücke: ${luecke} Tage ohne Eintrag</li>` : ''}<li><time>${datumDe(e.d)}</time><button class="link" data-a="auf" data-s="${e.s}" data-id="${e.id}"><b>${esc(e.art)}</b> ${esc(e.t.slice(0, 160))}</button></li>`; }).join('');
+  return kopf('Zeitstrahl', 'Baut sich aus Belegen, Äußerungen, Gesprächen und Anfragen.', knopfNeu('worte', 'Äußerung festhalten'))
+    + (l.length ? `<section class="tafel"><ol class="strahl">${strahl}</ol></section>` : leer('Noch nichts mit Datum.'))
+    + Object.values(themen).map(w => { w.sort((a, b) => a.datum.localeCompare(b.datum)); const bruch = w.some(x => x.einordnung !== 'Aussage') || new Set(w.map(x => x.person)).size > 1 && w.length > 1; return `<section class="tafel"><h2>Thema: ${esc(w[0].thema)} ${bruch ? '<small class="bald">– bitte vergleichen</small>' : ''}</h2><table class="summenliste">${w.map(x => `<tr><td>${datumDe(x.datum)}</td><td><b>${esc(nameVon(x.person))}</b></td><td><button class="link" data-a="auf" data-s="worte" data-id="${x.id}">${esc(x.wortlaut)}</button></td><td>${x.einordnung}</td></tr>`).join('')}</table></section>`; }).join('');
+}
+
+/* ---------- Anfragen: die ganze Vorgangsakte ---------- */
+function seiteAnfragen() {
+  const l = vonG('anfragen').slice().sort((a, b) => (a.frist || '9').localeCompare(b.frist || '9'));
+  return kopf('Anfragen', 'Presseanfragen, Stellungnahmen und Auskunftsanträge mit Frist und Verlauf.', `<button data-a="abholen">Antworten abholen</button>${knopfNeu('anfragen', 'Neue Anfrage')}`)
+    + (l.length ? l.map(a => { const spaet = a.frist && ['Verschickt', 'Teilantwort'].includes(a.status) && tageBis(a.frist) < 0; return `<section class="tafel"><div class="kopfzeile"><h2><button class="link" data-a="auf" data-s="anfragen" data-id="${a.id}">${esc(a.an)}</button></h2><span class="${spaet ? 'rot' : ''}">${a.status}${a.frist ? ' · bis ' + datumDe(a.frist) : ''}${spaet ? ' · überfällig' : ''}</span></div><p class="klein">${a.art}${a.gesendet ? ' · verschickt am ' + datumDe(a.gesendet) : ''}${a.weg ? ' · ' + esc(a.weg) : ''}</p>
+      <ul class="zeilen">${D.vorgang.filter(v => v.a === a.id).sort((x, y) => x.datum.localeCompare(y.datum)).map(v => `<li><button class="link" data-a="auf" data-s="vorgang" data-id="${v.id}">${v.art}</button><small>${datumDe(v.datum)} ${esc(v.text.slice(0, 100))}</small></li>`).join('')}</ul>
+      <div class="reihe"><button data-a="neu" data-s="vorgang" data-x='${JSON.stringify({ a: a.id })}'>Verlauf ergänzen</button><button data-a="mail" data-id="${a.id}">E-Mail</button>${a.gesendet && a.status !== 'Beantwortet' ? `<button data-a="mailErinnern" data-id="${a.id}">Erinnerungs-Mail</button>` : ''}<button data-a="schreiben" data-id="${a.id}">Anschreiben drucken</button>${a.status !== 'Beantwortet' ? `<button data-a="erinnern" data-id="${a.id}">Erinnerung drucken</button>` : ''}${!a.gesendet ? `<button class="haupt" data-a="verschickt" data-id="${a.id}">Heute verschickt</button>` : ''}</div></section>`; }).join('') : leer('Noch keine Anfrage.', knopfNeu('anfragen', 'Erste Anfrage')));
+}
+function briefHtml(a, erinnerung) {
+  const g = nach('geschichten', a.g), ifg = a.art === ANFRAGE_ARTEN[2];
+  const kopfTeil = `<p class="absender">${nl(D.einst.name)}<br>${nl(D.einst.adresse)}<br>${esc(D.einst.email)}</p><p>An<br>${nl(a.an)}</p><p>${datumDe(erinnerung ? heute() : a.gesendet || heute())}</p>`;
+  const recht = ifg ? 'Ich beantrage Zugang zu den genannten amtlichen Informationen nach dem Informationsfreiheitsgesetz (IFG) bzw. dem entsprechenden Landesgesetz. Bitte teilen Sie mir vorab mit, falls Gebühren entstehen. Eine Ablehnung bitte ich schriftlich mit Begründung und Rechtsbehelfsbelehrung.'
+    : a.art === ANFRAGE_ARTEN[1] ? 'Sie sollen Gelegenheit haben, sich vor der Veröffentlichung zu äußern.' : 'Soweit Sie eine Behörde sind, stütze ich die Anfrage auf den presserechtlichen Auskunftsanspruch des Landespressegesetzes.';
+  return `${kopfTeil}<h2>${erinnerung ? 'Erinnerung: ' : ''}${a.art}${g ? ' – ' + esc(schuetze(g.titel)) : ''}</h2><p>Sehr geehrte Damen und Herren,</p>
+  <p>${erinnerung ? `am ${datumDe(a.gesendet)} habe ich Ihnen die folgenden Fragen geschickt. Eine vollständige Antwort liegt mir noch nicht vor.` : 'für eine Recherche bitte ich Sie um Auskunft:'}</p><p>${nl(schuetze(a.fragen))}</p><p>${recht}</p>
+  ${!erinnerung && a.frist ? `<p>Ich bitte um Antwort bis zum ${datumDe(a.frist)}.</p>` : ''}${erinnerung ? `<p>Ich bitte um Antwort bis zum ${datumDe(plusTage(heute(), 7))}.</p>` : ''}<p>Mit freundlichen Grüßen<br><br><br>${esc(D.einst.name)}</p>`;
+}
+Object.assign(AKT, {
+  schreiben: e => drucke(briefHtml(nach('anfragen', e.dataset.id), false)),
+  erinnern: e => drucke(briefHtml(nach('anfragen', e.dataset.id), true)),
+  verschickt: e => tu(x => { const a = x.anfragen.find(y => y.id === e.dataset.id); a.gesendet = heute(); a.status = 'Verschickt'; if (!a.frist) a.frist = a.art === ANFRAGE_ARTEN[2] ? plusMonat(heute()) : plusTage(heute(), 7); }, 'Anfrage als verschickt markiert', 'Frist gesetzt.')
+});
+
+/* ---------- Gespräche mit Aufnahme und Zeitmarken ---------- */
+const sek = t => { const m = /^(?:(\d+):)?(\d{1,3}):([0-5]\d)$/.exec(t); return m ? (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3] : null; };
+const zeitmarke = s => { s = Math.floor(s); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + zwei(Math.floor(s / 60) % 60) + ':' + zwei(s % 60); };
+function seiteGespraeche() {
+  const l = vonG('interviews'), i = l.find(x => x.id === V.interview) || l[0];
+  if (!i) return kopf('Gespräche') + leer('Interviews, O-Töne, Freigaben.', knopfNeu('interviews', 'Erstes Gespräch'));
+  const p = D.passagen.filter(x => x.i === i.id).sort((a, b) => (sek(a.zeit) ?? 1e9) - (sek(b.zeit) ?? 1e9));
+  return kopf('Gespräche', '', knopfNeu('interviews', 'Neues Gespräch')) + `<div class="kacheln">${l.map(x => `<button class="kachel projekt${x.id === i.id ? ' an' : ''}" data-a="gespraech" data-id="${x.id}"><b>${esc(x.titel)}</b><span>${datumDe(x.datum)} ${esc(nameVon(x.person))}</span></button>`).join('')}</div>
+  <section class="tafel"><div class="kopfzeile"><h2>${esc(i.titel)}</h2><div class="reihe"><button data-a="auf" data-s="interviews" data-id="${i.id}">Bearbeiten</button><button data-a="oton">Freigegebene O-Töne speichern</button></div></div>
+  ${i.datei ? `<audio id="ton" controls data-datei="${i.datei.id}"></audio><p class="klein">Abspielen, mitschreiben, Zeitmarke setzen.</p>` : '<p class="nichts">Keine Aufnahme angehängt (über „Bearbeiten“ möglich).</p>'}
+  <table class="summenliste">${p.map(x => `<tr><td>${sek(x.zeit) !== null && i.datei ? `<button data-a="springe" data-id="${sek(x.zeit)}">▶ ${esc(x.zeit)}</button>` : esc(x.zeit)}</td><td><button class="link" data-a="auf" data-s="passagen" data-id="${x.id}">${esc(x.text)}</button></td><td>${STUFE_KURZ[x.stufe]}</td><td class="${x.freigabe === 'widerrufen' ? 'rot' : x.freigabe === 'noch offen' ? 'bald' : ''}">${x.freigabe}</td></tr>`).join('')}</table>
+  <div class="reihe abstand"><button class="haupt" data-a="passageNeu" data-id="${i.id}">Passage mit Zeitmarke</button></div></section>`;
+}
+/** Nur offen verwendbare und freigegebene Passagen gehen nach außen */
+const zitierbar = p => (p.stufe === 'offen' || p.stufe === 'zugesichert') && !['noch offen', 'widerrufen'].includes(p.freigabe);
+Object.assign(AKT, {
+  gespraech: e => { V.interview = e.dataset.id; zeichne(); },
+  springe: e => { const t = $('#ton'); if (t) { t.currentTime = +e.dataset.id; t.play(); } },
+  passageNeu: e => { const t = $('#ton'); formular('passagen', null, { i: e.dataset.id, zeit: t && t.currentTime ? zeitmarke(t.currentTime) : '' }); },
+  oton: async () => {
+    const l = vonG('interviews'), i = l.find(x => x.id === V.interview) || l[0], person = nach('personen', i.person), g = nach('geschichten', i.g);
+    const p = D.passagen.filter(x => x.i === i.id && zitierbar(x));
+    if (!p.length || (person && ['hintergrund', 'offrecord'].includes(person.stufe))) return meldung('Aus diesem Gespräch ist nichts zum Zitieren freigegeben.', { schlecht: true });
+    if (!await sperreBestaetigt(g)) return;
+    const wer = x => !person ? '' : x.stufe === 'offen' && person.stufe === 'offen' ? person.name : ersatz(person);
+    datei(`O-Toene-${dateiname(schuetze(i.titel))}.txt`, '\uFEFF' + p.map(x => `„${schuetze(x.text)}“${wer(x) ? ' – ' + wer(x) : ''}`).join('\r\n\r\n'), 'text/plain;charset=utf-8');
+  }
+});
+
+/* ---------- Personen & Spinnennetz ---------- */
+const NETZ_B = 1000, NETZ_H = 620;
+/** Feste Lage je Person; neue werden im Kreis verteilt */
+function lagen() {
+  const n = D.personen.length;
+  return new Map(D.personen.map((p, i) => [p.id, p.x !== null && p.y !== null ? [p.x, p.y] : [Math.round(NETZ_B / 2 + Math.cos(i / n * 2 * Math.PI - Math.PI / 2) * 340), Math.round(NETZ_H / 2 + Math.sin(i / n * 2 * Math.PI - Math.PI / 2) * 230)]]));
+}
+function netzSvg(sicher = false) {
+  const l = lagen(), name = p => sicher && p.stufe !== 'offen' ? ersatz(p) : p.name, txt = s => esc(sicher ? schuetze(s) : s);
+  return `<svg id="netz" viewBox="0 0 ${NETZ_B} ${NETZ_H}" role="img" aria-label="Verbindungen">
+  ${D.verbindungen.map(v => { const a = l.get(v.von), b = l.get(v.nach); if (!a || !b) return ''; const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; return `<g class="kante${v.betrag ? ' geld' : ''}" data-von="${v.von}" data-nach="${v.nach}" data-id="${v.id}"><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><text x="${mx}" y="${my - 6}">${txt(v.art)}${v.betrag ? ' · ' + euro(v.betrag) : ''}</text></g>`; }).join('')}
+  ${D.personen.map(p => { const [x, y] = l.get(p.id); return `<g class="knoten ${p.typ === 'Person' ? '' : 'org'} ${p.stufe !== 'offen' ? 'schutz' : ''}" data-id="${p.id}" transform="translate(${x},${y})"><circle r="24"/><text y="42">${esc(name(p))}</text><text class="ini" y="6">${esc(name(p).split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase())}</text></g>`; }).join('')}</svg>`;
+}
+function seitePersonen() {
+  const knoepfe = `${knopfNeu('personen', 'Person / Organisation')}<button data-a="neu" data-s="verbindungen">Verbindung ziehen</button>`;
+  if (!D.personen.length) return kopf('Personen & Netz') + leer('Wer hängt mit wem zusammen?', knopfNeu('personen', 'Erste Person anlegen'));
+  const inhalt = V.tab.personen === 'netz' ? `<section class="tafel">${netzSvg()}<p class="klein">Kreise mit der Maus oder dem Finger verschieben. Antippen öffnet. Gestrichelt = geschützt, dicke Linie = Geld.</p><div class="reihe"><button data-a="netzDruck">Netz drucken (geschützt)</button></div></section>
+    ${D.verbindungen.length ? `<section class="tafel"><h2>Verbindungen</h2><table class="summenliste">${D.verbindungen.map(v => `<tr><td><button class="link" data-a="auf" data-s="verbindungen" data-id="${v.id}">${esc(nameVon(v.von))} → ${esc(nameVon(v.nach))}</button></td><td>${esc(v.art)}</td><td class="r">${v.betrag ? euro(v.betrag) : ''}</td><td>${v.beleg ? 'belegt' : '<span class="rot">ohne Beleg</span>'}</td></tr>`).join('')}</table></section>` : ''}`
+    : `<table class="liste"><thead><tr><th>Name</th><th>Rolle</th><th>Schutz</th><th>Kontakt</th></tr></thead><tbody>${D.personen.map(p => `<tr><td><button class="link" data-a="auf" data-s="personen" data-id="${p.id}">${esc(p.name)}</button><small>${p.typ}</small></td><td data-l="Rolle">${esc(p.rolle)}</td><td data-l="Schutz">${STUFE_KURZ[p.stufe]}</td><td data-l="Kontakt">${nl(p.kontakt)}</td></tr>`).join('')}</tbody></table>`;
+  return kopf('Personen & Netz', 'Für ganz heikle Namen nimm den Quellen-Tresor.', knoepfe) + reiter('personen', [['netz', 'Spinnennetz'], ['liste', 'Liste']]) + inhalt;
+}
+AKT.netzDruck = () => drucke(`<h2>Verbindungen · ${datumDe(heute())}</h2>${netzSvg(true).replace('id="netz"', 'class="netzdruck"')}`);
+/** Ziehen im Netz */
+let zug = null;
+document.addEventListener('pointerdown', e => {
+  const k = e.target.closest('#netz .knoten'); if (!k) return;
+  e.preventDefault(); zug = { id: k.dataset.id, el: k, start: [e.clientX, e.clientY], bewegt: false, pos: null };
+  k.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove', e => {
+  if (!zug) return;
+  if (Math.hypot(e.clientX - zug.start[0], e.clientY - zug.start[1]) > 5) zug.bewegt = true;
+  if (!zug.bewegt) return;
+  const svg = $('#netz'), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  const x = Math.round(Math.min(NETZ_B - 30, Math.max(30, p.x))), y = Math.round(Math.min(NETZ_H - 50, Math.max(30, p.y)));
+  zug.pos = [x, y]; zug.el.setAttribute('transform', `translate(${x},${y})`);
+  svg.querySelectorAll('.kante').forEach(k => { const ln = k.querySelector('line'); if (k.dataset.von === zug.id) { ln.setAttribute('x1', x); ln.setAttribute('y1', y); } if (k.dataset.nach === zug.id) { ln.setAttribute('x2', x); ln.setAttribute('y2', y); } const t = k.querySelector('text'); t.setAttribute('x', (+ln.getAttribute('x1') + +ln.getAttribute('x2')) / 2); t.setAttribute('y', (+ln.getAttribute('y1') + +ln.getAttribute('y2')) / 2 - 6); });
+});
+document.addEventListener('pointerup', () => {
+  if (!zug) return; const z = zug; zug = null;
+  if (!z.bewegt) return formular('personen', z.id);
+  const l = lagen(); l.set(z.id, z.pos);
+  tu(x => { x.personen.forEach(p => { const q = l.get(p.id); if (q) { p.x = q[0]; p.y = q[1]; } }); });
+});
+
+/* ---------- Schwärzen: Bilder und Text ---------- */
+let SW = null;                                      // { name, bild, balken: [[x,y,w,h]] } – nur im Arbeitsspeicher
+function seiteSchwaerzen() {
+  const bilder = [...D.medien, ...D.belege].filter(b => b.datei && b.datei.typ.startsWith('image/'));
+  return kopf('Schwärzen', 'Schwarze Balken sind danach fest im Bild. Aufnahmeort und andere versteckte Angaben werden entfernt.')
+    + `<section class="tafel"><h2>Bild</h2><div class="reihe"><button class="haupt" data-a="swDatei">Bild öffnen</button>${bilder.length ? `<select data-i="swBeleg" aria-label="Bild aus den Belegen"><option value="">Bild aus Medien oder Belegen …</option>${wahl(bilder.map(b => [b.id, b.titel]), '')}</select>` : ''}</div>
+    ${SW ? '<p class="klein abstand">Mit der Maus oder dem Finger Rechtecke ziehen.</p><canvas id="leinwand" class="zeichen"></canvas><div class="reihe abstand"><button class="haupt" data-a="swSpeichern">Sauber speichern</button><button data-a="swZurueck">Letzten Balken zurück</button><button data-a="swZu">Schließen</button></div>' : ''}</section>
+    <section class="tafel"><h2>Text</h2><p class="klein">Namen geschützter Personen werden ersetzt, zusätzliche Wörter geschwärzt.</p><form id="swText"><textarea name="text" rows="6" placeholder="Text einfügen"></textarea><label class="feld abstand"><span>Zusätzlich schwärzen (mit Komma trennen)</span><input name="woerter"></label><div class="reihe abstand"><button class="haupt">Schwärzen</button></div><textarea name="ergebnis" rows="6" readonly placeholder="Ergebnis"></textarea></form></section>
+    <p class="klein">PDF-Dateien kann die App nicht schwärzen: Mach ein Bildschirmfoto der Seite und schwärze das Bild.</p>`;
+}
+function schwaerzeText(text, woerter) {
+  let s = schuetze(text);
+  woerter.split(',').map(w => w.trim()).filter(Boolean).sort((a, b) => b.length - a.length).forEach(w => { s = s.replace(new RegExp(reEsc(w), 'giu'), '█'.repeat(6)); });
+  return s;
+}
+function swMalen(entwurf) {
+  const c = $('#leinwand'); if (!c || !SW) return;
+  c.width = SW.bild.width; c.height = SW.bild.height;
+  const x = c.getContext('2d'); x.drawImage(SW.bild, 0, 0); x.fillStyle = '#000';
+  [...SW.balken, ...(entwurf ? [entwurf] : [])].forEach(b => x.fillRect(...b));
+}
+async function swLaden(blob, name) {
+  try { const bild = await createImageBitmap(blob); SW = { name, bild, balken: [] }; zeichne(); }
+  catch (e) { meldung('Dieses Bild kann nicht geöffnet werden.', { schlecht: true }); }
+}
+/** Neu gezeichnetes Bild: enthält nur noch Bildpunkte, keine Zusatzangaben */
+const swErgebnis = () => new Promise(ok => { swMalen(); $('#leinwand').toBlob(ok, 'image/png'); });
+Object.assign(AKT, {
+  swDatei: async () => { const f = await waehleDatei('image/*'); if (f) swLaden(f, f.name); },
+  swZurueck: () => { SW.balken.pop(); swMalen(); },
+  swZu: () => { SW = null; zeichne(); },
+  swSpeichern: async () => { datei(`${dateiname(SW.name.replace(/\.\w+$/, ''))}-geschwaerzt.png`, await swErgebnis()); }
+});
+EING.swBeleg = async e => { const b = nach('medien', e.value) || nach('belege', e.value); if (b) { const blob = await dateiLesen(b.datei); if (blob) swLaden(blob, b.datei.name); else meldung('Die Datei fehlt.', { schlecht: true }); } };
+let swZug = null;
+const swPunkt = e => { const c = $('#leinwand'), r = c.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * c.width / r.width), Math.round((e.clientY - r.top) * c.height / r.height)]; };
+const swRechteck = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])];
+document.addEventListener('pointerdown', e => { if (e.target.id !== 'leinwand') return; e.preventDefault(); swZug = swPunkt(e); e.target.setPointerCapture(e.pointerId); });
+document.addEventListener('pointermove', e => { if (swZug && $('#leinwand')) swMalen(swRechteck(swZug, swPunkt(e))); });
+document.addEventListener('pointerup', e => { if (!swZug || !$('#leinwand')) return; const r = swRechteck(swZug, swPunkt(e)); swZug = null; if (r[2] > 2 && r[3] > 2) SW.balken.push(r); swMalen(); });
+document.addEventListener('submit', e => { if (e.target.id !== 'swText') return; e.preventDefault(); const f = e.target.elements; f.namedItem('ergebnis').value = schwaerzeText(f.namedItem('text').value, f.namedItem('woerter').value); });
+
+/* ---------- Quellen-Tresor ---------- */
+let TR = null, trUhr = null;                         // offen nur im Arbeitsspeicher
+const trZu = () => { TR = null; clearTimeout(trUhr); };
+function trFrist() { clearTimeout(trUhr); trUhr = setTimeout(() => { trZu(); document.querySelectorAll('dialog').forEach(d => d.remove()); if (V.seite === 'tresor') zeichne(); }, 600000); }
+function seiteTresor() {
+  const unter = 'Für Namen und Kontakte, die niemand sehen darf.';
+  if (!window.isSecureContext || !crypto.subtle) return kopf('Quellen-Tresor', unter) + leer('Der Tresor braucht eine sichere Umgebung (Windows-Programm, Datei auf dem Gerät oder https).');
+  if (TR) return kopf('Quellen-Tresor', 'Schließt sich nach 10 Minuten ohne Änderung.', '<button data-a="trSperren">Tresor schließen</button><button class="haupt" data-a="trEintrag">Neuer Eintrag</button>') + (TR.inhalt.length ? `<div class="kacheln">${TR.inhalt.map(q => `<button class="kachel" data-a="trEintrag" data-id="${esc(q.id)}"><b>${esc(q.deckname)}</b><span>${esc(q.name)}</span><span>${esc(q.notiz.slice(0, 100))}</span></button>`).join('')}</div>` : leer('Der Tresor ist leer.'));
+  return kopf('Quellen-Tresor', unter) + `<section class="tafel"><h2>${D.tresor ? 'Tresor öffnen' : 'Tresor anlegen'}</h2><p>Verschlüsselt mit AES-256, auch in deiner Sicherung. <b>Ohne Passwort kommt niemand heran, auch du nicht. Es gibt keine Wiederherstellung.</b></p><form id="trForm" novalidate><div class="raster">${feld('pw', D.tresor ? 'Passwort' : 'Neues Passwort (mindestens 8 Zeichen)', '<input type="password" name="pw" autocomplete="off">')}${D.tresor ? '' : feld('pw2', 'Passwort wiederholen', '<input type="password" name="pw2" autocomplete="off">')}</div><div class="reihe abstand"><button class="haupt">${D.tresor ? 'Öffnen' : 'Tresor anlegen'}</button></div></form></section>`;
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'trForm') return; e.preventDefault();
+  const f = e.target, pw = f.elements.namedItem('pw').value, fehler = {}, neu = !D.tresor;
+  if (neu) { if (pw.length < 8) fehler.pw = 'Mindestens 8 Zeichen.'; else if (pw !== f.elements.namedItem('pw2').value) fehler.pw2 = 'Die Passwörter sind verschieden.'; }
+  if (!zeigeFehler(f, fehler)) return;
+  try {
+    if (!neu) TR = await tresorAuf(pw, D.tresor);
+    else { const salz = crypto.getRandomValues(new Uint8Array(16)), schluessel = await tresorSchluessel(pw, salz), t = await tresorZu(schluessel, salz, []); if (!await tu(x => { if (x.tresor) return false; x.tresor = t; }, 'Tresor angelegt')) return; TR = { schluessel, salz, inhalt: [] }; }
+    trFrist(); zeichne();
+  } catch (x) { zeigeFehler(f, { pw: 'Das Passwort passt nicht.' }); }
+});
+async function trSpeichern(inhalt) {
+  const t = await tresorZu(TR.schluessel, TR.salz, inhalt);
+  if (!await aendern(x => { x.tresor = t; }, 'Tresor geändert')) { meldung(speicherFehler, { schlecht: true }); return false; }
+  TR.inhalt = inhalt; trFrist(); zeichne(); return true;
+}
+Object.assign(AKT, {
+  trSperren: () => { trZu(); zeichne(); },
+  trEintrag: e => {
+    const q = TR.inhalt.find(x => x.id === e.dataset.id) || { id: neueId(), deckname: '', name: '', kontakt: '', notiz: '' }, neu = !TR.inhalt.some(x => x.id === q.id);
+    const d = dialog(`<form novalidate>${dlgKopf('Vertrauliche Quelle')}<div class="dinhalt"><div class="raster">${feld('deckname', 'Deckname', `<input name="deckname" value="${esc(q.deckname)}" autocomplete="off">`)}${feld('name', 'Richtiger Name', `<input name="name" value="${esc(q.name)}" autocomplete="off">`)}${feld('kontakt', 'Kontaktweg', `<textarea name="kontakt" rows="2">${esc(q.kontakt)}</textarea>`, 'voll')}${feld('notiz', 'Notizen, Absprachen', `<textarea name="notiz" rows="5">${esc(q.notiz)}</textarea>`, 'voll')}</div></div><div class="dfuss">${neu ? '' : '<button type="button" class="gefahr-text links" data-loesch>Löschen</button>'}<button type="button" data-zu="x">Abbrechen</button><button class="haupt">Speichern</button></div></form>`);
+    const f = $('form', d.el);
+    d.el.addEventListener('click', async ev => { if (!ev.target.matches('[data-loesch]')) return; if (!await frage('Quelle löschen?', '<p>Das lässt sich nicht rückgängig machen.</p>', 'Löschen', { gefahr: true }) || !TR) return; if (await trSpeichern(TR.inhalt.filter(x => x.id !== q.id))) d.zu('weg'); });
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault(); const w = n => f.elements.namedItem(n).value.trim();
+      if (!zeigeFehler(f, w('deckname') ? {} : { deckname: 'Bitte einen Decknamen eintragen.' })) return;
+      if (!TR) { d.zu(null); return meldung('Der Tresor wurde inzwischen geschlossen.', { schlecht: true }); }
+      const o = { id: q.id, deckname: w('deckname'), name: w('name'), kontakt: w('kontakt'), notiz: w('notiz') };
+      if (await trSpeichern(neu ? [...TR.inhalt, o] : TR.inhalt.map(x => x.id === q.id ? o : x))) d.zu('ok');
+    });
+  }
+});
+
+/* ---------- Panik-Knopf: sofort sperren, zurück nur mit PIN ---------- */
+const pinHash = async (pin, salz = neueId()) => salz + ':' + await sha256(salz + ':' + pin);
+const pinStimmt = async (pin, gespeichert) => gespeichert === await pinHash(pin, gespeichert.split(':')[0]);
+let fehlversuche = 0;
+async function panik() {
+  if ($('#sperre')) return;
+  await textSichern(); trZu(); SW = null;
+  if (!D.einst.pin) { meldung('Lege zuerst eine PIN fest.', { schlecht: true }); return geheZu('einstellungen'); }
+  try { localStorage.setItem(LS + 'gesperrt', '1'); } catch (e) { /* dann nur bis zum Neuladen */ }
+  sperren();
+}
+function sperren() {
+  document.querySelectorAll('dialog').forEach(d => d.remove()); $('#druck').innerHTML = ''; $('#meldungen').innerHTML = ''; $('#app').innerHTML = '';
+  document.title = 'Notizen';
+  const s = document.createElement('div'); s.id = 'sperre';
+  s.innerHTML = '<form><p>Gesperrt</p><input type="password" name="pin" inputmode="numeric" autocomplete="off" aria-label="PIN"><button>Weiter</button><small></small></form>';
+  document.body.append(s); $('input', s).focus();
+  let pause = false;
+  $('form', s).addEventListener('submit', async e => {
+    e.preventDefault(); if (pause) return; const i = $('input', s);
+    if (await pinStimmt(i.value, D.einst.pin)) { fehlversuche = 0; try { localStorage.removeItem(LS + 'gesperrt'); } catch (x) { /* egal */ } s.remove(); document.title = IS_DEMO ? 'ZackPresse – Demo' : 'ZackPresse'; V.seite = 'start'; zeichne(); }
+    else { i.value = ''; fehlversuche++; if (fehlversuche >= 5) { pause = true; $('small', s).textContent = 'Zu viele Versuche. Kurz warten.'; setTimeout(() => { pause = false; $('small', s).textContent = ''; }, 30000 * (fehlversuche - 4)); } else $('small', s).textContent = 'Falsche PIN.'; }
+  });
+}
+AKT.panik = panik;
+let letztesEsc = 0;
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const j = Date.now(); if (j - letztesEsc < 700) panik(); letztesEsc = j; });
+
+/* ---------- Verkaufen: Aus eins mach fünf und „Lohnt sich das?“ ---------- */
+const stunden = min => `${Math.floor(min / 60)}:${zwei(min % 60)} Std.`;
+function seiteVerkaufen() {
+  const g = G(); if (!g) return kopf('Verkaufen') + leer('Lege zuerst eine Geschichte an.', knopfNeu('geschichten', 'Geschichte anlegen'));
+  const l = D.angebote.filter(a => a.g === g.id), ex = exklusiv(g.id), w = lohnt(g.id);
+  const zeiten = D.zeiten.filter(z => z.g === g.id).sort((a, b) => b.datum.localeCompare(a.datum));
+  return kopf('Verkaufen', esc(g.titel), `${knopfNeu('angebote', 'Angebot festhalten')}<button data-a="neu" data-s="zeiten">Zeit eintragen</button><button data-a="vgCsv">VG-Wort-Liste</button>`)
+    + (ex.length ? `<div class="warnung">${sym('warn')}<div><b>Exklusiv vergeben</b><p>${ex.map(a => `${esc(a.an)} bis ${datumDe(a.exklusivBis)}`).join(', ')}. Solange nicht an andere verkaufen.</p></div></div><br>` : '')
+    + `<section class="tafel"><h2>Lohnt sich das?</h2><dl class="summen"><div><dt>Arbeitszeit</dt><dd>${stunden(w.min)}</dd></div><div><dt>Abgerechnet (netto)</dt><dd>${euro(w.rein)}</dd></div><div><dt>Ausgaben</dt><dd>${euro(w.raus)}</dd></div><div><dt>Pro Stunde</dt><dd class="${w.jeStunde !== null && w.jeStunde < 2000 ? 'rot' : ''}">${w.jeStunde === null ? '–' : euro(w.jeStunde)}</dd></div></dl>${zeiten.length ? `<ul class="zeilen">${zeiten.slice(0, 6).map(z => `<li><button class="link" data-a="auf" data-s="zeiten" data-id="${z.id}">${esc(z.was) || 'Arbeit'}</button><small>${datumDe(z.datum)} · ${stunden(z.minuten)}</small></li>`).join('')}</ul>` : ''}</section>`
+    + (l.length ? `<table class="liste"><thead><tr><th>Redaktion</th><th>Form</th><th>Stand</th><th>Recht</th><th class="r">Honorar</th></tr></thead><tbody>${l.map(a => `<tr><td><button class="link" data-a="auf" data-s="angebote" data-id="${a.id}">${esc(a.an)}</button><small>${a.angeboten ? 'angeboten ' + datumDe(a.angeboten) : ''}</small></td><td data-l="Form">${a.form}</td><td data-l="Stand">${a.status}${a.erschienen ? ' ' + datumDe(a.erschienen) : ''}</td><td data-l="Recht">${a.recht}${a.exklusivBis ? ' bis ' + datumDe(a.exklusivBis) : ''}</td><td data-l="Honorar" class="r">${a.honorar ? euro(a.honorar) : ''}</td></tr>`).join('')}</tbody></table>` : leer('Noch niemandem angeboten.'))
+    + `<section class="tafel abstand"><h2>Aus eins mach fünf</h2><p class="klein">So könntest du dieselbe Recherche noch verkaufen:</p><div class="pakete">${offeneFormen(g.id).map(f => `<div class="paket"><button data-a="neu" data-s="angebote" data-x='${esc(JSON.stringify({ form: f, angeboten: heute() }))}'><b>${f}</b><span>${FORM_TIPP[f]}</span></button></div>`).join('')}</div></section>`;
+}
+function csvVgWort(j) {
+  const z = [['Erschienen am', 'Titel', 'Form', 'Redaktion', 'Link / Ausgabe', 'Zeichen', 'Gemeldet']];
+  D.angebote.filter(a => a.status === 'veröffentlicht' && a.erschienen.slice(0, 4) === String(j)).sort((a, b) => a.erschienen.localeCompare(b.erschienen))
+    .forEach(a => { const g = nach('geschichten', a.g); z.push([datumDe(a.erschienen), schuetze(g ? g.titel : ''), a.form, a.an, a.link, a.zeichen || '', a.vg ? 'ja' : 'nein']); });
+  return csv(z);
+}
+AKT.vgCsv = () => { const j = heute().slice(0, 4); datei(`VG-Wort-Liste-${j}.csv`, csvVgWort(j), 'text/csv;charset=utf-8'); meldung(`Liste für ${j} gespeichert. Die Meldefristen und Mindestlängen stehen bei der VG Wort.`); };
+
+/* ---------- Geld ---------- */
+function seiteGeld() {
+  const jahre = [...new Set([heute().slice(0, 4), ...D.rechnungen.flatMap(r => [r.datum.slice(0, 4), r.bezahlt.slice(0, 4)]), ...D.ausgaben.map(a => a.datum.slice(0, 4)), ...D.einnahmen.map(a => a.datum.slice(0, 4))].filter(Boolean))].sort().reverse();
+  const j = jahre.includes(V.jahr) ? V.jahr : jahre[0], s = geldJahr(j), tab = V.tab.geld;
+  const karten = `<div class="karten"><div class="karte"><span>Einnahmen ${j}</span><strong>${euro(s.einnahmen)}</strong></div><div class="karte"><span>Betriebsausgaben ${j}</span><strong>${euro(s.ausgaben)}</strong></div><div class="karte"><span>Gewinn ${j}</span><strong>${euro(s.einnahmen - s.ausgaben)}</strong></div><div class="karte"><span>Noch offen (brutto)</span><strong>${euro(s.offen)}</strong></div></div>`;
+  let inhalt;
+  if (tab !== 'rechnungen') {
+    inhalt = fibuInhalt(tab, j);
+  } else {
+    const l = D.rechnungen.filter(r => r.datum.startsWith(j) || !r.bezahlt).sort((a, b) => b.datum.localeCompare(a.datum));
+    inhalt = l.length ? `<table class="liste"><thead><tr><th>Rechnung</th><th>Empfänger</th><th>Stand</th><th class="r">Brutto</th><th></th></tr></thead><tbody>${l.map(r => { const spaet = !r.bezahlt && tageBis(faellig(r)) < 0; return `<tr><td><button class="link" data-a="auf" data-s="rechnungen" data-id="${r.id}">${esc(r.nr)}</button><small>${datumDe(r.datum)}</small></td><td data-l="Empfänger">${esc(r.an.split('\n')[0])}</td><td data-l="Stand" class="${spaet ? 'rot' : ''}">${r.bezahlt ? 'bezahlt ' + datumDe(r.bezahlt) : spaet ? 'überfällig' : 'offen bis ' + datumDe(faellig(r))}</td><td data-l="Brutto" class="r">${euro(brutto(r))}</td><td class="tun"><button data-a="reDruck" data-id="${r.id}">Drucken</button>${r.bezahlt ? '' : `<button data-a="rePaid" data-id="${r.id}">Bezahlt</button>`}</td></tr>`; }).join('')}</tbody></table>` : leer('Noch keine Rechnung.');
+  }
+  return kopf('Geld', '', `<select data-i="jahr" aria-label="Jahr" class="schmal">${wahl(jahre, j)}</select>${tab === 'ausgaben' ? knopfNeu('ausgaben', 'Neue Ausgabe') : tab === 'einnahmen' ? knopfNeu('einnahmen', 'Neue Einnahme') : knopfNeu('rechnungen', 'Neue Rechnung')}`) + karten + reiter('geld', [['rechnungen', 'Rechnungen'], ['ausgaben', 'Ausgaben'], ['einnahmen', 'Sonstige Einnahmen'], ['journal', 'Buchungen'], ['gewinn', 'Gewinn'], ['ust', 'Umsatzsteuer']]) + inhalt;
+}
+EING.jahr = e => { V.jahr = e.value; zeichne(); };
+function rechnungHtml(r) {
+  const e = D.einst;
+  return `<p class="absender">${nl(e.name)}<br>${nl(e.adresse)}<br>${esc(e.email)}</p><p>${nl(r.an)}</p><h2>Rechnung ${esc(r.nr)}</h2><p>Datum: ${datumDe(r.datum)}${e.steuernr ? ' · Steuernummer: ' + esc(e.steuernr) : ''}</p>
+  <table><tr><th>Leistung</th><th class="r">Betrag</th></tr><tr><td>${nl(r.leistung)}</td><td class="r">${euro(r.netto)}</td></tr></table>
+  <table class="endsumme"><tr><td>Netto</td><td class="r">${euro(r.netto)}</td></tr><tr><td>Umsatzsteuer ${r.ust} %</td><td class="r">${euro(ustCent(r))}</td></tr><tr class="gesamt"><td>Gesamt</td><td class="r">${euro(brutto(r))}</td></tr></table>
+  ${r.ust === 0 ? '<p>Umsatzsteuerfrei nach § 19 UStG (Kleinunternehmer).</p>' : ''}<p>Leistungsdatum: entspricht dem Rechnungsdatum, sofern oben nicht anders genannt.</p><p>Bitte zahlen Sie bis zum ${datumDe(faellig(r))}${e.iban ? ' auf das Konto ' + esc(e.iban) : ''}.</p>`;
+}
+Object.assign(AKT, {
+  reDruck: e => { if (!D.einst.name || !D.einst.adresse) { meldung('Trag zuerst Name und Anschrift ein.', { schlecht: true }); return geheZu('einstellungen'); } drucke(rechnungHtml(nach('rechnungen', e.dataset.id))); },
+  rePaid: e => tu(x => { const r = x.rechnungen.find(y => y.id === e.dataset.id); r.bezahlt = r.datum > heute() ? r.datum : heute(); }, 'Rechnung bezahlt', 'Als bezahlt markiert.'),
+  geldCsv: e => datei(`ZackPresse-${e.dataset.id}.csv`, csvGeld(e.dataset.id), 'text/csv;charset=utf-8')
+});
+
+/* ---------- Einstellungen, Sicherung, Protokoll ---------- */
+function seiteEinstellungen() {
+  const e = D.einst, f = (k, t, mehr = '') => feld(k, t, `<input name="${k}" value="${esc(e[k])}" ${mehr}>`);
+  return kopf('Einstellungen') + `<section class="tafel"><h2>Sicherung</h2><p>Deine Daten liegen nur auf diesem Gerät. Die Sicherung enthält alles, auch angehängte Dateien bis 100 MB je Datei (zusammen 400 MB). Größere Aufnahmen bitte aus dem Ordner „Medien“ mitkopieren. Sie ist <b>nicht verschlüsselt</b> (außer dem Tresor) – bewahre sie sicher auf.</p><p>${D.meta.sicherung ? 'Letzte Sicherung: ' + datumDe(D.meta.sicherung) : 'Noch keine Sicherung gespeichert.'}</p><div class="reihe"><button class="haupt" data-a="sichern">Sicherung speichern</button><button data-a="laden">Sicherung laden</button></div></section>
+  <section class="tafel"><h2>Deine Daten für Briefe und Rechnungen</h2><form id="einstForm" novalidate><div class="raster">${f('name', 'Name')}${f('email', 'E-Mail')}${feld('adresse', 'Anschrift', `<textarea name="adresse" rows="2">${esc(e.adresse)}</textarea>`)}${f('iban', 'IBAN')}${f('steuernr', 'Steuernummer oder USt-IdNr.')}${f('ziel', 'Zahlungsziel (Tage)', 'inputmode="numeric"')}</div><div class="reihe"><button class="haupt">Speichern</button></div></form></section>
+  ${mailEinstellungen()}
+  <section class="tafel"><h2>PIN für den Panik-Knopf</h2><p class="klein">Panik-Knopf oder zweimal Esc sperrt sofort. Die PIN schützt vor neugierigen Blicken, sie verschlüsselt nicht. Für Geheimes nimm den Tresor.</p><form id="pinForm" novalidate><div class="raster">${feld('pin', e.pin ? 'Neue PIN (mindestens 4 Ziffern)' : 'PIN (mindestens 4 Ziffern)', '<input type="password" name="pin" inputmode="numeric" autocomplete="off">')}${e.pin ? feld('alt', 'Bisherige PIN', '<input type="password" name="alt" inputmode="numeric" autocomplete="off">') : ''}</div><div class="reihe"><button class="haupt">PIN speichern</button></div></form></section>
+  <section class="tafel"><h2>Änderungsprotokoll <span class="zahl">${D.protokoll.length}</span></h2>${D.protokoll.length ? `<p class="klein">Prüfwert zum Aufschreiben: ${D.protokoll[D.protokoll.length - 1].hash.slice(0, 32)}</p>` : ''}<ul class="zeilen">${D.protokoll.slice(-8).reverse().map(p => `<li><span>${esc(p.text)}</span><small>${new Date(p.zeit).toLocaleString('de-DE')}</small></li>`).join('')}</ul><div class="reihe"><button data-a="kettePruefen">Protokoll prüfen</button><button data-a="protokollCsv">Als CSV speichern</button></div></section>
+  <section class="tafel"><h2>Alles löschen</h2><p>Entfernt alle Daten und Dateien von diesem Gerät. Speichere vorher eine Sicherung.</p><button class="gefahr-text" data-a="allesWeg">Alle Daten löschen</button></section>`;
+}
+document.addEventListener('submit', async e => {
+  const f = e.target;
+  if (f.id === 'einstForm') {
+    e.preventDefault(); const w = k => f.elements.namedItem(k).value.trim(), ziel = w('ziel');
+    if (!zeigeFehler(f, /^\d{1,3}$/.test(ziel) && +ziel <= 365 ? {} : { ziel: 'Bitte 0 bis 365 Tage.' })) return;
+    tu(x => { ['name', 'adresse', 'email', 'iban', 'steuernr'].forEach(k => x.einst[k] = w(k)); x.einst.ziel = +ziel; }, 'Einstellungen geändert', 'Gespeichert.');
+  }
+  if (f.id === 'pinForm') {
+    e.preventDefault(); const pin = f.elements.namedItem('pin').value, alt = f.elements.namedItem('alt');
+    if (!zeigeFehler(f, /^\d{4,12}$/.test(pin) ? {} : { pin: 'Bitte 4 bis 12 Ziffern.' })) return;
+    if (D.einst.pin && !await pinStimmt(alt.value, D.einst.pin)) return zeigeFehler(f, { alt: 'Die bisherige PIN stimmt nicht.' });
+    const h = await pinHash(pin); tu(x => { x.einst.pin = h; }, 'PIN geändert', 'PIN gespeichert.');
+  }
+});
+Object.assign(AKT, {
+  sichern: async () => {
+    await textSichern();
+    const o = await sicherungObjekt();
+    datei(`ZackPresse-Sicherung-${heute()}.json`, JSON.stringify(o), 'application/json');
+    await tu(x => { x.meta.sicherung = heute(); }, '', 'Sicherung gespeichert.');
+    if (o.ausgelassen.length) dialog(`${dlgKopf('Nicht alles in der Sicherung')}<div class="dinhalt"><p>Zu groß und deshalb nicht enthalten:</p><p>${o.ausgelassen.map(esc).join('<br>')}</p><p>Bitte den Ordner „Medien“ zusätzlich kopieren.</p></div>`);
+  },
+  laden: async () => {
+    const d = await waehleDatei('.json,application/json'); if (!d) return;
+    const p = pruefeSicherung(await d.text());
+    if (p.fehler.length) return dialog(`${dlgKopf('Das geht nicht')}<div class="dinhalt"><p>${p.fehler.slice(0, 5).map(esc).join('<br>')}</p><p>Deine Daten sind unverändert.</p></div>`);
+    if (!await frage('Sicherung laden?', `<p>Sicherung vom ${datumDe(p.erstellt)}: ${p.daten.geschichten.length} Geschichten, ${p.daten.belege.length} Belege, ${p.dateien.length} Dateien.</p>${p.hinweise.map(h => `<p>${esc(h)}</p>`).join('')}<p><b>Die jetzigen Daten werden ersetzt.</b></p>`, 'Laden', { gefahr: true })) return;
+    trZu(); if (await sicherungLaden(p)) { U.g = ''; zeichne(); meldung('Sicherung geladen.'); } else meldung(speicherFehler, { schlecht: true });
+  },
+  kettePruefen: async () => { const n = await protokollPruefen(); meldung(n ? `Das Protokoll wurde verändert, ab Eintrag ${n}.` : `Protokoll in Ordnung (${D.protokoll.length} Einträge).`, { schlecht: !!n }); },
+  protokollCsv: () => datei(`ZackPresse-Protokoll-${heute()}.csv`, csv([['Zeit', 'Was', 'Prüfwert'], ...D.protokoll.map(p => [p.zeit, schuetze(p.text), p.hash])]), 'text/csv;charset=utf-8'),
+  allesWeg: async () => {
+    if (!await frage('Wirklich alles löschen?', '<p>Geschichten, Belege, Dateien und Tresor werden entfernt. Das lässt sich nicht rückgängig machen.</p>', 'Alles löschen', { gefahr: true })) return;
+    const neu = leereDaten(); neu.rev = D.rev + 1;
+    try { const alt = D; await schreibe(neu, null); D = neu; await aufraeumen(alt, neu); U.g = ''; trZu(); zeichne(); meldung('Alles gelöscht.'); } catch (e) { meldung('Löschen fehlgeschlagen.', { schlecht: true }); }
+  },
+  beispieleWeg: async () => {
+    if (!await frage('Beispiele entfernen?', '<p>Alle jetzigen Einträge werden entfernt, auch eigene, die du in die Beispiele geschrieben hast. Deine Einstellungen bleiben.</p>', 'Entfernen', { gefahr: true })) return;
+    const neu = leereDaten(); neu.rev = D.rev + 1; neu.einst = kopie(D.einst);
+    try { const alt = D; await schreibe(neu, null); D = neu; await aufraeumen(alt, neu); U.g = ''; zeichne(); meldung('Leer und bereit.'); } catch (e) { meldung('Das ging nicht.', { schlecht: true }); }
+  },
+  demoNeu: async () => { await beispieleSchreiben(); zeichne(); meldung('Demo zurückgesetzt.'); }
+});
+/** Kleinigkeiten nach dem Neuzeichnen */
+function nachZeichnen() {
+  if (V.seite === 'schwaerzen' && SW) swMalen();
+  const t = $('#ton'); if (t) { const d = dateien(D).get(t.dataset.datei); if (d) dateiLesen(d).then(b => { if (b && t.isConnected) t.src = URL.createObjectURL(b); }); }
+  document.querySelectorAll('img[data-medium]').forEach(i => { const m = nach('medien', i.dataset.medium); if (m) dateiLesen(m.datei).then(b => { if (b && i.isConnected) { const u = URL.createObjectURL(b); i.onload = () => URL.revokeObjectURL(u); i.src = u; } }); });
+}
+
+/* ---------- Kleine Buchhaltung: Einnahmen-Überschuss nach Zahlungseingang und -ausgang ----------
+   Ohne Kleinunternehmer-Haken zählt netto (Umsatzsteuer läuft getrennt), mit Haken brutto. */
+const klein_ = () => D.einst.klein === true;
+const basis = a => { const b = klein_() ? brutto(a) : a.netto; return a.kat === KAT_BEWIRTUNG ? Math.round(b * 0.7) : b; };
+const einnahmeWert = r => klein_() ? brutto(r) : r.netto;
+/** Anteil einer Ausgabe, der im Jahr j zählt: sofort oder monatsgenau abgeschrieben */
+function anteilJahr(a, j) {
+  const jahr = +a.datum.slice(0, 4);
+  if (!a.jahre) return jahr === +j ? basis(a) : 0;
+  const n = a.jahre * 12, start = jahr * 12 + +a.datum.slice(5, 7) - 1, bis = m => Math.round(basis(a) * Math.min(n, Math.max(0, m - start)) / n);
+  return bis(+j * 12 + 12) - bis(+j * 12);
+}
+function geldJahr(j) {
+  const in_ = d => d.slice(0, 4) === String(j), re = D.rechnungen.filter(r => in_(r.bezahlt)), so = D.einnahmen.filter(e => in_(e.datum)), aus = D.ausgaben.filter(a => in_(a.datum));
+  const ein = re.concat(so);
+  return { einnahmen: summe(ein, einnahmeWert), ust: summe(ein, ustCent), ausgaben: summe(D.ausgaben, a => anteilJahr(a, j)), vorsteuer: summe(aus, ustCent), ksk: summe(re.filter(r => r.ksk), r => r.netto), offen: summe(D.rechnungen.filter(r => !r.bezahlt), brutto) };
+}
+/** Alle Zahlungen eines Jahres in Datumsfolge */
+function journal(j) {
+  const in_ = d => d.slice(0, 4) === String(j);
+  return [
+    ...D.rechnungen.filter(r => in_(r.bezahlt)).map(r => ({ datum: r.bezahlt, art: 'Einnahme', nr: r.nr, text: r.an.split('\n')[0], kat: 'Rechnung', o: r, b: 'rechnungen' })),
+    ...D.einnahmen.filter(e => in_(e.datum)).map(e => ({ datum: e.datum, art: 'Einnahme', nr: '', text: e.text, kat: e.kat, o: e, b: 'einnahmen' })),
+    ...D.ausgaben.filter(a => in_(a.datum)).map(a => ({ datum: a.datum, art: 'Ausgabe', nr: '', text: a.text, kat: a.kat, o: a, b: 'ausgaben' }))
+  ].sort((a, b) => a.datum.localeCompare(b.datum));
+}
+/** Umsatzsteuer je Quartal (Ist-Besteuerung) */
+const ustQuartale = j => [1, 2, 3, 4].map(q => {
+  const l = journal(j).filter(z => Math.ceil(+z.datum.slice(5, 7) / 3) === q), ein = l.filter(z => z.art === 'Einnahme'), aus = l.filter(z => z.art === 'Ausgabe');
+  const ust = summe(ein, z => ustCent(z.o)), vor = summe(aus, z => ustCent(z.o));
+  return { q, umsatz: summe(ein, z => z.o.netto), ust, vor, zahl: ust - vor };
+});
+const zeileS = (t, w, fett) => `<tr${fett ? ' class="gesamt"' : ''}><td>${t}</td><td class="r">${euro(w)}</td></tr>`;
+function eurTabelle(j) {
+  const s = geldJahr(j), kat = new Map(), ein = new Map();
+  journal(j).filter(z => z.art === 'Einnahme').forEach(z => ein.set(z.kat, (ein.get(z.kat) || 0) + einnahmeWert(z.o)));
+  D.ausgaben.forEach(a => { const w = anteilJahr(a, j); if (w) { const k = a.jahre ? 'Abschreibungen' : a.kat; kat.set(k, (kat.get(k) || 0) + w); } });
+  return `<table class="summenliste">${[...ein].map(([k, w]) => zeileS(esc(k), w)).join('')}${zeileS('<b>Einnahmen</b>', s.einnahmen, true)}${[...kat].map(([k, w]) => zeileS(esc(k), w)).join('')}${zeileS('<b>Ausgaben</b>', s.ausgaben, true)}${zeileS('<b>Gewinn</b>', s.einnahmen - s.ausgaben, true)}</table>`;
+}
+function fibuInhalt(tab, j) {
+  if (tab === 'ausgaben') {
+    const l = D.ausgaben.filter(a => a.datum.startsWith(j)).sort((a, b) => b.datum.localeCompare(a.datum));
+    const hinweis = a => !a.jahre && a.netto > 80000 ? '<small class="gelb">Über 800 € netto: Abschreiben prüfen</small>' : a.jahre ? `<small>abgeschrieben über ${a.jahre} Jahre</small>` : '';
+    return l.length ? `<table class="liste"><thead><tr><th>Wofür</th><th>Datum</th><th>Kategorie</th><th class="r">Netto</th><th class="r">USt</th><th>Beleg</th></tr></thead><tbody>${l.map(a => `<tr><td><button class="link" data-a="auf" data-s="ausgaben" data-id="${a.id}">${esc(a.text)}</button>${hinweis(a)}</td><td data-l="Datum">${datumDe(a.datum)}</td><td data-l="Kategorie">${esc(a.kat)}</td><td data-l="Netto" class="r">${euro(a.netto)}</td><td data-l="USt" class="r">${euro(ustCent(a))}</td><td data-l="Beleg">${a.datei ? `<button class="link" data-a="ausBeleg" data-id="${a.id}">ansehen</button>` : '<span class="gelb">fehlt</span>'}</td></tr>`).join('')}</tbody></table>` : leer('Keine Ausgaben.');
+  }
+  if (tab === 'einnahmen') {
+    const l = D.einnahmen.filter(e => e.datum.startsWith(j)).sort((a, b) => b.datum.localeCompare(a.datum));
+    return `<p class="klein mb">Geld ohne eigene Rechnung: VG Wort, Stipendien, Preise. Bezahlte Rechnungen zählen von selbst.</p>` + (l.length ? `<table class="liste"><thead><tr><th>Wofür</th><th>Eingang</th><th>Kategorie</th><th class="r">Netto</th><th class="r">USt</th></tr></thead><tbody>${l.map(e => `<tr><td><button class="link" data-a="auf" data-s="einnahmen" data-id="${e.id}">${esc(e.text)}</button></td><td data-l="Eingang">${datumDe(e.datum)}</td><td data-l="Kategorie">${esc(e.kat)}</td><td data-l="Netto" class="r">${euro(e.netto)}</td><td data-l="USt" class="r">${euro(ustCent(e))}</td></tr>`).join('')}</tbody></table>` : leer('Keine sonstigen Einnahmen.'));
+  }
+  if (tab === 'journal') {
+    const l = journal(j);
+    return l.length ? `<table class="liste"><thead><tr><th>Buchung</th><th>Datum</th><th>Kategorie</th><th class="r">Einnahme</th><th class="r">Ausgabe</th></tr></thead><tbody>${l.map(z => `<tr><td><button class="link" data-a="auf" data-s="${z.b}" data-id="${z.o.id}">${esc((z.nr ? z.nr + ' · ' : '') + z.text)}</button></td><td data-l="Datum">${datumDe(z.datum)}</td><td data-l="Kategorie">${esc(z.kat)}</td><td data-l="Einnahme" class="r">${z.art === 'Einnahme' ? euro(brutto(z.o)) : ''}</td><td data-l="Ausgabe" class="r">${z.art === 'Ausgabe' ? euro(brutto(z.o)) : ''}</td></tr>`).join('')}</tbody></table><p class="klein abstand">Beträge brutto, wie sie geflossen sind.</p>` : leer(`Für ${j} ist noch nichts gebucht.`);
+  }
+  if (tab === 'gewinn') {
+    const s = geldJahr(j);
+    return `<section class="tafel"><h2>Gewinn ${j} (Einnahmen minus Ausgaben)</h2>${eurTabelle(j)}<p class="klein abstand">${klein_() ? 'Kleinunternehmer: Beträge brutto.' : 'Beträge netto, Umsatzsteuer steht getrennt.'} Einkommen für die Künstlersozialkasse aus markierten Rechnungen: ${euro(s.ksk)}. Übersicht zum Mitgeben ans Steuerbüro, ersetzt keine Steuererklärung.</p><div class="reihe abstand"><button data-a="eurDruck" data-id="${j}">Drucken</button><button data-a="geldCsv" data-id="${j}">Liste als Tabelle (CSV)</button></div></section>`;
+  }
+  const haken = `<label class="haken mb"><input type="checkbox" data-i="klein"${klein_() ? ' checked' : ''}> Ich bin Kleinunternehmer (§ 19 UStG)</label>`;
+  if (klein_()) return haken + `<section class="tafel"><h2>Keine Umsatzsteuer-Meldung nötig</h2><p>Umsatz ${j}: <b>${euro(summe(journal(j).filter(z => z.art === 'Einnahme'), z => z.o.netto))}</b></p><p class="klein">Grenzen seit 2025: im Vorjahr höchstens 25.000 €, im laufenden Jahr höchstens 100.000 €. Bitte mit dem Steuerbüro prüfen.</p></section>`;
+  return haken + `<table class="liste"><thead><tr><th>Quartal</th><th class="r">Umsatz netto</th><th class="r">Umsatzsteuer</th><th class="r">Vorsteuer</th><th class="r">Zu zahlen</th></tr></thead><tbody>${ustQuartale(j).map(z => `<tr><td>${z.q}. Quartal</td><td data-l="Umsatz netto" class="r">${euro(z.umsatz)}</td><td data-l="Umsatzsteuer" class="r">${euro(z.ust)}</td><td data-l="Vorsteuer" class="r">${euro(z.vor)}</td><td data-l="Zu zahlen" class="r"><b>${euro(z.zahl)}</b></td></tr>`).join('')}</tbody></table><p class="klein abstand">Nach Zahlungseingang (Ist-Besteuerung). Minus heißt Erstattung. Die Meldung ans Finanzamt machst du in ELSTER.</p>`;
+}
+function csvGeld(j) {
+  const z = [['Art', 'Zahlung am', 'Rechnungsnummer', 'Text', 'Kategorie', 'Netto EUR', 'USt %', 'USt EUR', 'Brutto EUR', 'Beleg', 'Abschreibung Jahre']];
+  journal(j).forEach(l => z.push([l.art, datumDe(l.datum), l.nr, schuetze(l.text), l.kat, csvZahl(l.o.netto), l.o.ust, csvZahl(ustCent(l.o)), csvZahl(brutto(l.o)), l.b === 'ausgaben' ? (l.o.datei ? l.o.datei.name : 'fehlt') : '', l.o.jahre || '']));
+  D.ausgaben.filter(a => a.jahre && anteilJahr(a, j)).forEach(a => z.push(['Abschreibung ' + j, '', '', schuetze(a.text), 'Abschreibungen', csvZahl(anteilJahr(a, j)), '', '', '', '', a.jahre]));
+  return csv(z);
+}
+Object.assign(AKT, {
+  ausBeleg: e => dateiAnsehen(nach('ausgaben', e.dataset.id).datei),
+  eurDruck: e => drucke(`<p>${esc(D.einst.name)} · ${datumDe(heute())}</p><h2>Einnahmen-Überschuss ${e.dataset.id}</h2>${eurTabelle(e.dataset.id)}`)
+});
+EING.klein = e => { const an = e.checked; tu(x => { x.einst.klein = an; }, 'Kleinunternehmer ' + (an ? 'eingeschaltet' : 'ausgeschaltet')); };
+
+/* ---------- Beispieldaten: alles erfunden ---------- */
+function beispielDaten() {
+  const x = leereDaten(), t = n => plusTage(heute(), n);
+  const neu = (b, id, o) => { const r = neuesObjekt(b, { id, ...o }); x[b].push(r); return r; };
+  x.meta.beispiel = true;
+  x.einst = { ...leereEinst(), name: 'Jana Probst (Beispiel)', adresse: 'Musterweg 3\n26000 Süderfehn', email: 'jana@beispiel.invalid' };
+  const g1 = neu('geschichten', 'g1', { titel: 'Der teure Radweg von Süderfehn', status: 'Prüfen', these: 'Warum kostet ein Kilometer Radweg fast doppelt so viel wie geplant? Und wer bekam den Auftrag ohne Ausschreibung?', frist: t(6) });
+  neu('geschichten', 'g2', { titel: 'Hausarzt gesucht: Das Dorf wartet', status: 'Recherche', these: 'Wie drei Gemeinden um eine Praxis kämpfen.', sperrfrist: t(12), sperrgrund: 'Studie der Kammer erst dann frei', frist: t(20) });
+  neu('personen', 'p1', { name: 'Holger Brinkema', rolle: 'Bürgermeister', x: 500, y: 110 });
+  neu('personen', 'p2', { name: 'Tiefbau Onnen', typ: 'Firma', rolle: 'Auftragnehmer', x: 810, y: 330 });
+  neu('personen', 'p3', { name: 'Frauke Siebels', rolle: 'Mitarbeiterin im Bauamt', deckname: 'eine Person aus der Verwaltung', stufe: 'zugesichert', x: 190, y: 330 });
+  neu('personen', 'p4', { name: 'Gemeinde Süderfehn', typ: 'Behörde', x: 500, y: 420 });
+  neu('belege', 'b1', { g: 'g1', titel: 'Ratsvorlage zum Radweg', art: 'Dokument', datum: t(-190), herkunft: 'Ratsinformationssystem', fundstelle: 'Vorlage 14/3', notiz: 'Geplant: 410.000 Euro für 2,1 Kilometer.' });
+  neu('belege', 'b2', { g: 'g1', titel: 'Schlussabrechnung', art: 'Dokument', datum: t(-40), herkunft: 'Kämmerei', notiz: 'Abgerechnet: 780.000 Euro.' });
+  neu('belege', 'b3', { g: 'g1', titel: 'Gespräch mit Bauamt-Quelle', art: 'Aussage', datum: t(-21), herkunft: 'Bauamt', person: 'p3', stufe: 'zugesichert', notiz: 'Auftrag sei ohne Ausschreibung vergeben worden.' });
+  neu('belege', 'b4', { g: 'g1', titel: 'Flurgespräch', art: 'Aussage', datum: t(-10), herkunft: 'Ratsmitglied', stufe: 'offrecord', notiz: 'Nur zur eigenen Einordnung.' });
+  const saetzeText = ['Der neue Radweg in Süderfehn hat 780.000 Euro gekostet.', 'Geplant waren laut Ratsvorlage 410.000 Euro für 2,1 Kilometer.', 'Den Auftrag bekam Tiefbau Onnen ohne Ausschreibung.', 'Holger Brinkema hat den Rat darüber getäuscht.', 'Die Anwohner warten seit Jahren auf sichere Wege.'];
+  g1.text = saetzeText.join(' ');
+  g1.links = { [satzKey(saetzeText[0])]: { b: ['b2', 'b1'] }, [satzKey(saetzeText[1])]: { b: ['b1'] }, [satzKey(saetzeText[2])]: { b: ['b3'] } };
+  g1.check = { bild: true, trennung: true };
+  neu('verbindungen', 'v1', { von: 'p4', nach: 'p2', art: 'Bauauftrag', betrag: 78000000, beleg: 'b2' });
+  neu('verbindungen', 'v2', { von: 'p2', nach: 'p1', art: 'Spende an Wahlkampf?', betrag: 250000 });
+  neu('verbindungen', 'v3', { von: 'p3', nach: 'p4', art: 'arbeitet dort' });
+  neu('verbindungen', 'v4', { von: 'p1', nach: 'p4', art: 'leitet' });
+  neu('worte', 'w1', { g: 'g1', person: 'p1', datum: t(-180), thema: 'Kosten', wortlaut: 'Wir bleiben im Rahmen von 410.000 Euro.', beleg: 'b1' });
+  neu('worte', 'w2', { g: 'g1', person: 'p1', datum: t(-30), thema: 'Kosten', wortlaut: 'Mehrkosten waren früh absehbar.', einordnung: 'Widerspruch' });
+  neu('anfragen', 'a1', { g: 'g1', art: 'Bitte um Stellungnahme', an: 'Gemeinde Süderfehn, Bürgermeister', person: 'p4', fragen: '1. Warum wurde nicht ausgeschrieben?\n2. Wann war bekannt, dass die Kosten steigen?', gesendet: t(-9), weg: 'E-Mail, Lesebestätigung liegt vor', frist: t(-2), status: 'Verschickt' });
+  neu('anfragen', 'a2', { g: 'g1', art: ANFRAGE_ARTEN[2], an: 'Landkreis (Kommunalaufsicht)', fragen: 'Alle Vermerke zur Vergabe des Radwegs.', gesendet: t(-25), frist: plusMonat(t(-25)), status: 'Verschickt' });
+  neu('vorgang', 'vg1', { a: 'a1', datum: t(-8), art: 'Eingang bestätigt', text: 'Automatische Eingangsbestätigung.' });
+  neu('interviews', 'i1', { g: 'g1', titel: 'Anwohner an der Dorfstraße', datum: t(-5), ort: 'vor Ort', fragen: 'Was hat sich geändert?', mitschrift: 'Gespräch am Gartenzaun, etwa zehn Minuten.' });
+  neu('passagen', 'ps1', { i: 'i1', zeit: '01:12', text: 'Der Weg ist schön, aber für das Geld hätte er vergoldet sein müssen.', freigabe: 'mündlich freigegeben' });
+  neu('passagen', 'ps2', { i: 'i1', zeit: '04:40', text: 'Der Onnen kennt ja jeden im Rathaus.', stufe: 'hintergrund' });
+  neu('angebote', 'an1', { g: 'g1', an: 'Küsten-Kurier (erfunden)', form: 'Bericht', angeboten: t(-12), status: 'zugesagt', honorar: 32000, zeichen: 6500 });
+  neu('angebote', 'an2', { g: 'g1', an: 'Radio Fehnwelle (erfunden)', form: 'Radiobeitrag', angeboten: t(-8), nachhaken: t(1) });
+  neu('rechnungen', 'r1', { g: 'g1', an: 'Küsten-Kurier (erfunden)\nMarkt 1\n26000 Süderfehn', nr: heute().slice(0, 4) + '-001', datum: t(-20), leistung: 'Recherche-Vorabbericht Radweg, einfaches Nutzungsrecht', netto: 18000, ust: 7, ziel: 14, ksk: true });
+  neu('ausgaben', 'aus1', { g: 'g1', datum: t(-22), text: 'Akteneinsicht und Kopien', netto: 2500, kat: KAT_AUS[5] });
+  neu('ausgaben', 'aus2', { datum: t(-40), text: 'Notebook für unterwegs', netto: 134900, kat: KAT_AUS[0], jahre: 3 });
+  neu('einnahmen', 'ein1', { datum: t(-30), text: 'VG Wort Ausschüttung', netto: 21400, ust: 7, kat: KAT_EIN[0] });
+  neu('zeiten', 'z1', { g: 'g1', datum: t(-22), minuten: 240, was: 'Akten gelesen' });
+  neu('zeiten', 'z2', { g: 'g1', datum: t(-5), minuten: 180, was: 'Vor Ort, Gespräche' });
+  neu('notizen', 'n1', { g: 'g1', datum: t(-1), text: 'Anruf: Es gibt wohl ein zweites Angebot von einer anderen Baufirma – nachfragen.' });
+  return x;
+}
+/** Erfundenes Foto und ein kurzer Ton, selbst erzeugt */
+async function beispielDateien() {
+  const c = document.createElement('canvas'); c.width = 960; c.height = 600; const k = c.getContext('2d');
+  k.fillStyle = '#aebfd0'; k.fillRect(0, 0, 960, 330); k.fillStyle = '#6f8a5a'; k.fillRect(0, 330, 960, 270);
+  k.fillStyle = '#8b8f94'; k.beginPath(); k.moveTo(380, 330); k.lineTo(560, 330); k.lineTo(820, 600); k.lineTo(140, 600); k.fill();
+  k.fillStyle = '#f2f2f2'; k.fillRect(90, 180, 270, 110); k.fillStyle = '#222'; k.font = 'bold 28px sans-serif'; k.fillText('Radweg Süderfehn', 105, 228); k.font = '22px sans-serif'; k.fillText('Beispielbild', 105, 265);
+  const foto = await new Promise(ok => c.toBlob(ok, 'image/png'));
+  const rate = 8000, n = rate * 3, u = new DataView(new ArrayBuffer(44 + n * 2)), t = (p, s) => [...s].forEach((z, i) => u.setUint8(p + i, z.charCodeAt(0)));
+  t(0, 'RIFF'); u.setUint32(4, 36 + n * 2, true); t(8, 'WAVEfmt '); u.setUint32(16, 16, true); u.setUint16(20, 1, true); u.setUint16(22, 1, true); u.setUint32(24, rate, true); u.setUint32(28, rate * 2, true); u.setUint16(32, 2, true); u.setUint16(34, 16, true); t(36, 'data'); u.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) u.setInt16(44 + i * 2, Math.sin(i / rate * 2 * Math.PI * 440) * 2500 * Math.max(0, Math.sin(i / rate * Math.PI * 2)), true);
+  return [new File([foto], 'radweg-foto.png', { type: 'image/png' }), new File([u.buffer], 'anwohner-o-ton.wav', { type: 'audio/wav' })];
+}
+async function beispieleSchreiben() {
+  const neu = beispielDaten(), alt = D; neu.rev = D.rev + 1;
+  try {
+    const [foto, ton] = await beispielDateien(), f = await dateiAblegen(foto), a = await dateiAblegen(ton);
+    neu.medien.push(neuesObjekt('medien', { id: 'm1', g: 'g1', titel: 'Der neue Radweg', datum: plusTage(heute(), -5), datei: f }), neuesObjekt('medien', { id: 'm2', g: 'g1', titel: 'O-Ton Dorfstraße (Testton)', datum: plusTage(heute(), -5), datei: a }));
+    neu.interviews[0].datei = a;
+  } catch (e) { /* Beispiele gehen auch ohne Dateien */ }
+  await schreibe(neu, null); D = neu; U.g = 'g1'; await aufraeumen(alt, neu);
+}
+
+/* ---------- Start ---------- */
+/** Ergänzt Felder, die es in früheren Ständen noch nicht gab (auch für Sicherungen) */
+function auffuellen(x) {
+  if (!istObj(x)) return x;
+  for (const b of BEREICHE) { if ((b === 'medien' || b === 'einnahmen') && x[b] === undefined) x[b] = []; if (Array.isArray(x[b])) x[b].forEach(o => { if (istObj(o)) for (const [k, v] of Object.entries(neuesObjekt(b))) if (k !== 'id' && o[k] === undefined && (b === 'ausgaben' || (SCHEMA[b].extra && SCHEMA[b].extra.includes(k)))) o[k] = v; }); }
+  if (istObj(x.einst)) for (const [k, v] of Object.entries(leereEinst())) if (x.einst[k] === undefined) x.einst[k] = v;
+  return x;
+}
+async function start() {
+  ladenUi();
+  try {
+    await dbAuf();
+    const roh = await leseRoh();
+    if (!roh) await beispieleSchreiben();
+    else if (pruefeDaten(auffuellen(roh)).fehler.length) {                     // unlesbar: nichts überschreiben
+      $('#app').innerHTML = `<main><section class="tafel"><h2>Deine Daten konnten nicht gelesen werden</h2><p>Es wurde nichts verändert. Speichere die Rohdaten und melde dich bei uns: WhatsApp @zacksoftware.</p><button class="haupt" id="roh">Rohdaten speichern</button></section></main>`;
+      $('#roh').onclick = () => datei('ZackPresse-Rohdaten.json', JSON.stringify(roh), 'application/json'); return;
+    } else D = saeubern(auffuellen(roh));
+  } catch (e) { $('#app').innerHTML = '<main><section class="tafel"><h2>Der Speicher ist nicht erreichbar</h2><p>Bitte nicht im privaten Fenster öffnen.</p></section></main>'; return; }
+  let zu = false; try { zu = localStorage.getItem(LS + 'gesperrt') === '1'; } catch (e) { /* offen */ }
+  if (zu && D.einst.pin) sperren(); else zeichne();
+  window.__bereit = true;
+  if (window.__ZP_SW__ && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+/* ---------- Schreib-Abteilung ---------- */
+const ERLAUBT = { P: 'p', DIV: 'p', H1: 'h2', H2: 'h2', H3: 'h3', B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', UL: 'ul', OL: 'ol', LI: 'li', BLOCKQUOTE: 'blockquote', BR: 'br' };
+/** Lässt nur die wenigen Formate durch, alles andere (Skripte, Stile, Bilder) fällt weg */
+function saeubereHtml(html) {
+  const doc = new DOMParser().parseFromString(String(html), 'text/html');
+  const geh = n => Array.from(n.childNodes, c => {
+    if (c.nodeType === 3) return esc(c.nodeValue);
+    if (c.nodeType !== 1 || /^(SCRIPT|STYLE|IFRAME|OBJECT|TEMPLATE|TITLE)$/.test(c.tagName)) return '';
+    const t = ERLAUBT[c.tagName], i = geh(c);
+    return !t ? i : t === 'br' ? '<br>' : `<${t}>${i}</${t}>`;
+  }).join('');
+  return geh(doc.body);
+}
+const textZuHtml = t => String(t).split(/\n+/).filter(z => z.trim()).map(z => `<p>${esc(z)}</p>`).join('');
+/** Reiner Text für Ampel und Anwalts-Brille: jeder Absatz eine Zeile */
+function htmlZuText(html) {
+  const doc = new DOMParser().parseFromString(saeubereHtml(html).replace(/<br>/g, '\n').replace(/<\/?(p|h2|h3|li|blockquote|ul|ol)>/g, '\n'), 'text/html');
+  return doc.body.textContent.replace(/\u00a0/g, ' ').split('\n').map(z => z.trim()).filter(Boolean).join('\n');
+}
+const htmlVon = g => g.html ? saeubereHtml(g.html) : textZuHtml(g.text);
+/** Schützt Namen auch im formatierten Text */
+function schuetzeHtml(html) {
+  const doc = new DOMParser().parseFromString(saeubereHtml(html), 'text/html');
+  const absaetze = doc.body.querySelectorAll('*');
+  const geh = n => n.childNodes.forEach(c => { if (c.nodeType === 3) c.nodeValue = schuetze(c.nodeValue); else geh(c); });
+  geh(doc.body);
+  /* Name über Formatgrenzen verteilt („Frauke <b>Siebels</b>“): dann den ganzen Absatz ohne Format ersetzen */
+  if (verraet(doc.body.textContent).length) absaetze.forEach(a => { if (a.isConnected && verraet(a.textContent).length && !a.querySelector('p,h2,h3,li,blockquote')) a.textContent = schuetze(a.textContent); });
+  return doc.body.innerHTML;
+}
+const woerter = t => (t.match(/[\p{L}\p{N}]+(?:[-’'.,][\p{L}\p{N}]+)*/gu) || []).length;
+const zaehlText = (t, ziel) => `${ganz(t.replace(/\n/g, ' ').length)} Zeichen · ${ganz(woerter(t))} Wörter · etwa ${Math.max(1, Math.round(woerter(t) / 200))} Min. Lesezeit${ziel ? ` · Ziel ${ganz(ziel)} (${Math.round(t.replace(/\n/g, ' ').length / ziel * 100)} %)` : ''}`;
+
+let schreibUhr = null;
+function seiteSchreiben() {
+  const g = G(); if (!g) return kopf('Schreiben') + leer('Lege zuerst eine Geschichte an.', knopfNeu('geschichten', 'Geschichte anlegen'));
+  const bef = [['h2', 'Überschrift'], ['h3', 'Zwischentitel'], ['p', 'Absatz'], ['bold', '<b>F</b>'], ['italic', '<i>K</i>'], ['underline', '<u>U</u>'], ['insertUnorderedList', '• Liste'], ['insertOrderedList', '1. Liste'], ['blockquote', '„ Zitat'], ['undo', '↶'], ['redo', '↷']];
+  const belege = vonG('belege').filter(b => stufeBeleg(b) !== 'offrecord'), ids = new Set(vonG('interviews').map(i => i.id)), tone = D.passagen.filter(p => ids.has(p.i) && zitierbar(p));
+  return kopf('Schreiben', esc(g.titel), `<button data-a="fassung">Fassung merken</button><button data-a="fassungen">Fassungen (${g.fassungen.length})</button><button data-a="zuText" data-id="${g.id}" class="haupt">Text prüfen</button>`)
+    + (gesperrt(g) ? `<div class="warnung">${sym('warn')}<div><b>Sperrfrist bis ${datumDe(g.sperrfrist)}</b></div></div><br>` : '')
+    + `<div class="schreibraum${U.fokus ? ' fokus' : ''}"><div class="blattseite">
+    <div class="werkzeuge" role="toolbar">${bef.map(([b, t]) => `<button data-fmt="${b}" title="${b}">${t}</button>`).join('')}
+      <select data-i="schrift" aria-label="Schriftgröße">${wahl([[16, 'Schrift klein'], [19, 'Schrift mittel'], [23, 'Schrift groß']], U.schrift)}</select><button data-a="fokus" aria-pressed="${!!U.fokus}">Ablenkungsfrei</button></div>
+    <div id="editor" contenteditable="true" spellcheck="true" lang="de" data-g="${g.id}" style="font-size:${U.schrift}px" aria-label="Text">${htmlVon(g) || '<p><br></p>'}</div>
+    <div class="zaehler"><span id="zaehler">${zaehlText(g.text, g.ziel)}</span><label>Ziel-Zeichen <input data-i="ziel" inputmode="numeric" value="${g.ziel || ''}"></label></div>
+    <div class="reihe"><input id="suchen" placeholder="Suchen" aria-label="Suchen"><input id="ersetzen" placeholder="Ersetzen durch" aria-label="Ersetzen durch"><button data-a="alleErsetzen">Alle ersetzen</button></div>
+    <div class="reihe abstand"><button data-a="expWord">Word-Datei (geschützt)</button><button data-a="textExport">Text-Datei (geschützt)</button><button data-a="expDruck">Manuskript drucken</button></div></div>
+    <aside class="nebenbei"><section class="tafel"><h2>Belege</h2>${belege.length ? `<ul class="zeilen">${belege.map(b => `<li><button class="link" data-a="auf" data-s="belege" data-id="${b.id}">${esc(b.titel)}</button>${b.notiz ? `<button data-a="einfuegen" data-art="beleg" data-id="${b.id}" title="Inhalt einfügen">Einfügen</button>` : ''}</li>`).join('')}</ul>` : '<p class="nichts">Noch keine Belege.</p>'}</section>
+      <section class="tafel"><h2>Freigegebene O-Töne</h2>${tone.length ? `<ul class="zeilen">${tone.map(p => `<li><span>${esc(p.text)}</span><button data-a="einfuegen" data-art="ton" data-id="${p.id}">Einfügen</button></li>`).join('')}</ul>` : '<p class="nichts">Keine freigegebenen O-Töne.</p>'}</section>
+      <section class="tafel"><h2>Worum geht es?</h2><p>${nl(g.these) || '<span class="nichts">Noch keine These.</span>'}</p></section></aside></div>`;
+}
+/** Getippten Text speichern (auch beim Seitenwechsel) */
+function textSichern() {
+  clearTimeout(schreibUhr);
+  const e = $('#editor'); if (!e) return Promise.resolve(true);
+  const id = e.dataset.g, html = saeubereHtml(e.innerHTML), text = htmlZuText(html), g = nach('geschichten', id);
+  if (!g || (g.text === text && (g.html || textZuHtml(g.text)) === html)) return Promise.resolve(true);
+  return aendern(x => { const y = x.geschichten.find(z => z.id === id); y.html = html; y.text = text; }, `Text geändert: ${g.titel}`).then(ok => { if (!ok) meldung(speicherFehler, { schlecht: true }); return ok; });
+}
+function getippt() {
+  const e = $('#editor'); if (!e) return;
+  const g = nach('geschichten', e.dataset.g); $('#zaehler').textContent = zaehlText(htmlZuText(e.innerHTML), g && g.ziel);
+  clearTimeout(schreibUhr); schreibUhr = setTimeout(textSichern, 1200);
+}
+document.addEventListener('input', e => { if (e.target.id === 'editor') getippt(); });
+document.addEventListener('paste', e => { if (!e.target.closest || !e.target.closest('#editor')) return; e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
+document.addEventListener('drop', e => { if (e.target.closest && e.target.closest('#editor')) e.preventDefault(); });
+document.addEventListener('mousedown', e => { if (e.target.closest('[data-fmt]')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fmt]'); if (!b || !$('#editor')) return;
+  if (!$('#editor').contains(getSelection().anchorNode)) $('#editor').focus();
+  const f = b.dataset.fmt;
+  if (['h2', 'h3', 'p', 'blockquote'].includes(f)) document.execCommand('formatBlock', false, f); else document.execCommand(f);
+  getippt();
+});
+window.addEventListener('beforeunload', () => { textSichern(); });
+EING.schrift = e => { textSichern().then(() => { U.schrift = +e.value; speichernUi(); zeichne(); }); };
+EING.ziel = async e => { const g = G(), n = Number(e.value.replace(/\D/g, '').slice(0, 7)) || 0; await textSichern(); tu(x => { x.geschichten.find(y => y.id === g.id).ziel = n; }, 'Ziel-Länge geändert'); };
+/** Schreibt neuen Inhalt in eine Geschichte */
+const inhaltSetzen = (g, html, was, text) => tu(x => { const y = x.geschichten.find(z => z.id === g.id); y.html = saeubereHtml(html); y.text = htmlZuText(html); }, was, text);
+Object.assign(AKT, {
+  fokus: async () => { await textSichern(); U.fokus = !U.fokus; speichernUi(); zeichne(); },
+  einfuegen: e => {
+    const ed = $('#editor'), o = e.dataset.art === 'ton' ? nach('passagen', e.dataset.id) : nach('belege', e.dataset.id);
+    const t = e.dataset.art === 'ton' ? `„${schuetze(o.text)}“` : schuetze(o.notiz);
+    ed.focus(); const s = getSelection();
+    if (!ed.contains(s.anchorNode)) { s.selectAllChildren(ed); s.collapseToEnd(); }
+    document.execCommand('insertText', false, t); getippt();
+  },
+  alleErsetzen: async () => {
+    const such = $('#suchen').value, neu = $('#ersetzen').value, g = G(); if (!such) return;
+    await textSichern();
+    const doc = new DOMParser().parseFromString(htmlVon(nach('geschichten', g.id)), 'text/html'); let n = 0;
+    const geh = k => k.childNodes.forEach(c => { if (c.nodeType === 3) { const t = c.nodeValue.split(such); n += t.length - 1; c.nodeValue = t.join(neu); } else geh(c); });
+    geh(doc.body);
+    if (!n) return meldung('Nichts gefunden.');
+    await fassungMerken(g.id, 'vor dem Ersetzen');
+    await inhaltSetzen(g, doc.body.innerHTML, `„${such}“ ersetzt`, `${n}-mal ersetzt.`);
+  },
+  fassung: async () => { await textSichern(); if (await fassungMerken(G().id, '')) { zeichne(); meldung('Fassung gemerkt.'); } },
+  fassungen: async () => {
+    await textSichern(); const g = G();
+    const d = dialog(`${dlgKopf('Frühere Fassungen')}<div class="dinhalt">${g.fassungen.length ? `<ul class="zeilen">${g.fassungen.map((f, i) => `<li><span>${new Date(f.zeit).toLocaleString('de-DE')} ${esc(f.name)}<br><small>${ganz(htmlZuText(f.html).length)} Zeichen</small></span><button type="button" data-nr="${i}">Zurückholen</button></li>`).reverse().join('')}</ul>` : '<p>Noch keine Fassung gemerkt.</p>'}</div>`);
+    d.el.addEventListener('click', async e => { const b = e.target.closest('[data-nr]'); if (!b) return; const f = g.fassungen[+b.dataset.nr]; d.zu(null); await fassungMerken(g.id, 'vor dem Zurückholen'); await inhaltSetzen(g, f.html, 'Fassung zurückgeholt', 'Zurückgeholt. Der Stand davor ist auch gemerkt.'); });
+  },
+  expWord: async () => {
+    await textSichern(); const g = G(); if (!await sperreBestaetigt(g)) return;
+    datei(`${dateiname(schuetze(g.titel))}.doc`, '\uFEFF<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:12pt;line-height:1.5}</style></head><body>' + schuetzeHtml(htmlVon(g)) + '</body></html>', 'application/msword');
+  },
+  expDruck: async () => { await textSichern(); const g = G(); if (await sperreBestaetigt(g)) drucke(`<p>${esc(D.einst.name)} · ${datumDe(heute())} · ${ganz(g.text.length)} Zeichen</p><div class="manuskript">${schuetzeHtml(htmlVon(g))}</div>`); }
+});
+/** Höchstens 30 Fassungen je Geschichte; die älteste fällt weg */
+function fassungMerken(id, name) {
+  const g = nach('geschichten', id);
+  return tu(x => { const y = x.geschichten.find(z => z.id === id); y.fassungen.push({ zeit: new Date().toISOString(), name, html: htmlVon(y) }); if (y.fassungen.length > 30) y.fassungen.shift(); }, `Fassung gemerkt: ${g.titel}`);
+}
+
+/* ---------- Ablage für Dateien: Windows und Stick als echte Dateien im Ordner „Medien“, sonst im Browser ---------- */
+const DESK = !!(window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke);
+const rufe = (c, a, o) => window.__TAURI_INTERNALS__.invoke(c, a, o);
+const BLOCK = 8 * 1024 * 1024, MAX_DATEI = 2 * 1024 * 1024 * 1024;
+const SICH_EINZEL = 100 * 1024 * 1024, SICH_GESAMT = 400 * 1024 * 1024;
+let medienDb = null;
+function medienAuf() {
+  if (medienDb) return Promise.resolve(medienDb);
+  const r = indexedDB.open('zackpressemedien' + (IS_DEMO ? '-demo' : ''), 1);      // bewusst eigene Datenbank: kommt nicht in die Stick-Datendatei
+  r.onupgradeneeded = () => r.result.createObjectStore('dateien');
+  return anfrageFertig(r).then(d => medienDb = d);
+}
+const idbDatei = async (art, fn) => { const db_ = await medienAuf(), t = db_.transaction('dateien', art), fertig = txFertig(t), r = fn(t.objectStore('dateien')); const w = await anfrageFertig(r); await fertig; return w; };
+const stickAn = () => { const z = window.__ZACKSTICK__; return !DESK && !!(z && z.state && z.state.active && z.state.dir); };
+const stickOrdner = async (anlegen = true) => window.__ZACKSTICK__.state.dir.getDirectoryHandle('Medien', { create: anlegen });
+/** Dateiname im Ordner: Kennung plus ursprüngliche Endung */
+const ablageName = d => d.id + (/\.[A-Za-z0-9]{1,8}$/.exec(d.name) || [''])[0].toLowerCase();
+async function ablageSchreiben(d, blob) {
+  if (DESK) {
+    const name = 'Medien/' + ablageName(d); let pos = 0;
+    do {
+      const teil = new Uint8Array(await blob.slice(pos, pos + BLOCK).arrayBuffer());
+      await rufe('zd_bin_write', teil, { headers: { name: encodeURIComponent(name), append: pos ? '1' : '0', done: pos + BLOCK >= blob.size ? '1' : '0' } });
+      pos += BLOCK;
+    } while (pos < blob.size);
+  } else if (stickAn()) {
+    const w = await (await (await stickOrdner()).getFileHandle(ablageName(d), { create: true })).createWritable();
+    await w.write(blob); await w.close();
+  } else await idbDatei('readwrite', s => s.put(blob, d.id));
+}
+/** @returns Blob oder null */
+async function dateiLesen(d) {
+  try {
+    if (DESK) {
+      const name = 'Medien/' + ablageName(d), st = await rufe('zd_stat', { name });
+      if (st) {
+        const teile = [];
+        for (let pos = 0; pos < st[0]; pos += BLOCK) teile.push(await rufe('zd_bin_read', { name, offset: pos, len: BLOCK }));
+        return new Blob(teile, { type: d.typ });
+      }
+    } else if (stickAn()) {
+      try { return new Blob([await (await (await stickOrdner(false)).getFileHandle(ablageName(d))).getFile()], { type: d.typ }); } catch (e) { if (e.name !== 'NotFoundError') throw e; }
+    }
+    return await idbDatei('readonly', s => s.get(d.id)) || null;
+  } catch (e) { return null; }
+}
+async function ablageLoeschen(d) {
+  try {
+    if (DESK) await rufe('zd_remove', { name: 'Medien/' + ablageName(d) });
+    else if (stickAn()) await (await stickOrdner(false)).removeEntry(ablageName(d));
+  } catch (e) { /* war nicht (mehr) da */ }
+  try { await idbDatei('readwrite', s => s.delete(d.id)); } catch (e) { /* nur Rest */ }
+}
+/** Nach dem Verbinden: Dateien, die noch im Browser liegen, auf den Stick umziehen */
+let umzug = false;
+async function aufStickUmziehen() {
+  if (umzug || !stickAn()) return;
+  umzug = true;
+  try {
+    for (const d of dateien(D).values()) {
+      const blob = await idbDatei('readonly', s => s.get(d.id)); if (!blob) continue;
+      await ablageSchreiben(d, blob);
+      const f = await (await (await stickOrdner(false)).getFileHandle(ablageName(d))).getFile();
+      if (f.size === blob.size) await idbDatei('readwrite', s => s.delete(d.id));
+    }
+  } catch (e) { /* beim nächsten Mal wieder */ }
+  umzug = false;
+}
+setInterval(aufStickUmziehen, 5000);
+/** Neue Datei prüfen und ablegen. Gibt den Eintrag zurück oder wirft mit verständlicher Meldung. */
+async function dateiAblegen(f) {
+  if (f.size > MAX_DATEI) throw new Error('Die Datei ist größer als 2 GB.');
+  const d = { id: neueId(), name: f.name, typ: f.type || typAusName(f.name), groesse: f.size, sha: await sha256(await f.arrayBuffer()) };
+  try { await ablageSchreiben(d, f); } catch (e) { await ablageLoeschen(d); throw new Error('Die Datei konnte nicht gespeichert werden (Speicher voll oder Stick getrennt?).'); }
+  return d;
+}
+const typAusName = n => ({ mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', pdf: 'application/pdf' })[n.split('.').pop().toLowerCase()] || '';
+const groesseText = n => n >= 1048576 ? zahlDe(Math.round(n / 1048576 * 100)).replace(/,00$/, '') + ' MB' : ganz(Math.ceil(n / 1024)) + ' KB';
+const medienArt = d => d.typ.startsWith('audio/') ? 'Audio' : d.typ.startsWith('video/') ? 'Video' : d.typ.startsWith('image/') ? 'Foto' : 'Dokument';
+
+/* ---------- Seite „Medien“ ---------- */
+/* Der Windows-Ransomware-Schutz kann den Ordner aus „Dokumente“ verlegen – deshalb den echten Pfad zeigen */
+let ORDNER = 'Dokumente\\ZackPresse';
+if (DESK) rufe('zd_dir').then(p => { if (p) { ORDNER = p; if (V.seite === 'medien') zeichne(); } }).catch(() => {});
+function seiteMedien() {
+  const art = V.tab.medien, alle = vonG('medien').filter(m => m.datei), l = alle.filter(m => art === 'alle' || medienArt(m.datei) === art).sort((a, b) => b.datum.localeCompare(a.datum));
+  const wo = DESK ? `Ordner ${esc(ORDNER)}\\Medien` : stickAn() ? 'Ordner „Medien“ auf dem Stick' : 'Speicher dieses Browsers';
+  return kopf('Medien', `Audio, Video, Fotos. Liegt im ${wo}.`, `${DESK ? '<button data-a="ordner">Ordner öffnen</button>' : ''}<button class="haupt" data-a="medienDazu">Dateien hinzufügen</button>`)
+    + reiter('medien', [['alle', `Alle (${alle.length})`], ['Audio', 'Audio'], ['Video', 'Video'], ['Foto', 'Fotos'], ['Dokument', 'Sonstiges']])
+    + (l.length ? `<div class="kacheln ablagefeld">${l.map(m => `<div class="kachel">${medienArt(m.datei) === 'Foto' ? `<img class="vorschau" data-medium="${m.id}" alt="">` : `<div class="vorschau sinnbild">${{ Audio: '♪', Video: '▶', Dokument: '▤' }[medienArt(m.datei)]}</div>`}<b>${esc(m.titel)}</b><span>${datumDe(m.datum)} · ${medienArt(m.datei)} · ${groesseText(m.datei.groesse)}${m.stufe !== 'offen' ? ' · ' + STUFE_KURZ[m.stufe] : ''}</span><div class="reihe"><button data-a="ansehen" data-id="${m.id}">${['Audio', 'Video'].includes(medienArt(m.datei)) ? 'Abspielen' : 'Ansehen'}</button><button data-a="auf" data-s="medien" data-id="${m.id}">Angaben</button><button data-a="alsBeleg" data-id="${m.id}">Als Beleg</button></div></div>`).join('')}</div>`
+      : `<div class="leer ablagefeld"><p>Dateien hier hineinziehen oder auswählen.</p><button class="haupt" data-a="medienDazu">Dateien hinzufügen</button></div>`);
+}
+async function medienHinzu(liste) {
+  const g = G(); let n = 0;
+  for (const f of liste) {
+    meldung(`Lese ${f.name} …`);
+    try {
+      const d = await dateiAblegen(f);
+      if (await aendern(x => { x.medien.push(neuesObjekt('medien', { g: g ? g.id : '', titel: f.name.replace(/\.\w+$/, ''), datum: heute(), datei: d })); }, `Medium hinzugefügt: ${f.name} (Prüfwert ${d.sha.slice(0, 16)})`)) n++;
+      else { await ablageLoeschen(d); meldung(speicherFehler, { schlecht: true }); }
+    } catch (e) { meldung(`${f.name}: ${e.message}`, { schlecht: true }); }
+  }
+  zeichne(); if (n) meldung(n === 1 ? '1 Datei gespeichert.' : `${n} Dateien gespeichert.`);
+}
+Object.assign(AKT, {
+  medienDazu: () => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.onchange = () => medienHinzu([...i.files]); i.click(); },
+  ansehen: e => dateiAnsehen(nach('medien', e.dataset.id).datei),
+  alsBeleg: e => { const m = nach('medien', e.dataset.id); formular('belege', null, { g: m.g, titel: m.titel, datum: m.datum, art: medienArt(m.datei) === 'Audio' ? 'Audio' : medienArt(m.datei) === 'Dokument' ? 'Dokument' : 'Foto / Video', stufe: m.stufe, datei: kopie(m.datei) }); },
+  ordner: () => rufe('zd_open_dir').catch(() => meldung('Der Ordner lässt sich nicht öffnen.', { schlecht: true }))
+});
+document.addEventListener('dragover', e => { if (V.seite === 'medien') e.preventDefault(); });
+document.addEventListener('drop', e => { if (V.seite === 'medien' && e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); medienHinzu([...e.dataTransfer.files]); } });
+
+/* ---------- E-Mail: Senden und Abholen nur im Windows-Programm, sonst Übergabe an das Mail-Programm ----------
+   Das Passwort liegt in der Windows-Anmeldeinformationsverwaltung, nie in den Daten oder Sicherungen. */
+const mailBereit = () => !!(D.einst.mailUser && D.einst.smtpHost && D.einst.mailVon);
+const zeichenKurz = a => `[ZP-${a.id.slice(0, 8)}]`;
+const mailAdresse = s => /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(s);
+function mailText(a, erinnerung) {
+  const ifg = a.art === ANFRAGE_ARTEN[2];
+  const recht = ifg ? 'Ich beantrage Zugang zu den genannten amtlichen Informationen nach dem Informationsfreiheitsgesetz bzw. dem entsprechenden Landesgesetz. Bitte teilen Sie mir vorab mit, falls Gebühren entstehen.'
+    : a.art === ANFRAGE_ARTEN[1] ? 'Sie sollen Gelegenheit haben, sich vor der Veröffentlichung zu äußern.' : 'Soweit Sie eine Behörde sind, stütze ich die Anfrage auf den presserechtlichen Auskunftsanspruch des Landespressegesetzes.';
+  const frist = erinnerung ? plusTage(heute(), 7) : a.frist || (ifg ? plusMonat(heute()) : plusTage(heute(), 7));
+  return { frist, betreff: `${erinnerung ? 'Erinnerung: ' : ''}${a.art} ${zeichenKurz(a)}`, text: `Sehr geehrte Damen und Herren,\n\n${erinnerung ? `am ${datumDe(a.gesendet)} habe ich Ihnen folgende Fragen geschickt. Eine vollständige Antwort liegt mir noch nicht vor.` : 'für eine Recherche bitte ich Sie um Auskunft:'}\n\n${schuetze(a.fragen)}\n\n${recht}\n\nIch bitte um Antwort bis zum ${datumDe(frist)}.\n\nMit freundlichen Grüßen\n${D.einst.name}` };
+}
+function mailDialog(id, erinnerung) {
+  if (DESK && !mailBereit()) { meldung('Bitte zuerst dein E-Mail-Postfach eintragen.', { schlecht: true }); return geheZu('einstellungen'); }
+  const a = nach('anfragen', id), m = mailText(a, erinnerung), direkt = DESK && mailBereit();
+  const d = dialog(`<form novalidate>${dlgKopf(erinnerung ? 'Erinnerung per E-Mail' : 'Anfrage per E-Mail')}<div class="dinhalt"><div class="raster">${feld('an', 'An (E-Mail-Adresse)', `<input name="an" value="${esc(a.mail)}">`, 'voll')}${feld('betreff', 'Betreff', `<input name="betreff" value="${esc(m.betreff)}">`, 'voll')}${feld('text', 'Text', `<textarea name="text" rows="14">${esc(m.text)}</textarea>`, 'voll')}</div>${direkt ? '' : '<p class="klein">Der Text geht an dein E-Mail-Programm. Direkt aus der App sendet nur die Windows-Version.</p>'}</div><div class="dfuss"><button type="button" data-zu="x">Abbrechen</button><button class="haupt">${direkt ? 'Jetzt senden' : 'Im E-Mail-Programm öffnen'}</button></div></form>`, { breit: true });
+  const form = $('form', d.el); let laeuft = false;
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); if (laeuft) return;
+    const w = k => form.elements.namedItem(k).value.trim(), an = w('an'), betreff = w('betreff'), text = w('text');
+    if (!zeigeFehler(form, !mailAdresse(an) ? { an: 'Bitte eine gültige Adresse eingeben.' } : verraet(betreff + ' ' + text).length ? { text: 'Im Text steht der Name einer geschützten Person. Bitte entfernen.' } : {})) return;
+    if (!direkt) { location.href = `mailto:${encodeURIComponent(an)}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`; await tu(x => { x.anfragen.find(y => y.id === id).mail = an; }, 'E-Mail-Adresse zur Anfrage gemerkt', 'Nach dem Absenden bitte „Heute verschickt“ anklicken.'); return d.zu('ok'); }
+    laeuft = true; const knopf = form.querySelector('.haupt'); knopf.disabled = true; knopf.textContent = 'Sendet …';
+    const e_ = D.einst;
+    try {
+      const antwort = await rufe('zm_send', { m: { host: e_.smtpHost, port: e_.smtpPort, ssl: e_.smtpPort === 465, user: e_.mailUser, from: e_.mailVon, fromName: e_.name, to: an, bcc: null, subject: betreff, body: text, atts: [], imapHost: e_.imapHost || null, imapPort: e_.imapPort || null, inReplyTo: null, references: null } });
+      const jetzt = new Date().toLocaleString('de-DE');
+      const ok = await tu(x => {
+        const y = x.anfragen.find(z => z.id === id); y.mail = an;
+        if (!erinnerung) { y.gesendet = heute(); y.status = 'Verschickt'; y.frist = y.frist || m.frist; y.weg = `E-Mail an ${an}, gesendet ${jetzt}`; }
+        x.vorgang.push(neuesObjekt('vorgang', { a: id, datum: heute(), art: erinnerung ? 'Erinnerung verschickt' : 'Notiz', text: `E-Mail gesendet am ${jetzt} an ${an}\nBetreff: ${betreff}\n\n${text}` }));
+      }, `E-Mail gesendet an ${an}`, antwort === 'ok-ohne-gesendet' ? 'Gesendet (ohne Kopie im Ordner „Gesendet“).' : 'Gesendet und in der Akte abgelegt.');
+      if (!ok) meldung('Die E-Mail ist raus, aber der Vermerk konnte nicht gespeichert werden. Bitte nicht noch einmal senden.', { schlecht: true });
+      d.zu('ok');
+    } catch (x) { laeuft = false; knopf.disabled = false; knopf.textContent = 'Jetzt senden'; meldung(String(x && x.message || x), { schlecht: true }); }
+  });
+}
+const imapZugang = () => ({ host: D.einst.imapHost, port: D.einst.imapPort, user: D.einst.mailUser, folder: null });
+/** Welche Anfrage gehört zu dieser Mail? Erst das Zeichen im Betreff, dann eine eindeutige Absender-Adresse. */
+function passendeAnfrage(m) {
+  const z = /\[ZP-([a-z0-9]{8})\]/i.exec(m.subject || '');
+  if (z) { const a = D.anfragen.find(x => x.id.startsWith(z[1])); if (a) return a; }
+  const l = D.anfragen.filter(a => a.mail && klein(a.mail) === klein(m.fromAddr) && ['Verschickt', 'Teilantwort'].includes(a.status));
+  return l.length === 1 ? l[0] : null;
+}
+/** Legt neue Antworten in die Vorgangsakten. Doppelte werden an der Nachrichten-Kennung erkannt. @returns Anzahl */
+async function antwortenAblegen(mails) {
+  const da = new Set(D.vorgang.map(v => v.mailid).filter(Boolean)), neu = [];
+  for (const m of mails) {
+    const kennung = m.messageId || `uid-${m.uid}-${m.date}`, a = passendeAnfrage(m);
+    if (!a || da.has(kennung) || klein(m.fromAddr) === klein(D.einst.mailVon)) continue;
+    da.add(kennung); neu.push({ a, m, kennung });
+  }
+  if (!neu.length) return 0;
+  const ok = await aendern(x => neu.forEach(({ a, m, kennung }) => {
+    const anhang = (m.atts || []).map(t => t.name).join(', ');
+    x.vorgang.push(neuesObjekt('vorgang', { a: a.id, datum: datumOk(String(m.date).slice(0, 10)) ? m.date.slice(0, 10) : heute(), art: 'Antwort erhalten', mailid: kennung, text: `Von ${m.fromName || ''} <${m.fromAddr}>\nBetreff: ${m.subject}\n${anhang ? 'Anhänge: ' + anhang + '\n' : ''}\n${String(m.text || '').slice(0, 50000)}` }));
+    const y = x.anfragen.find(z => z.id === a.id); if (y.status === 'Verschickt') y.status = 'Teilantwort';
+  }), `${neu.length} E-Mail-Antwort(en) abgelegt`);
+  return ok ? neu.length : -1;
+}
+Object.assign(AKT, {
+  mail: e => mailDialog(e.dataset.id, false),
+  mailErinnern: e => mailDialog(e.dataset.id, true),
+  abholen: async e => {
+    if (!DESK || !D.einst.imapHost || !D.einst.mailUser) { meldung('Bitte zuerst unter Einstellungen den Posteingang eintragen.', { schlecht: true }); return geheZu('einstellungen'); }
+    e.disabled = true; meldung('Hole E-Mails ab …');
+    try {
+      const r = await rufe('zm_fetch', { c: imapZugang(), since: 0, max: 200, days: 60 });
+      const n = await antwortenAblegen(r.msgs);
+      zeichne(); meldung(n < 0 ? speicherFehler : n ? `${n} Antwort(en) in die Akten gelegt. Stand „Teilantwort“ – bitte prüfen.` : 'Keine neuen Antworten zu deinen Anfragen.', { schlecht: n < 0 });
+    } catch (x) { e.disabled = false; meldung(String(x && x.message || x), { schlecht: true }); }
+  }
+});
+function mailEinstellungen() {
+  const e = D.einst, f = (k, t, v = e[k]) => feld(k, t, `<input name="${k}" value="${esc(v || '')}">`);
+  if (!DESK) return '<section class="tafel"><h2>E-Mail</h2><p>Direkt senden und Antworten abholen geht in der Windows-Version. Hier übergibt die App den Text an dein E-Mail-Programm.</p></section>';
+  return `<section class="tafel"><h2>E-Mail-Postfach</h2><form id="mailForm" novalidate><div class="raster">${f('mailVon', 'Deine E-Mail-Adresse')}${f('mailUser', 'Benutzername (meist die Adresse)')}${f('smtpHost', 'Server zum Senden (SMTP)')}${f('smtpPort', 'Port (465 oder 587)', e.smtpPort || 465)}${f('imapHost', 'Server zum Abholen (IMAP)')}${f('imapPort', 'Port (meist 993)', e.imapPort || 993)}${feld('pw', 'Passwort (leer = unverändert)', '<input type="password" name="pw" autocomplete="off">')}</div><p class="klein">Das Passwort speichert Windows in seiner Anmeldeverwaltung, nicht in deinen Daten.</p><div class="reihe"><button class="haupt">Speichern</button></div></form></section>`;
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'mailForm') return; e.preventDefault();
+  const f = e.target, w = k => f.elements.namedItem(k).value.trim(), fehler = {};
+  if (w('mailVon') && !mailAdresse(w('mailVon'))) fehler.mailVon = 'Bitte eine gültige Adresse.';
+  for (const k of ['smtpPort', 'imapPort']) if (!/^\d{1,5}$/.test(w(k)) || +w(k) < 1 || +w(k) > 65535) fehler[k] = 'Zahl von 1 bis 65535.';
+  if (!zeigeFehler(f, fehler)) return;
+  const pw = f.elements.namedItem('pw').value;
+  if (pw) { try { await rufe('zm_set_password', { user: w('mailUser'), pw }); } catch (x) { return meldung('Das Passwort konnte nicht gespeichert werden.', { schlecht: true }); } }
+  tu(x => { ['mailVon', 'mailUser', 'smtpHost', 'imapHost'].forEach(k => x.einst[k] = w(k)); x.einst.smtpPort = +w('smtpPort'); x.einst.imapPort = +w('imapPort'); }, 'E-Mail-Einstellungen geändert', 'Gespeichert.');
+});
+
+/* ---------- Start (steht in der letzten Datei, damit alles andere schon da ist) ---------- */
+start();
+</script></body></html>
