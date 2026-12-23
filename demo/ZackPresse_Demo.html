@@ -143,7 +143,7 @@ img.gross,video.gross{max-width:100%}iframe.pdf{width:100%;height:62vh;border:1p
    ========================================================= */
 const IS_DEMO = !!window.__ZP_DEMO__;
 const APP_NAME = 'ZackPresse';
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 const FORMAT = 1;
 const DB_NAME = 'zackpresse' + (IS_DEMO ? '-demo' : '');
 const LS = 'zpr' + (IS_DEMO ? 'd' : '') + '_';
@@ -228,7 +228,7 @@ const BETROFFEN_CHECK = [
 const SCHEMA = {
   geschichten: { name: 'Geschichte', felder: [['titel', 't', 'Arbeitstitel', { pflicht: 1 }], ['status', 'w', 'Stand', { l: GESCH_STATUS }], ['these', 'l', 'Worum geht es? (These, offene Fragen)'], ['sperrfrist', 'd', 'Sperrfrist / Embargo bis'], ['sperrgrund', 't', 'Grund der Sperre'], ['frist', 'd', 'Abgabetermin']], extra: ['text', 'links', 'check', 'betroffen', 'html', 'ziel', 'fassungen'] },
   belege: { name: 'Beleg', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['titel', 't', 'Kurztitel', { pflicht: 1 }], ['art', 'w', 'Art', { l: BELEG_ARTEN }], ['datum', 'd', 'Datum des Belegs'], ['herkunft', 't', 'Von wem / woher? (für „zwei unabhängige Quellen“)'], ['person', 'r', 'Person dazu', { auf: 'personen' }], ['stufe', 'w', 'Vertraulichkeit', { l: STUFEN }], ['fundstelle', 't', 'Fundstelle, Aktenzeichen, Zeitmarke, Link'], ['notiz', 'l', 'Inhalt / Notiz']], extra: ['datei'] },
-  personen: { name: 'Person oder Organisation', felder: [['name', 't', 'Name', { pflicht: 1 }], ['typ', 'w', 'Art', { l: ['Person', 'Firma', 'Behörde', 'Verein / Partei', 'Sonstiges'] }], ['rolle', 't', 'Funktion / Rolle'], ['deckname', 't', 'So heißt sie in Exporten, wenn geschützt'], ['stufe', 'w', 'Schutzstufe', { l: STUFEN }], ['kontakt', 'l', 'Kontakt'], ['notiz', 'l', 'Notiz']], extra: ['x', 'y'] },
+  personen: { name: 'Person oder Organisation', felder: [['name', 't', 'Name', { pflicht: 1 }], ['alias', 't', 'Weitere Schreibweisen, Spitznamen (mit Komma trennen)'], ['typ', 'w', 'Art', { l: ['Person', 'Firma', 'Behörde', 'Verein / Partei', 'Sonstiges'] }], ['rolle', 't', 'Funktion / Rolle'], ['deckname', 't', 'So heißt sie in Exporten, wenn geschützt'], ['stufe', 'w', 'Schutzstufe', { l: STUFEN }], ['kontakt', 'l', 'Kontakt'], ['notiz', 'l', 'Notiz']], extra: ['x', 'y'] },
   verbindungen: { name: 'Verbindung', felder: [['von', 'r', 'Von', { auf: 'personen', pflicht: 1 }], ['nach', 'r', 'Zu', { auf: 'personen', pflicht: 1 }], ['art', 't', 'Was verbindet sie? (z. B. Auftrag, Spende, Verwandt)', { pflicht: 1 }], ['betrag', 'g', 'Geldbetrag (falls Geld fließt)'], ['beleg', 'r', 'Beleg dafür', { auf: 'belege' }]] },
   worte: { name: 'Äußerung', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['person', 'r', 'Wer?', { auf: 'personen', pflicht: 1 }], ['datum', 'd', 'Wann?', { pflicht: 1 }], ['thema', 't', 'Thema (gleiche Schreibweise = Vergleich)', { pflicht: 1 }], ['wortlaut', 'l', 'Was wurde gesagt?', { pflicht: 1 }], ['einordnung', 'w', 'Einordnung', { l: ['Aussage', 'Korrektur', 'Widerspruch', 'ausgewichen', 'nicht beantwortet'] }], ['beleg', 'r', 'Beleg', { auf: 'belege' }]] },
   anfragen: { name: 'Anfrage', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['art', 'w', 'Art', { l: ANFRAGE_ARTEN }], ['an', 't', 'An (Stelle, Ansprechperson)', { pflicht: 1 }], ['person', 'r', 'Betrifft', { auf: 'personen' }], ['fragen', 'l', 'Fragen'], ['gesendet', 'd', 'Verschickt am'], ['weg', 't', 'Wie verschickt, Versandnachweis'], ['frist', 'd', 'Antwort bis'], ['mail', 't', 'E-Mail-Adresse der Stelle'], ['status', 'w', 'Stand', { l: ANFRAGE_STATUS }]] },
@@ -236,7 +236,7 @@ const SCHEMA = {
   interviews: { name: 'Gespräch', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['person', 'r', 'Mit wem?', { auf: 'personen' }], ['titel', 't', 'Titel', { pflicht: 1 }], ['datum', 'd', 'Datum'], ['ort', 't', 'Ort / Weg'], ['fragen', 'l', 'Fragen'], ['mitschrift', 'l', 'Mitschrift']], extra: ['datei'] },
   passagen: { name: 'Passage', felder: [['i', 'r', 'Gespräch', { auf: 'interviews', pflicht: 1 }], ['zeit', 't', 'Zeitmarke (mm:ss)'], ['text', 'l', 'O-Ton', { pflicht: 1 }], ['stufe', 'w', 'Vertraulichkeit', { l: STUFEN }], ['freigabe', 'w', 'Freigabe', { l: FREIGABEN }]] },
   angebote: { name: 'Angebot an eine Redaktion', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten', pflicht: 1 }], ['an', 't', 'Redaktion / Sender', { pflicht: 1 }], ['form', 'w', 'Form', { l: FORMEN }], ['angeboten', 'd', 'Angeboten am'], ['status', 'w', 'Stand', { l: ['angeboten', 'zugesagt', 'geliefert', 'veröffentlicht', 'abgelehnt'] }], ['nachhaken', 'd', 'Nachhaken am'], ['recht', 'w', 'Nutzungsrecht', { l: ['einfach', 'exklusiv'] }], ['exklusivBis', 'd', 'Exklusiv bis'], ['erschienen', 'd', 'Erschienen am'], ['link', 't', 'Link oder Ausgabe'], ['zeichen', 'z', 'Zeichen (mit Leerzeichen)'], ['honorar', 'g', 'Vereinbartes Honorar (netto)'], ['vg', 'h', 'An VG Wort gemeldet']] },
-  rechnungen: { name: 'Rechnung', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['an', 'l', 'Empfänger mit Anschrift', { pflicht: 1 }], ['nr', 't', 'Rechnungsnummer', { pflicht: 1 }], ['datum', 'd', 'Rechnungsdatum', { pflicht: 1 }], ['leistung', 'l', 'Leistung (Titel, Nutzungsrecht, Erscheinen)', { pflicht: 1 }], ['netto', 'g', 'Betrag netto', { pflicht: 1 }], ['ust', 'w', 'Umsatzsteuer', { l: [[7, '7 % (Nutzungsrechte)'], [19, '19 %'], [0, '0 % (Kleinunternehmer)']], zahl: 1 }], ['ziel', 'z', 'Zahlbar in Tagen'], ['bezahlt', 'd', 'Bezahlt am'], ['ksk', 'h', 'Zählt zum Einkommen für die Künstlersozialkasse']] },
+  rechnungen: { name: 'Rechnung', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['an', 'l', 'Empfänger mit Anschrift', { pflicht: 1 }], ['nr', 't', 'Rechnungsnummer', { pflicht: 1 }], ['datum', 'd', 'Rechnungsdatum', { pflicht: 1 }], ['leistung', 'l', 'Leistung (Titel, Nutzungsrecht, Erscheinen)', { pflicht: 1 }], ['leistungsdatum', 't', 'Leistungsdatum oder Zeitraum (leer = Rechnungsdatum)'], ['netto', 'g', 'Betrag netto', { pflicht: 1 }], ['ust', 'w', 'Umsatzsteuer', { l: [[7, '7 % (Nutzungsrechte)'], [19, '19 %'], [0, '0 % (Kleinunternehmer)']], zahl: 1 }], ['ziel', 'z', 'Zahlbar in Tagen'], ['bezahlt', 'd', 'Bezahlt am'], ['ksk', 'h', 'Zählt zum Einkommen für die Künstlersozialkasse']] },
   ausgaben: { name: 'Ausgabe', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten' }], ['datum', 'd', 'Bezahlt am', { pflicht: 1 }], ['text', 't', 'Wofür?', { pflicht: 1 }], ['kat', 'w', 'Kategorie', { l: KAT_AUS }], ['netto', 'g', 'Betrag netto', { pflicht: 1 }], ['ust', 'w', 'Umsatzsteuer', { l: [[19, '19 %'], [7, '7 %'], [0, '0 %']], zahl: 1 }], ['jahre', 'w', 'Abschreiben über (Anschaffungen)', { l: [[0, 'sofort absetzen'], [3, '3 Jahre'], [5, '5 Jahre'], [7, '7 Jahre'], [13, '13 Jahre']], zahl: 1 }]], extra: ['datei'] },
   einnahmen: { name: 'Einnahme', felder: [['datum', 'd', 'Eingegangen am', { pflicht: 1 }], ['text', 't', 'Wofür?', { pflicht: 1 }], ['kat', 'w', 'Kategorie', { l: KAT_EIN }], ['netto', 'g', 'Betrag netto', { pflicht: 1 }], ['ust', 'w', 'Umsatzsteuer', { l: [[7, '7 %'], [19, '19 %'], [0, '0 %']], zahl: 1 }]] },
   zeiten: { name: 'Arbeitszeit', felder: [['g', 'r', 'Geschichte', { auf: 'geschichten', pflicht: 1 }], ['datum', 'd', 'Datum', { pflicht: 1 }], ['minuten', 'z', 'Minuten', { pflicht: 1 }], ['was', 't', 'Was gemacht?']] },
@@ -320,7 +320,7 @@ function saeubern(x) {
 const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
 const sha256 = async d => hex(await crypto.subtle.digest('SHA-256', typeof d === 'string' ? new TextEncoder().encode(d) : d));
 const b64 = u => { let s = ''; const a = new Uint8Array(u); for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(s); };
-const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 async function tresorSchluessel(pw, salz) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salz, iterations: 310000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
@@ -369,7 +369,7 @@ function aendern(fn, was) {
       const roh = await leseRoh(); if (roh && roh.rev !== D.rev) D = saeubern(roh);
       const neu = kopie(D); if (fn(neu) === false) return false;
       neu.rev = D.rev + 1;
-      if (was) { const zeit = new Date().toISOString(), vor = neu.protokoll.length ? neu.protokoll[neu.protokoll.length - 1].hash : ''; neu.protokoll.push({ zeit, text: was, hash: await sha256(vor + '|' + zeit + '|' + was) }); }
+      if (was) { const wort = schuetze(was, [...neu.personen, ...D.personen].filter(p => p.stufe !== 'offen')); const zeit = new Date().toISOString(), vor = neu.protokoll.length ? neu.protokoll[neu.protokoll.length - 1].hash : ''; neu.protokoll.push({ zeit, text: wort, hash: await sha256(vor + '|' + zeit + '|' + wort) }); }
       const p = pruefeDaten(neu); if (p.fehler.length) { speicherFehler = p.fehler[0]; return false; }
       if (await schreibe(neu, D.rev) === 'ok') { const alt = D; D = neu; speicherFehler = ''; await aufraeumen(alt, neu); return true; }
     }
@@ -393,6 +393,13 @@ async function sicherungObjekt() {
   }
   return { app: APP_NAME, format: FORMAT, version: APP_VERSION, erstellt: new Date().toISOString(), daten: kopie(D), dateien: liste, ausgelassen };
 }
+/** Die Datei wird in Stücken zusammengesetzt, nicht als ein riesiger Text */
+function sicherungBlob(o) {
+  const { dateien: l, ...rest } = o, teile = [JSON.stringify(rest).slice(0, -1), ',"dateien":['];
+  l.forEach((d, i) => teile.push(i ? ',' : '', new Blob([JSON.stringify(d)])));
+  teile.push(']}');
+  return new Blob(teile, { type: 'application/json' });
+}
 function pruefeSicherung(text) {
   let o; const nein = m => ({ fehler: [m], hinweise: [] });
   try { o = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch (e) { return nein('Die Datei ist beschädigt oder keine Sicherung.'); }
@@ -414,7 +421,7 @@ async function sicherungLaden(p) {
   try {
     for (const f of p.dateien) {
       const d = infos.get(f.id); if (!d || await dateiLesen(d)) continue;
-      frisch.push(d); await ablageSchreiben(d, new Blob([unb64(f.b64)], { type: f.typ }));
+      frisch.push(d); await ablageSchreiben(d, new Blob([unb64(f.b64)], { type: d.typ }));
     }
     await schreibe(neu, null); D = neu; await aufraeumen(alt, neu); return true;
   } catch (e) { for (const d of frisch) await ablageLoeschen(d); speicherFehler = 'Laden fehlgeschlagen. Deine alten Daten sind unverändert.'; return false; }
@@ -431,32 +438,71 @@ const nameVon = id => (nach('personen', id) || {}).name || '';
 /* ---------- Quellenschutz: was nach außen darf ---------- */
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Gleiche Schreibweise für Vergleiche: Umlaute zusammengesetzt (Mac), ohne unsichtbare Trennzeichen */
-const norm = s => String(s ?? '').normalize('NFC').replace(/[\u00AD\u200B\u2060\uFEFF]/g, '');
+const norm = s => String(s ?? '').normalize('NFC').replace(/[\u00AD\u180E\u200B-\u200D\u2060-\u2064\uFEFF]/g, '');
 /* Zwischen Namensteilen: beliebiger oder kein Abstand (auch geschützt oder Zeilenumbruch) */
 const nameMuster = w => norm(w).split(/\s+/).map(x => reEsc(x).replace(/['’]/g, "['’]").replace(/[-‐‑]/g, '[-‐‑]').replace(/ß/g, '(?:ß|ẞ|ss)')).join('\\s*');
 const wortRe = (w, flags = 'giu') => new RegExp(`(?<![\\p{L}\\p{N}])${nameMuster(w)}${/[sßxz]$/i.test(w) ? "(?:’|')?" : "(?:s|’s|'s)?"}(?![\\p{L}\\p{N}])`, flags);
 const TITEL = /^(dr|prof|herr|frau|dipl|ing|von|van|de|der|die|das|zu)\.?$/i;
 const ANREDE = /^(dr|prof|herr|frau|dipl|ing)\.?(-ing\.?)?$/i;
-/** Alle Schreibweisen, unter denen eine Person im Text auftauchen kann: voller Name, ohne Titel, je Vorname mit Nachname, Nachname */
-function namensteile(p) {
-  const voll = p.name.trim(), l = [voll];
+/* Zusätze hinter dem Komma, die kein Vorname sind */
+const ZUSATZ = /^(m\.?a\.?|b\.?a\.?|m\.?sc\.?|b\.?sc\.?|ph\.?d\.?|mba|ll\.?m\.?|jun\.?|sen\.?|jr\.?|sr\.?|mdb|mdl|a\.?d\.?|dr\.?|prof\.?)$/i;
+/** Name ohne Klammern und Zusätze; „Siebels, Frauke“ wird zu „Frauke Siebels“ */
+function grundname(p) {
+  const n = norm(p.name).replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (p.typ !== 'Person' || !n.includes(',')) return n;
+  const [erst, ...rest] = n.split(',').map(s => s.trim()).filter(Boolean), vor = rest.filter(x => !x.split(' ').every(w => ZUSATZ.test(w)));
+  return vor.length === 1 ? `${vor[0]} ${erst}` : erst || '';
+}
+/** Alle Schreibweisen, unter denen eine Person auftauchen kann.
+    fest: in jeder Schreibung ersetzen. einzeln (Vorname, halber Doppelname): nur groß geschrieben oder in Adressen und Dateinamen. */
+const vMerker = new Map();
+function varianten(p) {
+  const key = [p.typ, p.name, p.alias].join('\u0001');
+  let v = vMerker.get(key);
+  if (!v) { if (vMerker.size > 5000) vMerker.clear(); vMerker.set(key, v = bildeVarianten(p).map(x => ({ ...x, teile: wortform(x.n).split(/[^\p{L}\p{N}]+/u).filter(Boolean) }))); }
+  return v;
+}
+function bildeVarianten(p) {
+  const voll = p.name.trim(), g = grundname(p), fest = new Set([voll, g]), einzeln = new Set();
+  String(p.alias || '').split(/[,;\n]/).map(s => s.trim()).filter(s => s.length > 1).forEach(s => fest.add(s));
   if (p.typ === 'Person') {
-    const ohne = voll.split(/\s+/).filter(x => !ANREDE.test(x)), t = ohne.filter(x => !TITEL.test(x));
-    if (ohne.length > 1) l.push(ohne.join(' '));
+    const ohne = g.split(' ').filter(x => !ANREDE.test(x)), t = ohne.filter(x => !TITEL.test(x));
+    if (ohne.length > 1) fest.add(ohne.join(' '));
     if (t.length > 1) {
-      const nach = t[t.length - 1], mitZusatz = ohne.slice(ohne.indexOf(t[t.length - 2]) + 1).join(' ');
-      t.slice(0, -1).forEach(vor => l.push(`${vor} ${nach}`, `${vor} ${mitZusatz}`, `${nach}, ${vor}`));
-      if (nach.length >= 3) l.push(mitZusatz, nach);
+      const nach = t[t.length - 1], vornamen = t.slice(0, -1), mitZusatz = ohne.slice(ohne.indexOf(t[t.length - 2]) + 1).join(' ');
+      vornamen.forEach(vor => [`${vor} ${nach}`, `${vor} ${mitZusatz}`, `${nach}, ${vor}`, `${vor[0]}. ${nach[0]}.`, `${vor[0]}${nach}`, `${nach}${vor[0]}`].forEach(x => fest.add(x)));
+      ['Frau', 'Herr', 'Herrn'].forEach(a => fest.add(`${a} ${nach[0]}.`));
+      if (nach.length >= 3) fest.add(mitZusatz).add(nach); else einzeln.add(nach);
+      [...vornamen, ...[nach, ...vornamen].flatMap(x => x.split(/[-‐‑]/))].forEach(x => { if (x.length > 1 && !x.endsWith('.') && !TITEL.test(x)) einzeln.add(x); });
     }
   }
-  return [...new Set(l.filter(Boolean))];
+  fest.delete('');
+  return [...[...fest].map(n => ({ n, einzeln: false })), ...[...einzeln].filter(n => !fest.has(n)).map(n => ({ n, einzeln: true }))];
 }
+const namensteile = p => varianten(p).map(v => v.n);
+/* Vorauswahl, damit auch viele Personen und lange Texte schnell bleiben: kommt überhaupt ein Namenswort vor? */
+const wortform = s => norm(s).toLocaleLowerCase('de').replace(/ß/g, 'ss');
+let mengeText = null, menge_ = null;
+function wortmenge(text) {
+  if (text === mengeText) return menge_;
+  const m = new Set(); for (const w of wortform(text).split(/[^\p{L}\p{N}]+/u)) { m.add(w); if (w.endsWith('s')) m.add(w.slice(0, -1)); }
+  mengeText = text; return menge_ = m;
+}
+const kannVorkommen = (v, menge) => v.teile.every(x => menge.has(x)) || menge.has(v.teile.join(''));
+const reMerker = new Map();
+const reName = n => { let r = reMerker.get(n); if (!r) { if (reMerker.size > 20000) reMerker.clear(); reMerker.set(n, r = wortRe(n)); } return r; };
+/** Zählt ein einzeln stehender Vorname an dieser Stelle? Klein geschrieben nur in Adressen und Dateinamen. */
+const einzelnOk = (s, a, b) => /[\p{Lu}\p{N}]/u.test(s[a]) || /[@._\/-]/.test(s[a - 1] || '') || /^(?:[@_]|[.-][\p{L}\p{N}])/u.test(s.slice(b, b + 2));
 const geschuetzte = () => D.personen.filter(p => p.stufe !== 'offen');
 const ersatz = p => p.deckname.trim() || 'eine informierte Person';
 /** Wo im Text stehen geschützte Namen? Längere Schreibweisen zuerst, ohne Überschneidung. */
 function fundstellen(text, personen = geschuetzte()) {
-  const paare = personen.flatMap(p => namensteile(p).map(n => [n, ersatz(p)])).sort((a, b) => b[0].length - a[0].length), l = [];
-  paare.forEach(([n, e]) => { for (const m of text.matchAll(wortRe(n))) { const a = m.index, b = a + m[0].length; if (!l.some(t => a < t.b && b > t.a)) l.push({ a, b, e }); } });
+  const menge = wortmenge(text), l = [];
+  const paare = personen.flatMap(p => varianten(p).filter(v => kannVorkommen(v, menge)).map(v => ({ ...v, e: ersatz(p) }))).sort((a, b) => b.n.length - a.n.length);
+  /* Voller Name einer offenen Person: ihr Vorname bleibt stehen, auch wenn eine geschützte Person gleich heißt */
+  let offen_ = null;
+  const offen = () => offen_ || (offen_ = D.personen.filter(p => p.stufe === 'offen').flatMap(p => varianten(p).filter(v => !v.einzeln && /\s/.test(v.n) && kannVorkommen(v, menge)).flatMap(v => [...text.matchAll(reName(v.n))].map(m => [m.index, m.index + m[0].length]))));
+  paare.forEach(v => { for (const m of text.matchAll(reName(v.n))) { const a = m.index, b = a + m[0].length; if (v.einzeln && (!einzelnOk(text, a, b) || offen().some(([x, y]) => a >= x && b <= y))) continue; if (!l.some(t => a < t.b && b > t.a)) l.push({ a, b, e: v.e }); } });
   return l.sort((x, y) => x.a - y.a);
 }
 /** Ersetzt Namen geschützter Personen. Gilt für jeden Export. */
@@ -465,7 +511,7 @@ function schuetze(text, personen = geschuetzte()) {
   for (const t of fundstellen(s, personen)) { aus += s.slice(bis, t.a) + t.e; bis = t.b; }
   return aus + s.slice(bis);
 }
-const verraet = (text, personen = geschuetzte()) => personen.filter(p => namensteile(p).some(n => wortRe(n, 'iu').test(norm(text))));
+const verraet = (text, personen = geschuetzte()) => { const s = norm(text), menge = wortmenge(s); return personen.filter(p => varianten(p).some(v => kannVorkommen(v, menge)) && fundstellen(s, [p]).length); };
 /** Darf ein Beleg überhaupt nach außen? Off the record nie. */
 const stufeBeleg = b => { const p = b.person && nach('personen', b.person); const rang = ['offen', 'zugesichert', 'hintergrund', 'offrecord']; return rang[Math.max(rang.indexOf(b.stufe), p ? rang.indexOf(p.stufe) : 0)]; };
 
@@ -495,7 +541,7 @@ function warumBeleg(satz) {
   if (/[„“"»«]/.test(satz)) g.push('Zitat');
   if (VORWURF.test(satz)) g.push('Vorwurf');
   if (SUPERLATIV.test(satz)) g.push('Absolute Aussage');
-  if (D.personen.some(p => namensteile(p).some(n => wortRe(n, 'iu').test(satz)))) g.push('Name');
+  if (verraet(satz, D.personen).length) g.push('Name');
   if (/(?<!\p{L})(laut|sagte|sagt|erklärte|bestätigte|teilte mit|behauptet)(?!\p{L})/iu.test(satz)) g.push('Wiedergabe');
   return g;
 }
@@ -530,7 +576,7 @@ function brille(gesch) {
   const l = [];
   for (const satz of saetze(gesch.text)) {
     const treffer = HEIKEL.filter(h => h[0].test(satz)); if (!treffer.length) continue;
-    const personen = D.personen.filter(p => namensteile(p).some(n => wortRe(n, 'iu').test(satz)));
+    const personen = verraet(satz, D.personen);
     const hinweise = [];
     if (!VORSICHTIG.test(satz)) treffer.forEach(t => hinweise.push({ art: 'rot', text: `Klingt wie eine Tatsache („${t[1]}“). Vorschlag: ${t[2]}.` }));
     else hinweise.push({ art: 'gelb', text: 'Als Verdacht formuliert. Prüfe: Gibt es genug Anhaltspunkte, und steht auch die Gegenseite im Text?' });
@@ -617,6 +663,7 @@ const vonG = b => { const g = G(); return D[b].filter(o => !o.g || (g && o.g ===
 
 function geheZu(s) { textSichern(); if (!SEITEN[s]) s = 'start'; if (s !== 'tresor') trZu(); V.seite = s; V.mehr = false; V.satz = null; zeichne(); window.scrollTo(0, 0); }
 function zeichne() {
+  if ($('#sperre')) return;
   document.documentElement.dataset.theme = U.theme;
   const g = G();
   const nav = Object.entries(SEITEN).map(([k, [n]]) => `${GRUPPEN[k] ? `<h4>${GRUPPEN[k]}</h4>` : ''}<button class="nav${V.seite === k ? ' an' : ''}${HANDY.includes(k) ? '' : ' neben'}" data-a="seite" data-s="${k}"${V.seite === k ? ' aria-current="page"' : ''}>${sym(k)}<span>${n}</span></button>`).join('') + `<button class="nav mehr${HANDY.includes(V.seite) ? '' : ' an'}" data-a="mehr">${sym('mehr')}<span>Mehr</span></button>`;
@@ -661,7 +708,7 @@ async function tu(fn, was, text) {
 }
 function datei(name, inhalt, typ) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(inhalt instanceof Blob ? inhalt : new Blob([inhalt], { type: typ })); a.download = name; document.body.append(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
 }
 const waehleDatei = accept => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept || ''; i.onchange = () => ok(i.files[0] || null); i.click(); });
 function drucke(html) { window.__letzterDruck = html; $('#druck').innerHTML = `<div class="blatt">${html}</div>`; window.print(); }
@@ -733,7 +780,7 @@ function formular(bereich, id, start = {}) {
     const up = mitDatei && form.elements.namedItem('upload').files[0];
     if (up) { try { neu.datei = await dateiAblegen(up); } catch (x) { speichert = false; return meldung(x.message, { schlecht: true }); } }
     if (bereich === 'medien' && !neu.datei) { speichert = false; return meldung('Bitte eine Datei anhängen.', { schlecht: true }); }
-    const ok = await tu(x => { const i = x[bereich].findIndex(y => y.id === neu.id); if (i < 0) x[bereich].push(neu); else x[bereich][i] = neu; }, `${S.name} ${alt ? 'geändert' : 'angelegt'}: ${titelVon(bereich, neu)}${up ? ` (Datei ${neu.datei.name}, Prüfwert ${neu.datei.sha.slice(0, 16)})` : ''}`, 'Gespeichert.');
+    const ok = await tu(x => { const i = x[bereich].findIndex(y => y.id === neu.id); if (i < 0) x[bereich].push(neu); else x[bereich][i] = { ...x[bereich][i], ...w, ...(mitDatei ? { datei: neu.datei } : {}) }; }, `${S.name} ${alt ? 'geändert' : 'angelegt'}: ${titelVon(bereich, neu)}${up ? ` (Datei ${neu.datei.name}, Prüfwert ${neu.datei.sha.slice(0, 16)})` : ''}`, 'Gespeichert.');
     if (!ok && up) await ablageLoeschen(neu.datei);
     speichert = false;
     if (ok) { if (bereich === 'geschichten' && !alt) { U.g = neu.id; speichernUi(); zeichne(); } dlg.zu('ok'); }
@@ -753,7 +800,8 @@ function loeschen(bereich, id) {
 }
 async function dateiAnsehen(d) {
   const blob = await dateiLesen(d); if (!blob) return meldung(stickAn() || DESK ? 'Die Datei fehlt.' : 'Die Datei ist nicht da. Ist der Stick verbunden?', { schlecht: true });
-  const url = URL.createObjectURL(blob);
+  /* Der Typ kommt immer aus dem Eintrag, nie aus der gespeicherten Datei – sonst könnte eine „PDF“ ein Skript sein */
+  const url = URL.createObjectURL(new Blob([blob], { type: d.typ }));
   const innen = d.typ.startsWith('image/') ? `<img class="gross" src="${url}" alt="">` : d.typ.startsWith('audio/') ? `<audio controls src="${url}"></audio>` : d.typ.startsWith('video/') ? `<video controls class="gross" src="${url}"></video>` : d.typ === 'application/pdf' ? `<iframe class="pdf" src="${url}"></iframe>` : '<p>Vorschau nicht möglich. Du kannst die Datei speichern.</p>';
   const dlg = dialog(`${dlgKopf(esc(d.name))}<div class="dinhalt">${innen}</div><div class="dfuss"><button type="button" class="haupt" data-d="speichern">Datei speichern</button></div>`, { breit: true });
   dlg.el.addEventListener('click', e => { if (e.target.dataset.d === 'speichern') datei(d.name, blob); });
@@ -902,6 +950,8 @@ function seiteAnfragen() {
       <ul class="zeilen">${D.vorgang.filter(v => v.a === a.id).sort((x, y) => x.datum.localeCompare(y.datum)).map(v => `<li><button class="link" data-a="auf" data-s="vorgang" data-id="${v.id}">${v.art}</button><small>${datumDe(v.datum)} ${esc(v.text.slice(0, 100))}</small></li>`).join('')}</ul>
       <div class="reihe"><button data-a="neu" data-s="vorgang" data-x='${JSON.stringify({ a: a.id })}'>Verlauf ergänzen</button><button data-a="mail" data-id="${a.id}">E-Mail</button>${a.gesendet && a.status !== 'Beantwortet' ? `<button data-a="mailErinnern" data-id="${a.id}">Erinnerungs-Mail</button>` : ''}<button data-a="schreiben" data-id="${a.id}">Anschreiben drucken</button>${a.status !== 'Beantwortet' ? `<button data-a="erinnern" data-id="${a.id}">Erinnerung drucken</button>` : ''}${!a.gesendet ? `<button class="haupt" data-a="verschickt" data-id="${a.id}">Heute verschickt</button>` : ''}</div></section>`; }).join('') : leer('Noch keine Anfrage.', knopfNeu('anfragen', 'Erste Anfrage')));
 }
+/** Anschrift lässt sich nicht ersetzen – darum vorher fragen */
+const empfaengerOk = async an => !verraet(an).length || await frage('Geschützter Name', '<p>Beim Empfänger steht eine geschützte Person. Ihr Name erscheint auf dem Ausdruck.</p>', 'Trotzdem drucken', { gefahr: true });
 function briefHtml(a, erinnerung) {
   const g = nach('geschichten', a.g), ifg = a.art === ANFRAGE_ARTEN[2];
   const kopfTeil = `<p class="absender">${nl(D.einst.name)}<br>${nl(D.einst.adresse)}<br>${esc(D.einst.email)}</p><p>An<br>${nl(a.an)}</p><p>${datumDe(erinnerung ? heute() : a.gesendet || heute())}</p>`;
@@ -912,8 +962,8 @@ function briefHtml(a, erinnerung) {
   ${!erinnerung && a.frist ? `<p>Ich bitte um Antwort bis zum ${datumDe(a.frist)}.</p>` : ''}${erinnerung ? `<p>Ich bitte um Antwort bis zum ${datumDe(plusTage(heute(), 7))}.</p>` : ''}<p>Mit freundlichen Grüßen<br><br><br>${esc(D.einst.name)}</p>`;
 }
 Object.assign(AKT, {
-  schreiben: e => drucke(briefHtml(nach('anfragen', e.dataset.id), false)),
-  erinnern: e => drucke(briefHtml(nach('anfragen', e.dataset.id), true)),
+  schreiben: async e => { const a = nach('anfragen', e.dataset.id); if (await empfaengerOk(a.an)) drucke(briefHtml(a, false)); },
+  erinnern: async e => { const a = nach('anfragen', e.dataset.id); if (await empfaengerOk(a.an)) drucke(briefHtml(a, true)); },
   verschickt: e => tu(x => { const a = x.anfragen.find(y => y.id === e.dataset.id); a.gesendet = heute(); a.status = 'Verschickt'; if (!a.frist) a.frist = a.art === ANFRAGE_ARTEN[2] ? plusMonat(heute()) : plusTage(heute(), 7); }, 'Anfrage als verschickt markiert', 'Frist gesetzt.')
 });
 
@@ -1119,7 +1169,7 @@ function seiteVerkaufen() {
 function csvVgWort(j) {
   const z = [['Erschienen am', 'Titel', 'Form', 'Redaktion', 'Link / Ausgabe', 'Zeichen', 'Gemeldet']];
   D.angebote.filter(a => a.status === 'veröffentlicht' && a.erschienen.slice(0, 4) === String(j)).sort((a, b) => a.erschienen.localeCompare(b.erschienen))
-    .forEach(a => { const g = nach('geschichten', a.g); z.push([datumDe(a.erschienen), schuetze(g ? g.titel : ''), a.form, a.an, a.link, a.zeichen || '', a.vg ? 'ja' : 'nein']); });
+    .forEach(a => { const g = nach('geschichten', a.g); z.push([datumDe(a.erschienen), schuetze(g ? g.titel : ''), a.form, schuetze(a.an), schuetze(a.link), a.zeichen || '', a.vg ? 'ja' : 'nein']); });
   return csv(z);
 }
 AKT.vgCsv = () => { const j = heute().slice(0, 4); datei(`VG-Wort-Liste-${j}.csv`, csvVgWort(j), 'text/csv;charset=utf-8'); meldung(`Liste für ${j} gespeichert. Die Meldefristen und Mindestlängen stehen bei der VG Wort.`); };
@@ -1142,12 +1192,12 @@ EING.jahr = e => { V.jahr = e.value; zeichne(); };
 function rechnungHtml(r) {
   const e = D.einst;
   return `<p class="absender">${nl(e.name)}<br>${nl(e.adresse)}<br>${esc(e.email)}</p><p>${nl(r.an)}</p><h2>Rechnung ${esc(r.nr)}</h2><p>Datum: ${datumDe(r.datum)}${e.steuernr ? ' · Steuernummer: ' + esc(e.steuernr) : ''}</p>
-  <table><tr><th>Leistung</th><th class="r">Betrag</th></tr><tr><td>${nl(r.leistung)}</td><td class="r">${euro(r.netto)}</td></tr></table>
+  <table><tr><th>Leistung</th><th class="r">Betrag</th></tr><tr><td>${nl(schuetze(r.leistung))}</td><td class="r">${euro(r.netto)}</td></tr></table>
   <table class="endsumme"><tr><td>Netto</td><td class="r">${euro(r.netto)}</td></tr><tr><td>Umsatzsteuer ${r.ust} %</td><td class="r">${euro(ustCent(r))}</td></tr><tr class="gesamt"><td>Gesamt</td><td class="r">${euro(brutto(r))}</td></tr></table>
-  ${r.ust === 0 ? '<p>Umsatzsteuerfrei nach § 19 UStG (Kleinunternehmer).</p>' : ''}<p>Leistungsdatum: entspricht dem Rechnungsdatum, sofern oben nicht anders genannt.</p><p>Bitte zahlen Sie bis zum ${datumDe(faellig(r))}${e.iban ? ' auf das Konto ' + esc(e.iban) : ''}.</p>`;
+  ${r.ust === 0 && D.einst.klein ? '<p>Umsatzsteuerfrei nach § 19 UStG (Kleinunternehmer).</p>' : ''}<p>Leistungsdatum: ${r.leistungsdatum ? esc(r.leistungsdatum) : 'entspricht dem Rechnungsdatum'}</p><p>Bitte zahlen Sie bis zum ${datumDe(faellig(r))}${e.iban ? ' auf das Konto ' + esc(e.iban) : ''}.</p>`;
 }
 Object.assign(AKT, {
-  reDruck: e => { if (!D.einst.name || !D.einst.adresse) { meldung('Trag zuerst Name und Anschrift ein.', { schlecht: true }); return geheZu('einstellungen'); } drucke(rechnungHtml(nach('rechnungen', e.dataset.id))); },
+  reDruck: async e => { if (!D.einst.name || !D.einst.adresse || !D.einst.steuernr) { meldung('Trag zuerst Name, Anschrift und Steuernummer ein.', { schlecht: true }); return geheZu('einstellungen'); } const r = nach('rechnungen', e.dataset.id); if (await empfaengerOk(r.an)) drucke(rechnungHtml(r)); },
   rePaid: e => tu(x => { const r = x.rechnungen.find(y => y.id === e.dataset.id); r.bezahlt = r.datum > heute() ? r.datum : heute(); }, 'Rechnung bezahlt', 'Als bezahlt markiert.'),
   geldCsv: e => datei(`ZackPresse-${e.dataset.id}.csv`, csvGeld(e.dataset.id), 'text/csv;charset=utf-8')
 });
@@ -1155,7 +1205,7 @@ Object.assign(AKT, {
 /* ---------- Einstellungen, Sicherung, Protokoll ---------- */
 function seiteEinstellungen() {
   const e = D.einst, f = (k, t, mehr = '') => feld(k, t, `<input name="${k}" value="${esc(e[k])}" ${mehr}>`);
-  return kopf('Einstellungen') + `<section class="tafel"><h2>Sicherung</h2><p>Deine Daten liegen nur auf diesem Gerät. Die Sicherung enthält alles, auch angehängte Dateien bis 100 MB je Datei (zusammen 400 MB). Größere Aufnahmen bitte aus dem Ordner „Medien“ mitkopieren. Sie ist <b>nicht verschlüsselt</b> (außer dem Tresor) – bewahre sie sicher auf.</p><p>${D.meta.sicherung ? 'Letzte Sicherung: ' + datumDe(D.meta.sicherung) : 'Noch keine Sicherung gespeichert.'}</p><div class="reihe"><button class="haupt" data-a="sichern">Sicherung speichern</button><button data-a="laden">Sicherung laden</button></div></section>
+  return kopf('Einstellungen') + `<section class="tafel"><h2>Sicherung</h2><p>Deine Daten liegen nur auf diesem Gerät. Die Sicherung enthält alles, auch angehängte Dateien bis 100 MB je Datei (zusammen 300 MB). Größere Aufnahmen bitte aus dem Ordner „Medien“ mitkopieren. Sie ist <b>nicht verschlüsselt</b> (außer dem Tresor) – bewahre sie sicher auf.</p><p>${D.meta.sicherung ? 'Letzte Sicherung: ' + datumDe(D.meta.sicherung) : 'Noch keine Sicherung gespeichert.'}</p><div class="reihe"><button class="haupt" data-a="sichern">Sicherung speichern</button><button data-a="laden">Sicherung laden</button></div></section>
   <section class="tafel"><h2>Deine Daten für Briefe und Rechnungen</h2><form id="einstForm" novalidate><div class="raster">${f('name', 'Name')}${f('email', 'E-Mail')}${feld('adresse', 'Anschrift', `<textarea name="adresse" rows="2">${esc(e.adresse)}</textarea>`)}${f('iban', 'IBAN')}${f('steuernr', 'Steuernummer oder USt-IdNr.')}${f('ziel', 'Zahlungsziel (Tage)', 'inputmode="numeric"')}</div><div class="reihe"><button class="haupt">Speichern</button></div></form></section>
   ${mailEinstellungen()}
   <section class="tafel"><h2>PIN für den Panik-Knopf</h2><p class="klein">Panik-Knopf oder zweimal Esc sperrt sofort. Die PIN schützt vor neugierigen Blicken, sie verschlüsselt nicht. Für Geheimes nimm den Tresor.</p><form id="pinForm" novalidate><div class="raster">${feld('pin', e.pin ? 'Neue PIN (mindestens 4 Ziffern)' : 'PIN (mindestens 4 Ziffern)', '<input type="password" name="pin" inputmode="numeric" autocomplete="off">')}${e.pin ? feld('alt', 'Bisherige PIN', '<input type="password" name="alt" inputmode="numeric" autocomplete="off">') : ''}</div><div class="reihe"><button class="haupt">PIN speichern</button></div></form></section>
@@ -1179,8 +1229,9 @@ document.addEventListener('submit', async e => {
 Object.assign(AKT, {
   sichern: async () => {
     await textSichern();
-    const o = await sicherungObjekt();
-    datei(`ZackPresse-Sicherung-${heute()}.json`, JSON.stringify(o), 'application/json');
+    let o;
+    try { o = await sicherungObjekt(); datei(`ZackPresse-Sicherung-${heute()}.json`, sicherungBlob(o), 'application/json'); }
+    catch (e) { return dialog(`${dlgKopf('Sicherung nicht erstellt')}<div class="dinhalt"><p><b>Es wurde keine Sicherung gespeichert.</b> Wahrscheinlich sind die Aufnahmen zu groß für den Arbeitsspeicher.</p><p>Bitte den Ordner „Medien“ getrennt kopieren oder große Aufnahmen auslagern.</p></div>`); }
     await tu(x => { x.meta.sicherung = heute(); }, '', 'Sicherung gespeichert.');
     if (o.ausgelassen.length) dialog(`${dlgKopf('Nicht alles in der Sicherung')}<div class="dinhalt"><p>Zu groß und deshalb nicht enthalten:</p><p>${o.ausgelassen.map(esc).join('<br>')}</p><p>Bitte den Ordner „Medien“ zusätzlich kopieren.</p></div>`);
   },
@@ -1188,25 +1239,29 @@ Object.assign(AKT, {
     const d = await waehleDatei('.json,application/json'); if (!d) return;
     const p = pruefeSicherung(await d.text());
     if (p.fehler.length) return dialog(`${dlgKopf('Das geht nicht')}<div class="dinhalt"><p>${p.fehler.slice(0, 5).map(esc).join('<br>')}</p><p>Deine Daten sind unverändert.</p></div>`);
+    const infos = dateien(p.daten);
+    for (const f of p.dateien) { const d = infos.get(f.id); if (d && await sha256(unb64(f.b64)) !== d.sha) p.hinweise.push(`Achtung: „${d.name}“ wurde in der Sicherung verändert (Prüfwert stimmt nicht).`); }
     if (!await frage('Sicherung laden?', `<p>Sicherung vom ${datumDe(p.erstellt)}: ${p.daten.geschichten.length} Geschichten, ${p.daten.belege.length} Belege, ${p.dateien.length} Dateien.</p>${p.hinweise.map(h => `<p>${esc(h)}</p>`).join('')}<p><b>Die jetzigen Daten werden ersetzt.</b></p>`, 'Laden', { gefahr: true })) return;
-    trZu(); if (await sicherungLaden(p)) { U.g = ''; zeichne(); meldung('Sicherung geladen.'); } else meldung(speicherFehler, { schlecht: true });
+    trZu(); entwurfWeg(); if (await sicherungLaden(p)) { U.g = ''; zeichne(); meldung('Sicherung geladen.'); } else meldung(speicherFehler, { schlecht: true });
   },
   kettePruefen: async () => { const n = await protokollPruefen(); meldung(n ? `Das Protokoll wurde verändert, ab Eintrag ${n}.` : `Protokoll in Ordnung (${D.protokoll.length} Einträge).`, { schlecht: !!n }); },
   protokollCsv: () => datei(`ZackPresse-Protokoll-${heute()}.csv`, csv([['Zeit', 'Was', 'Prüfwert'], ...D.protokoll.map(p => [p.zeit, schuetze(p.text), p.hash])]), 'text/csv;charset=utf-8'),
   allesWeg: async () => {
     if (!await frage('Wirklich alles löschen?', '<p>Geschichten, Belege, Dateien und Tresor werden entfernt. Das lässt sich nicht rückgängig machen.</p>', 'Alles löschen', { gefahr: true })) return;
-    const neu = leereDaten(); neu.rev = D.rev + 1;
+    entwurfWeg(); const neu = leereDaten(); neu.rev = D.rev + 1;
     try { const alt = D; await schreibe(neu, null); D = neu; await aufraeumen(alt, neu); U.g = ''; trZu(); zeichne(); meldung('Alles gelöscht.'); } catch (e) { meldung('Löschen fehlgeschlagen.', { schlecht: true }); }
   },
   beispieleWeg: async () => {
     if (!await frage('Beispiele entfernen?', '<p>Alle jetzigen Einträge werden entfernt, auch eigene, die du in die Beispiele geschrieben hast. Deine Einstellungen bleiben.</p>', 'Entfernen', { gefahr: true })) return;
-    const neu = leereDaten(); neu.rev = D.rev + 1; neu.einst = kopie(D.einst);
+    entwurfWeg(); const neu = leereDaten(); neu.rev = D.rev + 1; neu.einst = kopie(D.einst);
     try { const alt = D; await schreibe(neu, null); D = neu; await aufraeumen(alt, neu); U.g = ''; zeichne(); meldung('Leer und bereit.'); } catch (e) { meldung('Das ging nicht.', { schlecht: true }); }
   },
   demoNeu: async () => { await beispieleSchreiben(); zeichne(); meldung('Demo zurückgesetzt.'); }
 });
 /** Kleinigkeiten nach dem Neuzeichnen */
 function nachZeichnen() {
+  const ed = $('#editor');
+  if (ed && ed._basis === undefined) { ed._basis = saeubereHtml(ed.innerHTML); const g = nach('geschichten', ed.dataset.g); ed._stand = g ? htmlVon(g) : ''; }
   if (V.seite === 'schwaerzen' && SW) swMalen();
   const t = $('#ton'); if (t) { const d = dateien(D).get(t.dataset.datei); if (d) dateiLesen(d).then(b => { if (b && t.isConnected) t.src = URL.createObjectURL(b); }); }
   document.querySelectorAll('img[data-medium]').forEach(i => { const m = nach('medien', i.dataset.medium); if (m) dateiLesen(m.datei).then(b => { if (b && i.isConnected) { const u = URL.createObjectURL(b); i.onload = () => URL.revokeObjectURL(u); i.src = u; } }); });
@@ -1267,15 +1322,15 @@ function fibuInhalt(tab, j) {
   }
   if (tab === 'gewinn') {
     const s = geldJahr(j);
-    return `<section class="tafel"><h2>Gewinn ${j} (Einnahmen minus Ausgaben)</h2>${eurTabelle(j)}<p class="klein abstand">${klein_() ? 'Kleinunternehmer: Beträge brutto.' : 'Beträge netto, Umsatzsteuer steht getrennt.'} Einkommen für die Künstlersozialkasse aus markierten Rechnungen: ${euro(s.ksk)}. Übersicht zum Mitgeben ans Steuerbüro, ersetzt keine Steuererklärung.</p><div class="reihe abstand"><button data-a="eurDruck" data-id="${j}">Drucken</button><button data-a="geldCsv" data-id="${j}">Liste als Tabelle (CSV)</button></div></section>`;
+    return `<section class="tafel"><h2>Gewinn ${j} ${klein_() ? '(Einnahmen minus Ausgaben)' : 'netto (Übersicht)'}</h2>${eurTabelle(j)}<p class="klein abstand">${klein_() ? 'Kleinunternehmer: Beträge brutto.' : 'Beträge netto. Eingenommene Umsatzsteuer und gezahlte Vorsteuer sind nicht eingerechnet – das ist keine Anlage EÜR.'} Einkommen für die Künstlersozialkasse aus markierten Rechnungen: ${euro(s.ksk)}. Übersicht zum Mitgeben ans Steuerbüro, ersetzt keine Steuererklärung.</p><div class="reihe abstand"><button data-a="eurDruck" data-id="${j}">Drucken</button><button data-a="geldCsv" data-id="${j}">Liste als Tabelle (CSV)</button></div></section>`;
   }
-  const haken = `<label class="haken mb"><input type="checkbox" data-i="klein"${klein_() ? ' checked' : ''}> Ich bin Kleinunternehmer (§ 19 UStG)</label>`;
+  const haken = `<label class="haken mb"><input type="checkbox" data-i="klein"${klein_() ? ' checked' : ''}> Ich bin Kleinunternehmer (§ 19 UStG) – gilt für alle Jahre dieser Übersicht</label>`;
   if (klein_()) return haken + `<section class="tafel"><h2>Keine Umsatzsteuer-Meldung nötig</h2><p>Umsatz ${j}: <b>${euro(summe(journal(j).filter(z => z.art === 'Einnahme'), z => z.o.netto))}</b></p><p class="klein">Grenzen seit 2025: im Vorjahr höchstens 25.000 €, im laufenden Jahr höchstens 100.000 €. Bitte mit dem Steuerbüro prüfen.</p></section>`;
   return haken + `<table class="liste"><thead><tr><th>Quartal</th><th class="r">Umsatz netto</th><th class="r">Umsatzsteuer</th><th class="r">Vorsteuer</th><th class="r">Zu zahlen</th></tr></thead><tbody>${ustQuartale(j).map(z => `<tr><td>${z.q}. Quartal</td><td data-l="Umsatz netto" class="r">${euro(z.umsatz)}</td><td data-l="Umsatzsteuer" class="r">${euro(z.ust)}</td><td data-l="Vorsteuer" class="r">${euro(z.vor)}</td><td data-l="Zu zahlen" class="r"><b>${euro(z.zahl)}</b></td></tr>`).join('')}</tbody></table><p class="klein abstand">Nach Zahlungseingang (Ist-Besteuerung). Minus heißt Erstattung. Die Meldung ans Finanzamt machst du in ELSTER.</p>`;
 }
 function csvGeld(j) {
   const z = [['Art', 'Zahlung am', 'Rechnungsnummer', 'Text', 'Kategorie', 'Netto EUR', 'USt %', 'USt EUR', 'Brutto EUR', 'Beleg', 'Abschreibung Jahre']];
-  journal(j).forEach(l => z.push([l.art, datumDe(l.datum), l.nr, schuetze(l.text), l.kat, csvZahl(l.o.netto), l.o.ust, csvZahl(ustCent(l.o)), csvZahl(brutto(l.o)), l.b === 'ausgaben' ? (l.o.datei ? l.o.datei.name : 'fehlt') : '', l.o.jahre || '']));
+  journal(j).forEach(l => z.push([l.art, datumDe(l.datum), schuetze(l.nr), schuetze(l.text), l.kat, csvZahl(l.o.netto), l.o.ust, csvZahl(ustCent(l.o)), csvZahl(brutto(l.o)), l.b === 'ausgaben' ? (l.o.datei ? schuetze(l.o.datei.name) : 'fehlt') : '', l.o.jahre || '']));
   D.ausgaben.filter(a => a.jahre && anteilJahr(a, j)).forEach(a => z.push(['Abschreibung ' + j, '', '', schuetze(a.text), 'Abschreibungen', csvZahl(anteilJahr(a, j)), '', '', '', '', a.jahre]));
   return csv(z);
 }
@@ -1354,7 +1409,7 @@ async function beispieleSchreiben() {
 /** Ergänzt Felder, die es in früheren Ständen noch nicht gab (auch für Sicherungen) */
 function auffuellen(x) {
   if (!istObj(x)) return x;
-  for (const b of BEREICHE) { if ((b === 'medien' || b === 'einnahmen') && x[b] === undefined) x[b] = []; if (Array.isArray(x[b])) x[b].forEach(o => { if (istObj(o)) for (const [k, v] of Object.entries(neuesObjekt(b))) if (k !== 'id' && o[k] === undefined && (b === 'ausgaben' || (SCHEMA[b].extra && SCHEMA[b].extra.includes(k)))) o[k] = v; }); }
+  for (const b of BEREICHE) { if ((b === 'medien' || b === 'einnahmen') && x[b] === undefined) x[b] = []; if (Array.isArray(x[b])) x[b].forEach(o => { if (istObj(o)) for (const [k, v] of Object.entries(neuesObjekt(b))) if (k !== 'id' && o[k] === undefined && (b === 'ausgaben' || k === 'alias' || k === 'leistungsdatum' || (SCHEMA[b].extra && SCHEMA[b].extra.includes(k)))) o[k] = v; }); }
   if (istObj(x.einst)) for (const [k, v] of Object.entries(leereEinst())) if (x.einst[k] === undefined) x.einst[k] = v;
   return x;
 }
@@ -1371,6 +1426,8 @@ async function start() {
   } catch (e) { $('#app').innerHTML = '<main><section class="tafel"><h2>Der Speicher ist nicht erreichbar</h2><p>Bitte nicht im privaten Fenster öffnen.</p></section></main>'; return; }
   let zu = false; try { zu = localStorage.getItem(LS + 'gesperrt') === '1'; } catch (e) { /* offen */ }
   if (zu && D.einst.pin) sperren(); else zeichne();
+  await entwurfHolen(); if (!zu) zeichne();
+  if (!IS_DEMO && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   window.__bereit = true;
   if (window.__ZP_SW__ && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
@@ -1447,17 +1504,56 @@ function seiteSchreiben() {
       <section class="tafel"><h2>Freigegebene O-Töne</h2>${tone.length ? `<ul class="zeilen">${tone.map(p => `<li><span>${esc(p.text)}</span><button data-a="einfuegen" data-art="ton" data-id="${p.id}">Einfügen</button></li>`).join('')}</ul>` : '<p class="nichts">Keine freigegebenen O-Töne.</p>'}</section>
       <section class="tafel"><h2>Worum geht es?</h2><p>${nl(g.these) || '<span class="nichts">Noch keine These.</span>'}</p></section></aside></div>`;
 }
+/* Sofort-Entwurf: überlebt auch, wenn das Programm mitten im Tippen beendet wird */
+const ENTWURF = (IS_DEMO ? 'zpxd_' : 'zpx_') + 'entwurf';
+const entwurfWeg = () => { try { localStorage.removeItem(ENTWURF); } catch (e) { /* egal */ } };
 /** Getippten Text speichern (auch beim Seitenwechsel) */
 function textSichern() {
   clearTimeout(schreibUhr);
   const e = $('#editor'); if (!e) return Promise.resolve(true);
   const id = e.dataset.g, html = saeubereHtml(e.innerHTML), text = htmlZuText(html), g = nach('geschichten', id);
-  if (!g || (g.text === text && (g.html || textZuHtml(g.text)) === html)) return Promise.resolve(true);
-  return aendern(x => { const y = x.geschichten.find(z => z.id === id); y.html = html; y.text = text; }, `Text geändert: ${g.titel}`).then(ok => { if (!ok) meldung(speicherFehler, { schlecht: true }); return ok; });
+  /* Hier nichts geändert: nichts schreiben, sonst überschreibt ein altes Fenster neuere Texte */
+  if (!g || html === e._basis) { entwurfWeg(); return Promise.resolve(true); }
+  const stand = e._stand; let konflikt = false;
+  e._basis = html; e._stand = html;
+  return aendern(x => {
+    const y = x.geschichten.find(z => z.id === id); if (!y) return false;
+    const da = htmlVon(y); konflikt = da !== stand && da !== html;
+    if (konflikt) { y.fassungen.push({ zeit: new Date().toISOString(), name: 'Stand aus anderem Fenster', html: da }); if (y.fassungen.length > 30) y.fassungen.shift(); }
+    y.html = html; y.text = text;
+  }, `Text geändert: ${g.titel}`).then(ok => {
+    if (!ok) { e._basis = null; e._stand = stand; meldung(speicherFehler, { schlecht: true }); return ok; }
+    if ($('#editor') !== e || saeubereHtml(e.innerHTML) === html) entwurfWeg();
+    if (konflikt) meldung('Dieser Text wurde auch in einem anderen Fenster geändert. Der andere Stand liegt unter „Fassungen“.', { schlecht: true });
+    return ok;
+  });
 }
+/** Nach einem Abbruch: nicht gespeicherten Entwurf zurückholen */
+async function entwurfHolen() {
+  let v; try { v = JSON.parse(localStorage.getItem(ENTWURF)); } catch (e) { return; }
+  const g = v && nach('geschichten', v.g); if (!g || typeof v.html !== 'string') return entwurfWeg();
+  const html = saeubereHtml(v.html); if (html === htmlVon(g)) return entwurfWeg();
+  const passt = htmlVon(g) === v.stand;
+  const ok = await aendern(x => {
+    const y = x.geschichten.find(z => z.id === v.g); if (!y) return false;
+    if (passt) { y.html = html; y.text = htmlZuText(html); } else { y.fassungen.push({ zeit: new Date().toISOString(), name: 'Nicht gespeicherter Entwurf', html }); if (y.fassungen.length > 30) y.fassungen.shift(); }
+  }, `Entwurf zurückgeholt: ${g.titel}`);
+  if (ok) { entwurfWeg(); meldung(passt ? 'Zuletzt Getipptes wurde wiederhergestellt.' : 'Ein nicht gespeicherter Entwurf liegt unter „Fassungen“.'); }
+}
+/* Windows-Programm: vor dem Schließen erst den Text sichern, dann der normale Ablauf */
+let zdAblauf = window.__zdClose;
+Object.defineProperty(window, '__zdClose', {
+  configurable: true,
+  set: f => { zdAblauf = f; },
+  get: () => (DESK || zdAblauf) ? async () => {
+    try { await Promise.race([textSichern(), new Promise(r => setTimeout(r, 3000))]); }
+    finally { if (zdAblauf) await zdAblauf(); else window.__TAURI_INTERNALS__.invoke('zd_quit'); }
+  } : undefined
+});
 function getippt() {
   const e = $('#editor'); if (!e) return;
   const g = nach('geschichten', e.dataset.g); $('#zaehler').textContent = zaehlText(htmlZuText(e.innerHTML), g && g.ziel);
+  try { localStorage.setItem(ENTWURF, JSON.stringify({ g: e.dataset.g, html: e.innerHTML, stand: e._stand })); } catch (x) { /* Speicher voll: dann nur das normale Speichern */ }
   clearTimeout(schreibUhr); schreibUhr = setTimeout(textSichern, 1200);
 }
 document.addEventListener('input', e => { if (e.target.id === 'editor') getippt(); });
@@ -1517,7 +1613,7 @@ function fassungMerken(id, name) {
 const DESK = !!(window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke);
 const rufe = (c, a, o) => window.__TAURI_INTERNALS__.invoke(c, a, o);
 const BLOCK = 8 * 1024 * 1024, MAX_DATEI = 2 * 1024 * 1024 * 1024;
-const SICH_EINZEL = 100 * 1024 * 1024, SICH_GESAMT = 400 * 1024 * 1024;
+const SICH_EINZEL = 100 * 1024 * 1024, SICH_GESAMT = 300 * 1024 * 1024;
 let medienDb = null;
 function medienAuf() {
   if (medienDb) return Promise.resolve(medienDb);
@@ -1623,8 +1719,8 @@ Object.assign(AKT, {
   alsBeleg: e => { const m = nach('medien', e.dataset.id); formular('belege', null, { g: m.g, titel: m.titel, datum: m.datum, art: medienArt(m.datei) === 'Audio' ? 'Audio' : medienArt(m.datei) === 'Dokument' ? 'Dokument' : 'Foto / Video', stufe: m.stufe, datei: kopie(m.datei) }); },
   ordner: () => rufe('zd_open_dir').catch(() => meldung('Der Ordner lässt sich nicht öffnen.', { schlecht: true }))
 });
-document.addEventListener('dragover', e => { if (V.seite === 'medien') e.preventDefault(); });
-document.addEventListener('drop', e => { if (V.seite === 'medien' && e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); medienHinzu([...e.dataTransfer.files]); } });
+document.addEventListener('dragover', e => { if ($('#sperre') || V.seite === 'medien') e.preventDefault(); });
+document.addEventListener('drop', e => { if ($('#sperre')) return e.preventDefault(); if (V.seite === 'medien' && e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); medienHinzu([...e.dataTransfer.files]); } });
 
 /* ---------- E-Mail: Senden und Abholen nur im Windows-Programm, sonst Übergabe an das Mail-Programm ----------
    Das Passwort liegt in der Windows-Anmeldeinformationsverwaltung, nie in den Daten oder Sicherungen. */
