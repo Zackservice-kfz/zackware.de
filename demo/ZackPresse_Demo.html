@@ -143,7 +143,7 @@ img.gross,video.gross{max-width:100%}iframe.pdf{width:100%;height:62vh;border:1p
    ========================================================= */
 const IS_DEMO = !!window.__ZP_DEMO__;
 const APP_NAME = 'ZackPresse';
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 const FORMAT = 1;
 const DB_NAME = 'zackpresse' + (IS_DEMO ? '-demo' : '');
 const LS = 'zpr' + (IS_DEMO ? 'd' : '') + '_';
@@ -430,24 +430,42 @@ const nameVon = id => (nach('personen', id) || {}).name || '';
 
 /* ---------- Quellenschutz: was nach außen darf ---------- */
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const wortRe = (w, flags = 'giu') => new RegExp(`(?<![\\p{L}\\p{N}])${reEsc(w)}${/[sßxz]$/i.test(w) ? "(?:’|')?" : "(?:s|’s|'s)?"}(?![\\p{L}\\p{N}])`, flags);
+/** Gleiche Schreibweise für Vergleiche: Umlaute zusammengesetzt (Mac), ohne unsichtbare Trennzeichen */
+const norm = s => String(s ?? '').normalize('NFC').replace(/[\u00AD\u200B\u2060\uFEFF]/g, '');
+/* Zwischen Namensteilen: beliebiger oder kein Abstand (auch geschützt oder Zeilenumbruch) */
+const nameMuster = w => norm(w).split(/\s+/).map(x => reEsc(x).replace(/['’]/g, "['’]").replace(/[-‐‑]/g, '[-‐‑]').replace(/ß/g, '(?:ß|ẞ|ss)')).join('\\s*');
+const wortRe = (w, flags = 'giu') => new RegExp(`(?<![\\p{L}\\p{N}])${nameMuster(w)}${/[sßxz]$/i.test(w) ? "(?:’|')?" : "(?:s|’s|'s)?"}(?![\\p{L}\\p{N}])`, flags);
 const TITEL = /^(dr|prof|herr|frau|dipl|ing|von|van|de|der|die|das|zu)\.?$/i;
-/** Alle Schreibweisen, unter denen eine Person im Text auftauchen kann: voller Name und Nachname */
+const ANREDE = /^(dr|prof|herr|frau|dipl|ing)\.?(-ing\.?)?$/i;
+/** Alle Schreibweisen, unter denen eine Person im Text auftauchen kann: voller Name, ohne Titel, je Vorname mit Nachname, Nachname */
 function namensteile(p) {
-  const l = [p.name.trim()];
-  if (p.typ === 'Person') { const t = p.name.trim().split(/\s+/).filter(x => !TITEL.test(x)); if (t.length > 1 && t[t.length - 1].length >= 3) l.push(t[t.length - 1]); }
-  return l.filter(Boolean);
+  const voll = p.name.trim(), l = [voll];
+  if (p.typ === 'Person') {
+    const ohne = voll.split(/\s+/).filter(x => !ANREDE.test(x)), t = ohne.filter(x => !TITEL.test(x));
+    if (ohne.length > 1) l.push(ohne.join(' '));
+    if (t.length > 1) {
+      const nach = t[t.length - 1], mitZusatz = ohne.slice(ohne.indexOf(t[t.length - 2]) + 1).join(' ');
+      t.slice(0, -1).forEach(vor => l.push(`${vor} ${nach}`, `${vor} ${mitZusatz}`, `${nach}, ${vor}`));
+      if (nach.length >= 3) l.push(mitZusatz, nach);
+    }
+  }
+  return [...new Set(l.filter(Boolean))];
 }
 const geschuetzte = () => D.personen.filter(p => p.stufe !== 'offen');
 const ersatz = p => p.deckname.trim() || 'eine informierte Person';
+/** Wo im Text stehen geschützte Namen? Längere Schreibweisen zuerst, ohne Überschneidung. */
+function fundstellen(text, personen = geschuetzte()) {
+  const paare = personen.flatMap(p => namensteile(p).map(n => [n, ersatz(p)])).sort((a, b) => b[0].length - a[0].length), l = [];
+  paare.forEach(([n, e]) => { for (const m of text.matchAll(wortRe(n))) { const a = m.index, b = a + m[0].length; if (!l.some(t => a < t.b && b > t.a)) l.push({ a, b, e }); } });
+  return l.sort((x, y) => x.a - y.a);
+}
 /** Ersetzt Namen geschützter Personen. Gilt für jeden Export. */
 function schuetze(text, personen = geschuetzte()) {
-  let s = String(text ?? '');
-  const paare = personen.flatMap(p => namensteile(p).map(n => [n, ersatz(p)])).sort((a, b) => b[0].length - a[0].length);
-  paare.forEach(([n, e], i) => { s = s.replace(wortRe(n), `\u0001${i}\u0001`); });
-  return s.replace(/\u0001(\d+)\u0001/g, (_, i) => paare[+i][1]);
+  const s = norm(text); let aus = '', bis = 0;
+  for (const t of fundstellen(s, personen)) { aus += s.slice(bis, t.a) + t.e; bis = t.b; }
+  return aus + s.slice(bis);
 }
-const verraet = (text, personen = geschuetzte()) => personen.filter(p => namensteile(p).some(n => wortRe(n, 'iu').test(String(text))));
+const verraet = (text, personen = geschuetzte()) => personen.filter(p => namensteile(p).some(n => wortRe(n, 'iu').test(norm(text))));
 /** Darf ein Beleg überhaupt nach außen? Off the record nie. */
 const stufeBeleg = b => { const p = b.person && nach('personen', b.person); const rang = ['offen', 'zugesichert', 'hintergrund', 'offrecord']; return rang[Math.max(rang.indexOf(b.stufe), p ? rang.indexOf(p.stufe) : 0)]; };
 
@@ -1377,14 +1395,35 @@ function htmlZuText(html) {
   return doc.body.textContent.replace(/\u00a0/g, ' ').split('\n').map(z => z.trim()).filter(Boolean).join('\n');
 }
 const htmlVon = g => g.html ? saeubereHtml(g.html) : textZuHtml(g.text);
-/** Schützt Namen auch im formatierten Text */
+/** Schützt Namen auch im formatierten Text: gesucht wird im zusammenhängenden Text, ersetzt in den DOM-Knoten */
+const BLOECKE = 'p,h2,h3,li,blockquote,ul,ol';
 function schuetzeHtml(html) {
   const doc = new DOMParser().parseFromString(saeubereHtml(html), 'text/html');
-  const absaetze = doc.body.querySelectorAll('*');
-  const geh = n => n.childNodes.forEach(c => { if (c.nodeType === 3) c.nodeValue = schuetze(c.nodeValue); else geh(c); });
-  geh(doc.body);
-  /* Name über Formatgrenzen verteilt („Frauke <b>Siebels</b>“): dann den ganzen Absatz ohne Format ersetzen */
-  if (verraet(doc.body.textContent).length) absaetze.forEach(a => { if (a.isConnected && verraet(a.textContent).length && !a.querySelector('p,h2,h3,li,blockquote')) a.textContent = schuetze(a.textContent); });
+  doc.body.normalize();
+  let text = ''; const teile = [], umbrueche = [];
+  const lesen = n => n.childNodes.forEach(c => {
+    if (c.nodeType === 3) { c.nodeValue = norm(c.nodeValue); teile.push({ k: c, a: text.length, b: text.length + c.nodeValue.length }); text += c.nodeValue; }
+    else if (c.nodeName === 'BR') { umbrueche.push({ k: c, a: text.length }); text += '\n'; }
+    else { const block = c.matches(BLOECKE); if (block) text += '\n'; lesen(c); if (block) text += '\n'; }
+  });
+  lesen(doc.body);
+  const treffer = fundstellen(text);
+  /* Zusätzlich jedes Stück für sich: „<b>Laut</b><i>Siebels</i>“ hat im Gesamttext keine Wortgrenze */
+  teile.forEach(p => fundstellen(text.slice(p.a, p.b)).forEach(t => { const a = t.a + p.a, b = t.b + p.a; if (!treffer.some(x => a < x.b && b > x.a)) treffer.push({ a, b, e: t.e }); }));
+  /* Von hinten nach vorn, damit die Stellen davor gültig bleiben */
+  treffer.sort((x, y) => y.a - x.a).forEach(({ a, b, e }) => {
+    const l = teile.filter(p => p.a < b && p.b > a), erste = l[0], letzte = l[l.length - 1], von = a - erste.a, wert = erste.k.nodeValue;
+    if (l.length === 1) { erste.k.nodeValue = wert.slice(0, von) + e + wert.slice(b - erste.a); return; }
+    l.slice(1).forEach(p => p.k.nodeValue = p.k.nodeValue.slice(b - p.a));
+    umbrueche.forEach(u => { if (u.a >= a && u.a < b) u.k.remove(); });
+    const block = p => p.k.parentElement.closest(BLOECKE);
+    erste.k.nodeValue = wert.slice(0, von);
+    if (l.some(p => block(p) !== block(erste))) { erste.k.nodeValue += e; return; }
+    /* Ersatz außerhalb der Formatierung einsetzen, die nur einen Teil des Namens umfasst hat */
+    let k = erste.k; while (!k.parentNode.contains(letzte.k)) k = k.parentNode;
+    k.parentNode.insertBefore(doc.createTextNode(e), k.textContent ? k.nextSibling : k);
+  });
+  Array.from(doc.body.querySelectorAll('b,i,u')).reverse().forEach(x => { if (!x.textContent && !x.querySelector('br')) x.remove(); });
   return doc.body.innerHTML;
 }
 const woerter = t => (t.match(/[\p{L}\p{N}]+(?:[-’'.,][\p{L}\p{N}]+)*/gu) || []).length;
