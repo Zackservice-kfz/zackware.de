@@ -781,3 +781,5 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .f-hm .btn[href*="demo/"]{background:#2F6B1A;box-shadow:0 5px 0 #1A3E0D}
 .f-zc .btn[href*="demo/"]{background:#6A3577;box-shadow:0 5px 0 #40204A}
 .f-zf .btn[href*="demo/"]{background:#155E6B;box-shadow:0 5px 0 #0C3B44}
+/* App-Name nie mitten im Wort umbrechen: Schrift passt sich der Spalte an */
+.ah.big>div{flex:1;min-width:0;container-type:inline-size}.ah.big h1,.ff .ah.big h1{font-size:min(clamp(34px,5.2vw,78px),12.5cqi)}
