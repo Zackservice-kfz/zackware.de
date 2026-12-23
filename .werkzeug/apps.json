@@ -438,5 +438,15 @@
   "shot": "zackshark-start.jpg",
   "text": "Wireshark, nur verständlich: Mitschnitte lesen, jedes Paket erklärt, Fehlerfinder mit Lösung, Sicherheits-Check und Bericht mit Prüfsumme. Offline, ohne Abo.",
   "price": "299 €"
- }
+ },
+{
+ "slug": "zackpresse",
+ "color": "#2F4A8A",
+ "name": "ZackPresse",
+ "new": true,
+ "tagline": "Jeder Satz hat seinen Beleg",
+ "shot": "zackpresse-start.jpg",
+ "text": "Recherche, Belege, Schreiben, Anfragen und Büro in einer App. Für freie Journalisten, Lokalredaktionen, Investigativ und Doku.",
+ "price": "249 €"
+}
 ]

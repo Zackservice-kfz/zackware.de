@@ -2638,7 +2638,8 @@
    "Internet geht nicht"
   ]
  },
- "zackfilm": {"wer": ["Filmemacher", "Filmschaffende", "Filmproduktion", "Regisseur", "Drehbuchautor", "Autor", "Journalist", "Reporter", "Dokumentarfilmer", "Videograf", "Kameramann", "Filmstudent", "Freischaffende", "Künstler"], "was": ["Drehbuch", "Exposé", "Treatment", "Storyboard", "Shotliste", "Drehplan", "Tagesdispo", "Drehort", "Casting", "Filmklappe", "Teleprompter", "Untertitel", "Nutzungsrechte", "Lizenzen", "Recherche", "Faktencheck", "Quellen", "Filmförderung", "Sonnenstand"], "auch": ["Film", "Kurzfilm", "Doku", "Reportage", "Video", "Imagefilm", "Drehtag", "Kalkulation", "Rechnung", "Buchhaltung", "GEMA"]},
+ "zackpresse": {"wer": ["Journalist", "Journalistin", "Reporter", "Redakteur", "Lokalredaktion", "freier Journalist", "Investigativjournalist", "Dokumentarfilmer", "Autor", "Pressesprecher"], "was": ["Recherche", "Beleg", "Quellen", "Faktencheck", "Quellenschutz", "Presseanfrage", "Informationsfreiheitsgesetz", "Sperrfrist", "Interview", "O-Ton", "Schwärzen", "VG Wort", "Zeitstrahl", "Presserecht"], "auch": ["Artikel", "Reportage", "Zeitung", "Story", "Honorar", "Rechnung", "Tonaufnahme"]},
+"zackfilm": {"wer": ["Filmemacher", "Filmschaffende", "Filmproduktion", "Regisseur", "Drehbuchautor", "Autor", "Journalist", "Reporter", "Dokumentarfilmer", "Videograf", "Kameramann", "Filmstudent", "Freischaffende", "Künstler"], "was": ["Drehbuch", "Exposé", "Treatment", "Storyboard", "Shotliste", "Drehplan", "Tagesdispo", "Drehort", "Casting", "Filmklappe", "Teleprompter", "Untertitel", "Nutzungsrechte", "Lizenzen", "Recherche", "Faktencheck", "Quellen", "Filmförderung", "Sonnenstand"], "auch": ["Film", "Kurzfilm", "Doku", "Reportage", "Video", "Imagefilm", "Drehtag", "Kalkulation", "Rechnung", "Buchhaltung", "GEMA"]},
  "zackcreator": {
   "wer": [
    "YouTuber",

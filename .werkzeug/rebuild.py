@@ -13,7 +13,7 @@ WORLDS = [
   ('firma', 'Firma & Handwerk', 'Für Betriebe, die anpacken', 'Angebote, Aufträge, Rechnungen, Lager und Kunden – für Handwerk, Kfz- und PC-Werkstatt, Handel und das ganze Büro.', '#E2541B', '#FF9A3D', 'brief',
    ['zackbuero', 'zackservice', 'zackservice-kfz', 'zackelektro', 'zackplan', 'zackwerkstatt-it', 'hausmeister-pro', 'zackhandel', 'zackvertrieb', 'zackbestatter']),
   ('kreativ', 'Kreative & Freischaffende', 'Für Film, Text und Social Media', 'Für Filmemacher, Autoren, Journalisten und Creator: vom ersten Einfall über Drehbuch und Drehplan bis zur Rechnung und Buchhaltung – dein Stoff bleibt auf deinem Rechner.', '#155E6B', '#7FD3DF', 'spark',
-   ['zackfilm', 'zackcreator']),
+   ['zackfilm', 'zackcreator', 'zackpresse']),
   ('normen', 'Normen & Nachweise', 'Für alle, die Prüfer erwarten', 'Qualitätsmanagement nach ISO, Fristen und Unterweisungen für Amt und Prüfer, EU-Pflichten wie Produktsicherheit, Verpackung und KI-Schulung: alles dokumentiert, mit Nachweis auf Knopfdruck – ohne Cloud.', '#0F766E', '#5EEAD4', 'shield',
    ['zackqm', 'zackamt', 'zackeu']),
   ('recht', 'Kanzlei & Recht', 'Für Anwälte, Betreuer und Sachverständige', 'Für Anwälte, Berufsbetreuer, Nachlasspfleger und Sachverständige: Fristen, Akten, Gutachten, Vergütung nach RVG, VBVG und JVEG, Berichte und Rechnungslegung. Die Daten bleiben im Büro, keine Cloud.', '#8B1E3F', '#E7C75A', 'scale',
