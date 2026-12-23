@@ -207,7 +207,7 @@ svg{width:18px;height:18px;flex:none}
   .kv{grid-template-columns:120px 1fr}
   .hero .big{font-size:32px}
 }
-@media (max-width:520px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:22px}.modal-bg{padding:0}.modal{border-radius:0;max-height:100vh;min-height:100vh}.mgrid i{font-size:9px}}
+@media (max-width:520px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:22px}.kpi .ic{display:none}.modal-bg{padding:0}.modal{border-radius:0;max-height:100vh;min-height:100vh}.mgrid i{font-size:9px}}
 
 /* Pipeline-Tafel */
 .board{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
@@ -336,7 +336,7 @@ svg{width:18px;height:18px;flex:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZB_DEMO__;
 const APPNAME = 'ZackBüro';
-const VERSION = '1.7';
+const VERSION = '1.8';
 const DB_NAME = 'zackbuero' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zb' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -345,7 +345,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const r2 = n => Math.round((Number(n) || 0) * 100 + Number.EPSILON * 100) / 100;
+const r2 = n => { const x = Number(n) || 0, y = Math.round(Math.abs(x) * 100 + Number.EPSILON * 100) / 100; return x < 0 && y ? -y : y; };
 const num = v => { if (typeof v === 'number') return v; const s = String(v ?? '').trim().replace(/\s/g, ''); if (!s) return 0; const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s); return isFinite(n) ? n : 0; }; /*zgTausender*/ document.addEventListener('change', e => { const t = e.target; if (t && t.matches && t.matches('input[inputmode="decimal"]:not([type="number"])') && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t.value.trim())) { t.value = t.value.trim().replace(/\./g, ''); t.dispatchEvent(new Event('input', { bubbles: true })); } }, true);
 const fmtMoney = n => (Number(n) || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 const fmtNum = (n, d = 0) => (Number(n) || 0).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -356,7 +356,7 @@ const parseD = s => { const [y, m, d] = String(s).split('-').map(Number); return
 const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return isoDate(d); };
 const addMonths = (s, n) => { const d = parseD(s), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); return isoDate(d); };
 const daysBetween = (a, b) => Math.round((parseD(b) - parseD(a)) / 86400000);
-const fmtDate = s => { if (!s) return ''; const [y, m, d] = String(s).split('-'); return d ? `${d}.${m}.${y}` : s; };
+const fmtDate = s => { if (!s) return ''; const [y, m, d] = String(s).replace(/[<>"`]/g, '').split('-'); return d ? `${d}.${m}.${y}` : y; };
 const fmtDateLong = s => s ? parseD(s).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const monthName = m => MONTHS[Number(String(m).slice(5, 7)) - 1] || '';
 const greeting = () => { const h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend'; };
@@ -527,7 +527,7 @@ function downloadFile(name, content, type = 'application/octet-stream') {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   window.__lastDownload = { name, size: blob.size };
 }
-const csvCell = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d\s().\/-]*(,\d+)?( ?[€%])?$/.test(s)) s = "'" + s; return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 function downloadCSV(name, rows) { downloadFile(name, '﻿' + rows.map(r => r.map(csvCell).join(';')).join('\r\n'), 'text/csv;charset=utf-8'); }
 const deMoney = n => fmtNum(n, 2);
 
@@ -561,6 +561,7 @@ let data = freshData();
 function normalize(d) {
   const f = freshData();
   d = d && typeof d === 'object' ? d : f;
+  idPruefen(d, true);
   d.meta = { ...f.meta, ...(d.meta || {}) }; d.meta.device = { ...f.meta.device, ...(d.meta.device || {}) };
   d.owner = { ...f.owner, ...(d.owner || {}) };
   d.settings = { ...f.settings, ...(d.settings || {}) }; d.settings.ctr ||= {};
@@ -572,10 +573,10 @@ function normalize(d) {
 
 /* ---------- Speichern ---------- */
 let saveTimer = null, saving = Promise.resolve();
-function save() { data.meta.updated = new Date().toISOString(); clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = null; saving = store.set('data', data).catch(e => toast('Speichern fehlgeschlagen: ' + e.message, { err: true })); }, 120); }
+function save() { data.meta.updated = new Date().toISOString(); clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = null; saving = store.set('data', data).catch(e => toast('Speichern fehlgeschlagen: ' + e.message + ' – Die letzte Änderung ist noch NICHT gespeichert. Bitte jetzt eine Sicherung erstellen.', { err: true, ms: 15000 })); }, 120); }
 async function flushSave() { clearTimeout(saveTimer); saveTimer = null; await store.set('data', data); }
 const touch = x => { x.updatedAt = new Date().toISOString(); return x; };
-function upsert(col, x) { touch(x); const i = data[col].findIndex(y => String(y.id) === String(x.id)); if (i >= 0) data[col][i] = x; else data[col].push(x); save(); return x; }
+function upsert(col, x) { if (col === 'docs') { x.payments ||= []; x.dunning ||= []; } touch(x); const i = data[col].findIndex(y => String(y.id) === String(x.id)); if (i >= 0) data[col][i] = x; else data[col].push(x); save(); return x; }
 function removeFrom(col, id) { data[col] = data[col].filter(x => String(x.id) !== String(id)); (data.meta.deleted ||= []).push({ col, id: String(id), at: new Date().toISOString() }); save(); }
 
 /* ---------- Nummernkreise (fortlaufend, je Jahr) ---------- */
@@ -650,7 +651,7 @@ const openInvoices = () => data.docs.filter(d => d.type === 'rechnung' && ['offe
 /** Rechnung festschreiben: Nummer vergeben, Lager buchen, danach unveränderbar (GoBD) */
 function finalizeDoc(d) {
   if (d.final) return d;
-  d.no = nextNo(DOC_TYPES[d.type][1], d.date); d.final = true; d.finalAt = new Date().toISOString(); d.smallBiz = !!data.settings.smallBiz;
+  d.payments ||= []; d.dunning ||= []; d.no = nextNo(DOC_TYPES[d.type][1], d.date); d.final = true; d.finalAt = new Date().toISOString(); d.smallBiz = !!data.settings.smallBiz;
   if (['lieferschein', 'rechnung', 'storno'].includes(d.type)) d.items.forEach(it => { if (it.art && !it.delivered) moveStock(it.art, -num(it.qty), d.type === 'storno' ? 'Storno' : d.type === 'lieferschein' ? 'Lieferung' : 'Verkauf', d.id); });
   if (d.type === 'rechnung' && !d.due) d.due = addDays(d.date, Number(data.settings.payDays) || 14);
   return d;
@@ -702,6 +703,18 @@ async function festImNetz(tun) {
   } catch (e) { toast(e.message, { err: true, ms: 9000 }); return null; }
 }
 /** Netz: eine noch nicht bestätigte Nummer wurde wegen eines anderen PCs geändert – deutlich melden */
+/* Kennungen und Verweise dürfen keine HTML-Zeichen enthalten (stehen in Knöpfen und Listen) */
+const ID_FELD = /^(id|rid|col|customer|supplier|project|staff|art|ref|deal|order|doc|times|cancelled|from[A-Z]\w*|date|due|seq|close|follow|start|end|since|from|to|until|expected|served|valid|finalAt)$|[a-z]Id$/;
+function idPruefen(o, fix, feld = '') {
+  let schlecht = 0;
+  if (o && typeof o === 'object') Object.keys(o).forEach(k => {
+    const v = o[k], f = Array.isArray(o) ? feld : k;
+    if (typeof v === 'string') { if (ID_FELD.test(f) && !['vatId', 'leitwegId'].includes(f) && /[<>"`]/.test(v)) { schlecht++; if (fix) o[k] = v.replace(/[<>"`]/g, ''); } }
+    else schlecht += idPruefen(v, fix, f);
+  });
+  return schlecht;
+}
+
 /** Netz: Nummer festgeschrieben, aber vom Haupt-PC noch nicht bestätigt (bleibt auch nach Neustart gemerkt, bis die Übertragung klappt) */
 const nummerOffen = d => !!(d && d.final && typeof nzUnbestaetigt === 'function' && nzUnbestaetigt(d.id));
 /** Drucken, E-Rechnung, Mail, Mahnung: bei unbestätigter Nummer sperren. Liefert true = gesperrt (Meldung wurde gezeigt). */
@@ -982,7 +995,7 @@ function docEditor(d) {
       ${d.type === 'angebot' ? `<div class="f"><label>Gültig bis</label><input type="date" name="valid" value="${esc(d.valid || '')}"></div>` : d.type === 'auftrag' ? `<div class="f"><label>Liefertermin</label><input type="date" name="served" value="${esc(d.served || '')}"></div>` : `<div class="f"><label>${d.type === 'lieferschein' ? 'Lieferdatum (wenn abweichend)' : 'Leistungsdatum (wenn abweichend)'}</label><input type="date" name="served" value="${esc(d.served || '')}"></div>`}
       <div class="f"><label>Projekt (optional)</label><select name="project">${[['', '–'], ...data.projects.filter(p => p.status !== 'Abgeschlossen' || p.id === d.project).map(p => [p.id, p.name])].map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(d.project || '') ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div><div class="f" style="grid-column:span 2"><label>Betreff / Hinweis</label><input name="subject" value="${esc(d.subject || '')}" placeholder="z. B. Ihre Anfrage vom …"></div></div>
       <div style="display:flex;gap:16px;align-items:center;margin-top:8px;flex-wrap:wrap">${data.settings.smallBiz ? '<span class="pill blue">Kleinunternehmer – ohne Umsatzsteuer</span>' : `<label class="f check" style="margin:0"><input type="checkbox" name="gross" ${d.gross ? 'checked' : ''}><label>Preise brutto (für Privatkunden)</label></label>`}<button type="button" class="btn btn-sm" id="dNewCust">${svg('plus')} Neuer Kunde</button></div></form>
-      <div class="sec-t" style="margin-top:14px"><h3>${svg('box')} Positionen</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><select id="dArt" class="btn btn-sm" style="max-width:300px"><option value="">+ Artikel / Leistung …</option>${data.articles.filter(a => !a.inactive && (!tracksStock(a) || num(a.stock) > 0 || a.kind === 'ware')).sort((a, b) => a.name.localeCompare(b.name, 'de')).map(a => `<option value="${a.id}">${esc(a.name)} – ${fmtMoney(grossOf(a))}${tracksStock(a) ? ` (${fmtNum(num(a.stock))})` : ''}</option>`).join('')}</select><button class="btn btn-sm" id="dAdd">${svg('plus')} Freie Position</button></div></div>
+      <div class="sec-t" style="margin-top:14px"><h3>${svg('box')} Positionen</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><select id="dArt" aria-label="Artikel hinzufügen" class="btn btn-sm" style="max-width:300px"><option value="">+ Artikel / Leistung …</option>${data.articles.filter(a => !a.inactive && (!tracksStock(a) || num(a.stock) > 0 || a.kind === 'ware')).sort((a, b) => a.name.localeCompare(b.name, 'de')).map(a => `<option value="${a.id}">${esc(a.name)} – ${fmtMoney(grossOf(a))}${tracksStock(a) ? ` (${fmtNum(num(a.stock))})` : ''}</option>`).join('')}</select><button class="btn btn-sm" id="dAdd">${svg('plus')} Freie Position</button></div></div>
       <div class="tbl-wrap" style="border:1px solid var(--line)"><table class="tbl mtable" style="font-size:14px"><thead><tr><th>Beschreibung</th><th class="r">Menge</th><th>Einheit</th><th class="r" id="dPL">${priceLbl()}</th><th>USt</th><th class="r">Rabatt %</th><th class="r">Summe</th><th></th></tr></thead><tbody id="dItems"></tbody></table></div>
       <div style="display:flex;justify-content:flex-end;margin-top:10px"><table class="tbl" style="width:auto;min-width:320px" id="dTot"></table></div>
       <div class="f" style="margin-top:10px"><label>Schlusstext (optional)</label><textarea id="dText" style="min-height:52px" placeholder="z. B. Vielen Dank für Ihren Einkauf!">${esc(d.text || '')}</textarea></div>`,
@@ -1045,7 +1058,7 @@ ACTS.cancelDoc = id => { const d = docById(id), t = docTotals(d);
     save: async x => { const r = await festImNetz(() => { const o = docById(id); return o && o.final && !o.cancelled ? stornoDoc(o, x.reason, x.method) : null; }); if (!r) return false; if (!r.r) { setTimeout(() => { closeModal(); render(); }, 30); toast('Die Rechnung wurde inzwischen auf einem anderen PC storniert.', { err: true }); return; } const s = r.r; toast(`Stornorechnung ${s.no} erstellt.`); setTimeout(() => { closeModal(); ACTS.printDoc(s.id); docView(s); }, 50); } }, { method: d.payments.at(-1)?.method || 'Bar' }); };
 ACTS.payDoc = id => { const d = docById(id), t = docTotals(d);
   openForm({ title: `Zahlung zu ${esc(d.no)}`, wide: false, saveLabel: 'Zahlung buchen', fields: () => [{ k: 'amount', label: 'Betrag', type: 'money', req: true }, { k: 'method', label: 'Zahlungsart', type: 'select', opts: PAY_METHODS }, { k: 'date', label: 'Eingang am', type: 'date', req: true }, { type: 'note', html: 'Barzahlungen landen automatisch im Kassenbuch.' }],
-    save: x => { if (x.amount <= 0) throw new Error('Bitte einen Betrag eintragen.'); addPayment(d, x.amount, x.method, x.date); save(); toast('Zahlung gebucht.'); setTimeout(() => { if (topModal()?.dataset.doc) { closeModal(); docView(d); } render(); }, 40); } }, { amount: t.open, method: 'Überweisung', date: today() }); };
+    save: async x => { if (x.amount <= 0) throw new Error('Bitte einen Betrag eintragen.'); const offen = docTotals(d).open; if (x.amount > offen + 0.004 && !await confirmBox(`Das sind ${fmtMoney(x.amount - offen)} mehr als offen ist (${fmtMoney(offen)}). Trotzdem buchen?`, 'Trotzdem buchen')) return false; addPayment(d, x.amount, x.method, x.date); save(); toast('Zahlung gebucht.'); setTimeout(() => { if (topModal()?.dataset.doc) { closeModal(); docView(d); } render(); }, 40); } }, { amount: t.open, method: 'Überweisung', date: today() }); };
 ACTS.mailDoc = id => { const d = docById(id), c = custById(d.customer), t = docTotals(d); if (belegGesperrt(d, 'Der Versand')) return;
   const body = `${salutation(c)},\n\nanbei erhalten Sie ${d.type === 'angebot' ? 'unser Angebot' : 'unsere Rechnung'} ${d.no} über ${fmtMoney(t.gross)}.${d.type === 'rechnung' && t.open > 0.004 ? `\nBitte überweisen Sie den Betrag bis zum ${fmtDate(d.due)}${data.owner.iban ? ' auf IBAN ' + fmtIban(data.owner.iban) : ''}.` : ''}\n\n${d.type === 'rechnung' && isBusiness(c) && !d.gross ? '(Bitte die ZUGFeRD-Rechnung anhängen – Knopf „ZUGFeRD-PDF“ in der Rechnung. Das ist PDF und E-Rechnung in einer Datei.)' : '(Bitte das PDF anhängen – im Druckfenster „Als PDF speichern“.)'}\n\nMit freundlichen Grüßen\n${[data.owner.name, data.owner.company, data.owner.phone].filter(Boolean).join('\n')}`;
   const a = document.createElement('a'); a.href = `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent(`${DOC_TYPES[d.type][0]} ${d.no}`)}&body=${encodeURIComponent(body)}`; window.__lastMail = a.href; a.style.display = 'none'; document.body.appendChild(a); try { a.click(); } catch (e) {} a.remove(); };
@@ -1079,7 +1092,7 @@ const DUN_NAMES = ['Zahlungserinnerung', '1. Mahnung', '2. Mahnung', 'Letzte Mah
 ACTS.dunDoc = id => { const d = docById(id), lv = dunLevel(d), t = docTotals(d), fee = num(data.settings['dunFee' + Math.min(3, lv + 1)]) || 0;
   openForm({ title: `${DUN_NAMES[Math.min(3, lv)]} zu ${esc(d.no)}`, wide: false, saveLabel: 'Erstellen & drucken', intro: `Offen: <b>${fmtMoney(t.open)}</b>, fällig seit ${fmtDate(d.due)} (${plural(daysBetween(d.due, today()), 'Tag', 'Tagen')}).${lv ? ` Bisher: ${d.dunning.map(x => DUN_NAMES[Math.min(3, x.level - 1)] + ' am ' + fmtDate(x.date)).join(', ')}.` : ''}`,
     fields: () => [{ k: 'fee', label: 'Mahngebühr (€)', type: 'money', hint: 'Bei der ersten Erinnerung üblich: 0 €.' }, { k: 'days', label: 'Neue Frist (Tage)', type: 'number', step: '1' }],
-    save: x => { const e = { level: lv + 1, date: today(), fee: num(x.fee), due: addDays(today(), num(x.days) || 7) }; d.dunning.push(e); touch(d); save(); setTimeout(() => { closeModal(); ACTS.printDun(d.id, d.dunning.length - 1); render(); }, 40); } }, { fee, days: Number(data.settings.dunDays) || 7 }); };
+    save: x => { const e = { level: lv + 1, date: today(), fee: num(x.fee), due: addDays(today(), num(x.days) || 7) }; (d.dunning ||= []).push(e); touch(d); save(); setTimeout(() => { closeModal(); ACTS.printDun(d.id, d.dunning.length - 1); render(); }, 40); } }, { fee, days: Number(data.settings.dunDays) || 7 }); };
 ACTS.printDun = (id, i) => { const d = docById(id); if (belegGesperrt(d, 'Die Mahnung')) return; const e = d.dunning[Number(i)], c = custById(d.customer), t = docTotals(d), fees = sum(d.dunning.slice(0, Number(i) + 1), x => x.fee), name = DUN_NAMES[Math.min(3, e.level - 1)];
   printHTML(name + ' ' + d.no, `${letterhead()}${c ? addressBlock([c.company, custPerson(c) && c.company ? custPerson(c) : (!c.company ? custPerson(c) : ''), ...custAddr(c)].filter(Boolean)) : ''}<p style="text-align:right">${esc(data.owner.city || '')}, ${fmtDate(e.date)}</p><h1>${name}</h1><p><b>Rechnung ${esc(d.no)} vom ${fmtDate(d.date)}</b></p>
   <p>${esc(salutation(c))},</p><p>${e.level === 1 ? 'sicher haben Sie es nur übersehen: Für die folgende Rechnung konnten wir noch keinen Zahlungseingang feststellen.' : 'leider ist die folgende Rechnung trotz unserer Erinnerung noch nicht bezahlt.'}</p>
@@ -1484,9 +1497,12 @@ ACTS.followDone = id => { const a = byId('activities', id); a.followDone = true;
 VIEWS.customers = () => {
   const q = viewState.q || '';
   const list = data.customers.filter(c => matchQ(q, custName(c), custPerson(c), c.city, c.phone, c.email, c.custNo)).sort((a, b) => custName(a).localeCompare(custName(b), 'de'));
+  const belege = new Map(), offen = new Map();
+  data.docs.forEach(d => { if (d.final && d.type !== 'angebot') (belege.get(d.customer) || belege.set(d.customer, []).get(d.customer)).push(d); });
+  openInvoices().forEach(d => offen.set(d.customer, (offen.get(d.customer) || 0) + docTotals(d).open));
   return head('Kunden', 'Dein Kundenstamm – mit Verkaufschancen, Gesprächen, Belegen, Projekten und offenen Beträgen.', `<button class="btn" data-act="importCustomers">${svg('upload')} Einlesen</button><button class="btn btn-p" data-act="newCustomer">${svg('plus')} Kunde</button>`) +
   `<div class="tools">${searchBox(q, 'Name, Firma, Ort, Telefon …')}</div>` +
-  (list.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Kunde</th><th class="hm">Ort</th><th>Kontakt</th><th class="r">Umsatz</th><th class="r">Offen</th></tr></thead><tbody>${list.map(c => { const ds = data.docs.filter(d => d.customer === c.id && d.final && d.type !== 'angebot'), op = sum(openInvoices().filter(d => d.customer === c.id), d => docTotals(d).open);
+  (list.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Kunde</th><th class="hm">Ort</th><th>Kontakt</th><th class="r">Umsatz</th><th class="r">Offen</th></tr></thead><tbody>${list.map(c => { const ds = belege.get(c.id) || [], op = r2(offen.get(c.id) || 0);
     return `<tr class="click" data-open="openCustomer:${c.id}"><td><div style="display:flex;gap:10px;align-items:center">${avatar(custName(c), isBusiness(c) ? 'blue' : '')}<div><b>${esc(custName(c))}</b><span class="sub">${esc([c.custNo, isBusiness(c) ? custPerson(c) : 'Privat'].filter(Boolean).join(' · '))}</span></div></div></td><td class="hm">${esc(c.city || '–')}</td><td>${esc(c.phone || '–')}<span class="sub">${esc(c.email || '')}</span></td><td class="r">${amt(sum(ds, d => docTotals(d).gross))}</td><td class="r">${op > 0.004 ? `<span class="pill red">${fmtMoney(op)}</span>` : '<span class="muted">–</span>'}</td></tr>`; }).join('')}</tbody></table></div>` :
   `<div class="card">${emptyBox(data.customers.length ? 'Nichts gefunden' : 'Noch keine Kunden', 'Lege Kunden an oder lies sie aus Excel (CSV) ein.', `<button class="btn btn-p" data-act="newCustomer">${svg('plus')} Kunde</button>`)}</div>`);
 };
@@ -1549,11 +1565,11 @@ ACTS.importZackHaus = async () => {
   setTimeout(() => ACTS.openDoc(d.id), 150);
 };
 ACTS.importCustomers = async () => {
-  const f = await pickFile('.csv,text/csv'); if (!f) return; const rows = parseCSV(await f.text()); if (rows.length < 2) return toast('Keine Zeilen gefunden.', { err: true });
+  const f = await pickFile('.csv,text/csv'); if (!f) return; const buf = await f.arrayBuffer(); let txt; try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { txt = new TextDecoder('windows-1252').decode(buf); } const rows = parseCSV(txt); if (rows.length < 2) return toast('Keine Zeilen gefunden.', { err: true });
   const hdr = rows[0].map(h => h.trim().toLowerCase()), col = re => hdr.findIndex(h => re.test(h));
   const ix = { company: col(/firma|unternehmen|company/), first: col(/vorname|first/), last: col(/^nachname|^name$|last/), street: col(/stra|street|adresse/), zip: col(/plz|zip/), city: col(/^ort|stadt|city/), phone: col(/tel|phone/), email: col(/mail/), custNo: col(/kunden.?nr|kundennummer|nr\.?$/) };
   if (ix.last < 0 && ix.company < 0) return toast('Keine Spalte „Nachname“ oder „Firma“ gefunden.', { err: true });
-  let n = 0; rows.slice(1).forEach(r => { const g = k => ix[k] >= 0 ? (r[ix[k]] || '').trim() : ''; if (!g('last') && !g('company')) return; if (data.customers.some(c => (g('email') && c.email === g('email')) || (c.last === g('last') && c.first === g('first') && c.company === g('company')))) return;
+  let n = 0; rows.slice(1).forEach(r => { const g = k => ix[k] >= 0 ? (r[ix[k]] || '').trim().replace(/^'(?=[=+\-@])/, '') : ''; if (!g('last') && !g('company')) return; if (data.customers.some(c => (g('email') && c.email === g('email')) || (c.last === g('last') && c.first === g('first') && c.company === g('company')))) return;
     data.customers.push(touch({ id: pid(), kind: g('company') ? 'firma' : 'privat', company: g('company'), first: g('first'), last: g('last'), street: g('street'), zip: g('zip'), city: g('city'), phone: g('phone'), email: g('email'), custNo: g('custNo') || 'K' + String(data.customers.length + 1001), created: today() })); n++; });
   save(); render(); toast(`${plural(n, 'Kunde', 'Kunden')} übernommen.`);
 };
@@ -1637,7 +1653,7 @@ function orderEditor(o) {
   const row = (it, i) => `<tr data-i="${i}"><td><input data-k="text" value="${esc(it.text)}" style="width:100%;min-width:200px;text-align:left"></td><td><input data-k="supNo" value="${esc(it.supNo || '')}" style="width:110px"></td><td><input data-k="qty" value="${esc(fmtNum(num(it.qty), num(it.qty) % 1 ? 2 : 0))}" style="width:64px;text-align:right"></td><td><input data-k="price" value="${esc(fmtNum(num(it.price), 2))}" style="width:90px;text-align:right"></td><td class="r" data-sum></td><td><button class="iconbtn" style="width:32px;height:32px" data-rm="${i}">${svg('trash')}</button></td></tr>`;
   const md = openModal({ title: o.no ? 'Bestellung ' + esc(o.no) : 'Neue Bestellung', xwide: true,
     body: `<form id="oF"><div class="fg c3"><div class="f"><label>Lieferant</label><select name="supplier">${supOpts('– bitte wählen –').map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(o.supplier) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div><div class="f"><label>Datum</label><input type="date" name="date" value="${esc(o.date)}"></div><div class="f"><label>Liefertermin erwartet</label><input type="date" name="expected" value="${esc(o.expected || '')}"></div><div class="f full"><label>Hinweis an den Lieferanten</label><input name="note" value="${esc(o.note || '')}" placeholder="z. B. Lieferung bitte bis 12 Uhr"></div></div></form>
-    <div class="sec-t" style="margin-top:12px"><h3>${svg('box')} Positionen</h3><div style="display:flex;gap:6px"><select id="oArt" class="btn btn-sm" style="max-width:320px"><option value="">+ Artikel …</option>${data.articles.filter(a => !a.inactive && tracksStock(a)).sort((a, b) => a.name.localeCompare(b.name, 'de')).map(a => `<option value="${a.id}">${esc(a.name)} (Bestand ${fmtNum(num(a.stock))})</option>`).join('')}</select><button class="btn btn-sm" id="oAdd">${svg('plus')} Freie Position</button></div></div>
+    <div class="sec-t" style="margin-top:12px"><h3>${svg('box')} Positionen</h3><div style="display:flex;gap:6px"><select id="oArt" aria-label="Artikel hinzufügen" class="btn btn-sm" style="max-width:320px"><option value="">+ Artikel …</option>${data.articles.filter(a => !a.inactive && tracksStock(a)).sort((a, b) => a.name.localeCompare(b.name, 'de')).map(a => `<option value="${a.id}">${esc(a.name)} (Bestand ${fmtNum(num(a.stock))})</option>`).join('')}</select><button class="btn btn-sm" id="oAdd">${svg('plus')} Freie Position</button></div></div>
     <div class="tbl-wrap" style="border:1px solid var(--line)"><table class="tbl mtable"><thead><tr><th>Artikel</th><th>Bestell-Nr.</th><th class="r">Menge</th><th class="r">EK netto</th><th class="r">Summe</th><th></th></tr></thead><tbody id="oItems"></tbody></table></div><p class="r"><b id="oTot"></b></p>`,
     foot: `${o.id ? `<button class="btn btn-red l" id="oDel">${svg('trash')} Löschen</button>` : ''}<button class="btn" id="oSave">Entwurf speichern</button><button class="btn btn-p" id="oSend">${svg('print')} Bestellen & drucken</button>` });
   const tb = $('#oItems', md), form = $('#oF', md);
@@ -2122,6 +2138,7 @@ function sicherungPruefen(s) {
       if (ids.has(String(id))) doppelt.add(String(id)); ids.add(String(id)); });
     if (doppelt.size) F(`${SICH_NAMEN[c]}: doppelte Kennung (ID) ${[...doppelt].slice(0, 3).join(', ')} – die Sicherung ist beschädigt.`);
   });
+  if (idPruefen(JSON.parse(JSON.stringify(d)), false)) F('Die Datei enthält unerlaubte Zeichen in Kennungen. Sie wurde verändert und wird nicht geladen.');
   if (fehler.length) return { fehler, warn };
   const L = c => (d[c] || []).filter(x => x && typeof x === 'object');
   L('docs').forEach(x => { const n = x.no || 'Entwurf';
@@ -2147,8 +2164,24 @@ const sicherungAbweisen = (r, was = 'Die Sicherung') => toast(`${was} wurde nich
 
 /* ---------- Sicherung ---------- */
 async function snapshot() { await flushSave(); const photos = {}; for (const [k, v] of photoCache) photos[k] = v; return { app: APPNAME, version: VERSION, demo: IS_DEMO, created: new Date().toISOString(), data, photos }; }
-ACTS.backup = async () => { const s = await snapshot(); downloadFile(`zackbuero_sicherung_${today()}.json`, JSON.stringify(s), 'application/json'); data.meta.lastBackup = new Date().toISOString(); save(); render(); toast('Sicherung gespeichert. Bitte an einem sicheren Ort aufbewahren.'); };
-async function readJsonFile() { const f = await pickFile('.json,application/json'); if (!f) return null; try { return JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine ZackBüro-Sicherung.', { err: true }); return null; } }
+ACTS.backup = async () => { const s = await snapshot(); try { downloadFile(`zackbuero_sicherung_${today()}.json`, sicherungBlob(s), 'application/json'); } catch (e) { return toast('Die Sicherung konnte nicht erstellt werden: ' + e.message, { err: true, ms: 12000 }); } data.meta.lastBackup = new Date().toISOString(); save(); render(); toast('Sicherung gespeichert. Bitte an einem sicheren Ort aufbewahren.'); };
+/* Sicherung als Datei: gültiges JSON, jeder Anhang in einer eigenen Zeile – so gibt es keine Größengrenze durch eine einzige Zeichenkette */
+function sicherungBlob(s) {
+  const { photos, ...rest } = s, teile = [JSON.stringify(rest).slice(0, -1) + ',"photos":{'];
+  Object.entries(photos || {}).forEach(([k, v], i) => teile.push('\n' + (i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)));
+  teile.push('\n}}'); return new Blob(teile, { type: 'application/json' });
+}
+let SICH_GRENZE = 200e6;
+async function sicherungLesen(f) {
+  if (f.size <= SICH_GRENZE) return JSON.parse(await f.text());
+  const rd = f.stream().pipeThrough(new TextDecoderStream()).getReader(); let teile = [], kopf = null, fertig = false;
+  const zeile = () => { const z = teile.join(''); teile = []; if (!kopf) { if (!z.endsWith('"photos":{')) throw new Error('Format'); kopf = JSON.parse(z + '}}'); } else if (z === '}}') fertig = true; else if (z) Object.assign(kopf.photos, JSON.parse('{' + z.replace(/^,/, '') + '}')); };
+  for (;;) { const { value, done } = await rd.read(); if (done) break; const st = value.split('\n'); st.forEach((t, i) => { teile.push(t); if (i < st.length - 1) zeile(); }); }
+  if (teile.join('')) zeile();
+  if (!kopf || !fertig) throw new Error('unvollständig');
+  return kopf;
+}
+async function readJsonFile() { const f = await pickFile('.json,application/json'); if (!f) return null; try { return await sicherungLesen(f); } catch (e) { toast('Die Datei ist keine ZackBüro-Sicherung.', { err: true }); return null; } }
 ACTS.restore = async () => {
   const s = await readJsonFile(); if (!s) return;
   const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr);
@@ -2173,13 +2206,22 @@ ACTS.restore = async () => {
   photoCache.clear(); fotos.forEach(([k, v]) => photoCache.set(k, v));
   data = neu; data.meta.setupDone = true; await flushSave(); applyTheme(); document.body.innerHTML = ''; render(); toast('Sicherung geladen.');
 };
-ACTS.syncOut = async () => { if (!data.meta.device.code) { toast('Bitte zuerst Name und Kürzel für dieses Gerät eintragen und speichern.', { err: true }); return; } const s = await snapshot(); s.sync = true; s.device = data.meta.device; downloadFile(`zackbuero_abgleich_${data.meta.device.code}_${today()}.json`, JSON.stringify(s), 'application/json'); toast('Abgleich-Datei erstellt. Jetzt auf dem anderen Gerät einlesen.'); };
+ACTS.syncOut = async () => { if (!data.meta.device.code) { toast('Bitte zuerst Name und Kürzel für dieses Gerät eintragen und speichern.', { err: true }); return; } const s = await snapshot(); s.sync = true; s.device = data.meta.device; try { downloadFile(`zackbuero_abgleich_${data.meta.device.code}_${today()}.json`, sicherungBlob(s), 'application/json'); } catch (e) { return toast('Die Abgleich-Datei konnte nicht erstellt werden: ' + e.message, { err: true, ms: 12000 }); } toast('Abgleich-Datei erstellt. Jetzt auf dem anderen Gerät einlesen.'); };
 ACTS.syncIn = async () => {
   const s = await readJsonFile(); if (!s) return;
   const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr, 'Die Abgleich-Datei');
   if (s.device?.code && s.device.code === data.meta.device.code) return toast('Diese Datei kommt von diesem Gerät selbst (gleiches Kürzel).', { err: true });
-  const code = s.device?.code || '?', neu = normalize(s.data), r = mergeData(data, neu, (data.meta.syncBase ||= {})[code], s.device?.name || 'anderes Gerät'); data.meta.syncBase[code] = syncBaseOf(neu);
-  for (const [k, v] of Object.entries(s.photos || {})) if (!photoCache.has(k)) { await store.set(k, v); photoCache.set(k, v); }
+  const code = s.device?.code || '?', neu = normalize(s.data), basis = syncBaseOf(neu), dazu = [];
+  await flushSave(); const kopie = JSON.parse(JSON.stringify(data)); let r;
+  try {
+    for (const [k, v] of Object.entries(s.photos || {})) if (String(k).startsWith('ph_') && typeof v === 'string' && !photoCache.has(k)) { await store.set(k, v); dazu.push([k, v]); }
+    r = mergeData(kopie, neu, (kopie.meta.syncBase ||= {})[code], s.device?.name || 'anderes Gerät'); kopie.meta.syncBase[code] = basis;
+    await store.set('data', kopie);
+  } catch (e) {
+    for (const [k] of dazu) { try { await store.del(k); } catch (e2) {} }
+    return toast(`Der Abgleich hat nicht geklappt (${e.name === 'QuotaExceededError' ? 'Speicher voll' : e.message}). Es wurde nichts geändert.`, { err: true, ms: 10000 });
+  }
+  dazu.forEach(([k, v]) => photoCache.set(k, v)); data = kopie;
   save(); render(); toast(`Abgleich fertig: ${r.added} neu, ${r.updated} aktualisiert, ${r.removed} gelöscht.${r.konflikte ? ` ${r.konflikte} Einträge waren auf beiden Geräten geändert – bitte unter „Sicherung & Abgleich“ prüfen.` : ''}`, { ms: r.konflikte ? 10000 : 6000 });
 };
 function mergeData(mine, theirs, basis, quelle = 'anderes Gerät') {
@@ -2338,7 +2380,7 @@ function nzMax(a, b) {
  */
 function nzMergeDoc(rd, replace) {
   nzStamp();
-  const R = rd.data || {}, Rt = rd.t || {}, Rd = rd.del || {};
+  const R = rd.data || {}, Rt = rd.t || {}, Rd = rd.del || {}; idPruefen(R, true);
   const LE = nzEntries(data), RE = nzEntries(R);
   const keys = new Set([...LE.keys(), ...RE.keys(), ...Object.keys(Rd), ...Object.keys(NZS.del)]);
   const T = {}, D = {}, val = new Map(); let push = false, hi = NZS.hi || 0;
@@ -2762,8 +2804,25 @@ function nzAct(a) {
   if (a === 'newcode') return nzConfirm('Neuen Zugangscode erzeugen? Alle anderen Geräte müssen danach den neuen Code eingeben.', 'Neuer Code').then(ok => { if (!ok) return; NZ.code = nzNewCode(); nzSave(); return nzStart(false).then(nzHostInfo); });
 }
 
+/* Nur ein Fenster arbeitet: das zuletzt geöffnete übernimmt, das ältere speichert noch kurz und hält dann an */
+const FENSTER_KEY = LS_PREFIX + 'fenster', FENSTER_ICH = pid(); let fensterZu = false;
+{
+  const _set = store.set, _del = store.del, _clear = store.clear, _render = render;
+  store.set = function (...a) { return fensterZu ? Promise.resolve() : _set.apply(this, a); };
+  store.del = function (...a) { return fensterZu ? Promise.resolve() : _del.apply(this, a); };
+  store.clear = function (...a) { return fensterZu ? Promise.resolve() : _clear.apply(this, a); };
+  render = function (...a) { if (!fensterZu) return _render.apply(this, a); };
+  window.addEventListener('storage', e => {
+    if (fensterZu || e.key !== FENSTER_KEY || !e.newValue || e.newValue === FENSTER_ICH) return;
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; store.set('data', data).catch(() => {}); }
+    fensterZu = true; net.on = false; clearTimeout(net.timer);
+    document.body.innerHTML = `<div class="ob"><div class="card"><h2>${APPNAME} ist in einem anderen Fenster offen</h2><p>Damit nichts überschrieben wird, arbeitet immer nur ein Fenster. Nicht gespeicherte Eingaben in diesem Fenster bitte neu eintragen.</p><button class="btn btn-p" id="hierWeiter">Hier weiterarbeiten</button></div></div>`;
+    document.getElementById('hierWeiter').onclick = () => location.reload();
+  });
+}
 async function boot() {
   await store.init();
+  try { const alt = localStorage.getItem(FENSTER_KEY); localStorage.setItem(FENSTER_KEY, FENSTER_ICH); if (alt) await new Promise(r => setTimeout(r, 300)); } catch (e) {}
   let saved; try { saved = await store.get('data'); } catch (e) { saved = null; }
   if (!saved && IS_DEMO) { saved = demoData(); saved.meta.setupDone = true; }
   data = normalize(saved || freshData());
