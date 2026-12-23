@@ -722,6 +722,16 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .f-pr{--fg:#111418;--foto:url(img/zackpresse-schreibtisch.jpg?v=2);--fl:200px;--fr:0px;--f1:40px;--f2:240px;--fp:right 62%;--fm:72%}
 .ff.f-zf{--fg:#141A1D;--foto:url(img/zackfilm-studio.jpg);--fl:430px;--fr:-112px;--f1:300px;--f2:378px;--fp:right 20%;--fm:75%}
 .ff.f-fw{--fg:#0E1F1D;--foto:url(img/fewoverwaltung-pro-vermieterin.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-vn{--fg:#101813;--foto:url(img/zackverein-vereinsfest.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-pz{--fg:#201418;--foto:url(img/zackpflege-zuhause.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-nf{--fg:#201110;--foto:url(img/zacknotfall-gewitter.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-mi{--fg:#1C1311;--foto:url(img/zackmiete-uebergabe.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-im{--fg:#201A0E;--foto:url(img/zackimker-obstwiese.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-hs{--fg:#15141E;--foto:url(img/zackhaus-baustelle.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-eu{--fg:#0F131D;--foto:url(img/zackeu-versand.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-dt{--fg:#221112;--foto:url(img/zackdart-spielabend.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-bs{--fg:#121A14;--foto:url(img/zackbossel-strasse.jpg);--fl:500px;--fr:0px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-ag{--fg:#0F191C;--foto:url(img/zackangel-steg.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
 .ff.fotohero{background:var(--fg)}
 .ff .ah.big h1{font-size:clamp(34px,3.9vw,56px)}@media (min-width:1341px){.ff .ah.big span{display:block;max-width:375px}}
 @media (min-width:1341px){
@@ -777,6 +787,16 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .f-wk .btn[href*="demo/"]{background:#0E6B5C;box-shadow:0 5px 0 #084038}
 .f-am .btn[href*="demo/"]{background:#0D5F73;box-shadow:0 5px 0 #073742}
 .f-fw .btn[href*="demo/"]{background:#0B6E63;box-shadow:0 5px 0 #06433C}
+.f-vn .btn[href*="demo/"]{background:#146C3A;box-shadow:0 5px 0 #0C4022}
+.f-pz .btn[href*="demo/"]{background:#B4436C;box-shadow:0 5px 0 #6C2840}
+.f-nf .btn[href*="demo/"]{background:#B42318;box-shadow:0 5px 0 #6C150E}
+.f-mi .btn[href*="demo/"]{background:#8E3320;box-shadow:0 5px 0 #551E13}
+.f-im .btn[href*="demo/"]{background:#9C6A05;box-shadow:0 5px 0 #5D3F03}
+.f-hs .btn[href*="demo/"]{background:#4C3FA0;box-shadow:0 5px 0 #2D2560}
+.f-eu .btn[href*="demo/"]{background:#12379A;box-shadow:0 5px 0 #0A215C}
+.f-dt .btn[href*="demo/"]{background:#C8202E;box-shadow:0 5px 0 #78131B}
+.f-bs .btn[href*="demo/"]{background:#2B7A3D;box-shadow:0 5px 0 #194924}
+.f-ag .btn[href*="demo/"]{background:#0B6E8F;box-shadow:0 5px 0 #064255}
 .f-jg .btn[href*="demo/"]{background:#3B6B2C;box-shadow:0 5px 0 #20401A}
 .f-rs .btn[href*="demo/"]{background:#8A5226;box-shadow:0 5px 0 #4F2D13}
 .f-hf .btn[href*="demo/"]{background:#A8501A;box-shadow:0 5px 0 #5E2B0C}
