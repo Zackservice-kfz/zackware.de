@@ -693,7 +693,7 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .ff.fa{--fg:#201418;--foto:url(img/zackanwalt-kanzlei.jpg);--fl:446px;--fr:-150px;--f1:310px;--f2:392px;--fp:right 20%;--fm:75%}
 .ff.fp{--fg:#10201F;--foto:url(img/zackplan-architektin.jpg);--fl:372px;--fr:-165px;--f1:240px;--f2:320px;--fp:right 20%;--fm:75%}
 .ff.fel{--fg:#131A21;--foto:url(img/zackelektro-buero.jpg);--fl:352px;--fr:-185px;--f1:222px;--f2:300px;--fp:right 20%;--fm:75%}
-.ff.f-bu{--fg:#0F1A29;--foto:url(img/zackbuero-chefin.jpg);--fl:430px;--fr:-112px;--f1:300px;--f2:378px;--fp:right 20%;--fm:75%}
+.ff.f-bu{--fg:#0F1A29;--foto:url(img/zackbuero-chefin.jpg?v=2);--fl:430px;--fr:-112px;--f1:300px;--f2:378px;--fp:right 20%;--fm:75%}
 .ff.f-hp{--fg:#16122A;--foto:url(img/zackhaus-pro-energieberater.jpg);--fl:535px;--fr:-7px;--f1:405px;--f2:483px;--fp:right 20%;--fm:75%}
 .ff.f-mp{--fg:#171D22;--foto:url(img/zackmiete-pro-vermieter.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
 .ff.f-be{--fg:#0E2025;--foto:url(img/zackbetreuer-buero.jpg);--fl:430px;--fr:-112px;--f1:300px;--f2:378px;--fp:right 20%;--fm:75%}
