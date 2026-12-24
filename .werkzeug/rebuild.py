@@ -11,7 +11,7 @@ e = lambda s: html.escape(str(s), quote=True)
 # ---------- Welten (Sortierung der Apps) ----------
 WORLDS = [
   ('firma', 'Firma & Handwerk', 'Für Betriebe, die anpacken', 'Angebote, Aufträge, Rechnungen, Lager und Kunden – für Handwerk, Kfz- und PC-Werkstatt, Handel und das ganze Büro.', '#E2541B', '#FF9A3D', 'brief',
-   ['zackbuero', 'zackservice', 'zackservice-kfz', 'zackelektro', 'zackplan', 'zackwerkstatt-it', 'hausmeister-pro', 'zackhandel', 'zackvertrieb', 'zackbestatter']),
+   ['zackbuero', 'zackservice', 'zackservice-kfz', 'zackelektro', 'zackplan', 'zackwerkstatt-it', 'hausmeister-pro', 'zackhandel', 'zackvertrieb', 'zackbestatter', 'zackpyro']),
   ('kreativ', 'Kreative & Freischaffende', 'Für Film, Text und Social Media', 'Für Filmemacher, Autoren, Journalisten und Creator: vom ersten Einfall über Drehbuch und Drehplan bis zur Rechnung und Buchhaltung – dein Stoff bleibt auf deinem Rechner.', '#155E6B', '#7FD3DF', 'spark',
    ['zackfilm', 'zackcreator', 'zackpresse']),
   ('normen', 'Normen & Nachweise', 'Für alle, die Prüfer erwarten', 'Qualitätsmanagement nach ISO, Fristen und Unterweisungen für Amt und Prüfer, EU-Pflichten wie Produktsicherheit, Verpackung und KI-Schulung: alles dokumentiert, mit Nachweis auf Knopfdruck – ohne Cloud.', '#0F766E', '#5EEAD4', 'shield',
@@ -159,7 +159,7 @@ def box(s, cls='', lazy=True, pre='', link=True):
             f'<span class="cv-shot"><img src="{pre}img/{a["shot"]}" alt=""{ld}></span>'
             f'<span class="cv-seal">Kein<br>Abo</span>{neu}</span>'
             f'<span class="f sd"><b>{e(a["name"])}</b><i>ZackWare</i></span><span class="f tp"></span><span class="f sl"></span><span class="f bk"></span></span>'
-            f'<span class="ptag"><b>{e(a["price"])}</b><small>einmalig</small></span></{tag}>')
+            f'<span class="ptag"><b>{e(a["price"])}</b><small>{"kein Abo" if a["price"] == "Auf Anfrage" else "einmalig"}</small></span></{tag}>')
 
 def spans():
     """Breite der Schaukästen (von 26 Spalten): mehr als 5 Apps = ganze Breite, sonst zu zweit nach Anzahl der Apps."""
@@ -215,7 +215,7 @@ BON_ZW = (f'<div class="bon zw" data-tilt><div class="bon-h">{LOGO}<b>ZACKWARE</
 
 # Apps mit Netz-Funktion (mehrere PCs im eigenen Netz, ohne Aufpreis) – nur Apps, die es wirklich können
 NETZ = ['zackservice-kfz', 'zackbuero', 'zackservice', 'zackelektro', 'hausmeister-pro', 'zackhandel', 'zackvertrieb', 'zackplan',
-        'zackwerkstatt-it', 'zackamt', 'zackeu', 'zackhaus-pro', 'zackmiete-pro', 'zackpflege-pro', 'reitstall-pro', 'fewoverwaltung-pro', 'zackprojekt-pro', 'zackanwalt', 'zackbetreuer', 'zackgutachter', 'zackqm', 'zackbestatter', 'zackgast-pro']
+        'zackwerkstatt-it', 'zackamt', 'zackeu', 'zackhaus-pro', 'zackmiete-pro', 'zackpflege-pro', 'reitstall-pro', 'fewoverwaltung-pro', 'zackprojekt-pro', 'zackanwalt', 'zackbetreuer', 'zackgutachter', 'zackqm', 'zackbestatter', 'zackgast-pro', 'zackpyro']
 NETZ_SVG = ('<svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
             '<rect x="62" y="6" width="96" height="42" rx="5"/><path d="M98 58h24M110 48v10"/>'
             '<rect x="8" y="76" width="44" height="30" rx="4"/><rect x="88" y="76" width="44" height="30" rx="4"/><rect x="168" y="76" width="44" height="30" rx="4"/>'
@@ -283,7 +283,7 @@ def index():
              ('devices', 'PC, Tablet und Handy', 'Im Browser starten oder als App aufs Handy holen.'),
              ('person', 'Persönlich erreichbar', 'Kein Callcenter. Du schreibst direkt dem, der die App gebaut hat.')]
     spec = ''.join(f'<div><b>{I(i)}{t}</b><p>{x}</p></div>' for i, t, x in feats)
-    min_p = min(pnum(A[s]['price']) for s in ORDER)
+    min_p = min(pnum(A[s]['price']) for s in ORDER if s != 'zackpyro')
     hero = (f'<section class="hero"><div class="wrap"><div class="htxt"><span class="over">ZackWare · Software aus Ostfriesland</span>'
             f'<h1>Software, die dir <span class="mk">gehört.{MARK}</span><span class="l2">Einmal kaufen. Für immer nutzen.</span></h1>'
             f'<form class="zs-hero" id="app-finden" data-zs-hero role="search"><span class="zs-new">Neu</span><label class="zs-hl" for="zs-hq">{I("spark")} <b>App-Finder:</b> Sag mir einfach, was du brauchst.</label>'
@@ -422,7 +422,7 @@ def warm(c):
     h_, s_, _ = colorsys.rgb_to_hsv(r_, g_, b_)
     return s_ > .4 and 12 <= h_ * 360 <= 65
 
-ANFRAGE = ['zackgast-pro']  # nur auf Anfrage: kein Test-/Bestellknopf, nicht im Bestellformular
+ANFRAGE = ['zackgast-pro', 'zackpyro']  # nur auf Anfrage: kein Test-/Bestellknopf, nicht im Bestellformular
 
 def frame(path, pre):
     s = rd(path); s = HDR.sub(lambda m: header(pre), s, 1); s = FTR.sub(lambda m: footer(pre), s, 1); s = SCR.sub(lambda m: SCRIPT, s, count=1)

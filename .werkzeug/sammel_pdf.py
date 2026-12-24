@@ -51,7 +51,7 @@ for n,pr in enumerate(pairs):
     for s in pr:
         a=AA[s];w=WOF[s];bl,fo,lead=info(s)
         blocks+=f'''<div class="app" style="--wc:{w[4]};--ac:{a["color"]}"><div class="wl2">{e(w[1])}</div><div class="ah"><img src="{img(s+"-icon.png")}"><div><h2>{e(a["name"])}</h2><span>{e(a["tagline"])}</span></div><div class="pr"><b>{e(a["price"])}</b><small>einmalig · kein Abo</small></div></div>
-<p class="ld">{e(lead)}</p><div class="body"><img class="shot" src="{img(a["shot"])}"><ul>{"".join(f"<li>{e(x)}</li>" for x in bl)}</ul></div>{f'<p class="for"><b>Für:</b> {e(fo)}</p>' if fo else ''}<p class="web">{"Flyer und Anleitung" if s=="zackgast-pro" else "Demo, Flyer und Anleitung"}: <b>zackware.de/apps/{s}.html</b></p></div>'''
+<p class="ld">{e(lead)}</p><div class="body"><img class="shot" src="{img(a["shot"])}"><ul>{"".join(f"<li>{e(x)}</li>" for x in bl)}</ul></div>{f'<p class="for"><b>Für:</b> {e(fo)}</p>' if fo else ''}<p class="web">{"Flyer und Anleitung" if s in ("zackgast-pro","zackpyro") else "Demo, Flyer und Anleitung"}: <b>zackware.de/apps/{s}.html</b></p></div>'''
     pages.append(f'<section class="pg"><div class="kick">DIE APPS · {" & ".join(dict.fromkeys(WOF[s][1].upper() for s in pr))}</div>{blocks}<div class="pf">© 2026 Michael Gieser – Osteel<span>{n+3}</span></div></section>')
 plist=''.join(f'<div class="pg2"><h4 style="color:{w[4]}">{e(w[1])}</h4>'+''.join(f'<div class="pl"><span><b>{e(AA[s]["name"])}</b><small>{e(AA[s]["tagline"])}</small></span><em>{e(AA[s]["price"])}</em></div>' for s in w[7])+'</div>' for w in WORLDS)
 last=f'''<section class="pg"><div class="kick">PREISE & KONTAKT</div><h2>Einmal kaufen. <em>Für immer nutzen.</em></h2><div class="lc"><div><h3>Alle Preise auf einen Blick</h3><p class="sm">Einmalig, inkl. Anleitung und Windows-Programm (ZackGast: Browser und Handy) – kein Abo, keine monatlichen Kosten.</p>{plist}</div>
@@ -87,6 +87,7 @@ i{font-style:normal;background:#e2541b;color:#fff;font-size:8px;border-radius:8p
 .pg2 h4{font-size:10px;margin:1.1mm 0 .3mm}.pl{display:flex;justify-content:space-between;align-items:center;font-size:9px;line-height:1.3;border-bottom:1px dotted #ccd;padding:.27mm 0}.pl small{color:#6b778c;margin-left:2mm;font-size:8.5px}.pl em{font-style:normal;font-weight:800}
 .st{display:flex;gap:3mm;margin-bottom:3mm;font-size:10px;color:#4a5568}.st i{margin:0;width:7mm;height:7mm;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none;padding:0}.st b{display:block;color:#1b2433;font-size:11px}
 .box{background:#ECEFF3;border-radius:7px;padding:3mm;font-size:10px;margin:3mm 0;color:#4a5568}.box b{display:block;color:#1b2433}
-.dk{background:#0f2a4a;color:#fff;border-radius:10px;padding:5mm;margin-top:4mm}.dk h3{color:#fff;margin:0 0 2mm;font-size:18px}.dk p{font-size:10.5px;line-height:1.6;color:#c9d6e8;margin:0}.dk b{color:#fff}'''
+.dk{background:#0f2a4a;color:#fff;border-radius:10px;padding:5mm;margin-top:4mm}.dk h3{color:#fff;margin:0 0 2mm;font-size:18px}.dk p{font-size:10.5px;line-height:1.6;color:#c9d6e8;margin:0}.dk b{color:#fff}
+.pg2 h4{margin-top:1mm!important;margin-bottom:.3mm!important}.pl{padding-top:0!important;padding-bottom:0!important;line-height:1.22!important}'''
 open(R+'.werkzeug/sammel.html','w').write(f'<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><style>{css}</style></head><body>{"".join(pages)}</body></html>')
 print(len(pages),'pages')

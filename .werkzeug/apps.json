@@ -468,5 +468,15 @@
  "shot": "zackpresse-start.jpg",
  "text": "Recherche, Belege, Schreiben, Anfragen und Büro in einer App. Für freie Journalisten, Lokalredaktionen, Investigativ und Doku.",
  "price": "249 €"
-}
+},
+ {
+  "slug": "zackpyro",
+  "color": "#1d6396",
+  "name": "ZackPyro",
+  "new": true,
+  "tagline": "Für Feuerwerk, Sprengung, Räumung",
+  "shot": "zackpyro-start.jpg",
+  "text": "Ein Einsatz. Alle Papiere. Ein Programm. Von der Anzeige beim Amt über Lager und Buch bis zur Rechnung.",
+  "price": "Auf Anfrage"
+ }
 ]
