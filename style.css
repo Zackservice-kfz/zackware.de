@@ -722,6 +722,7 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .f-pr{--fg:#111418;--foto:url(img/zackpresse-schreibtisch.jpg?v=2);--fl:200px;--fr:0px;--f1:40px;--f2:240px;--fp:right 62%;--fm:72%}
 .ff.f-zf{--fg:#141A1D;--foto:url(img/zackfilm-studio.jpg);--fl:430px;--fr:-112px;--f1:300px;--f2:378px;--fp:right 20%;--fm:75%}
 .ff.f-fw{--fg:#0E1F1D;--foto:url(img/fewoverwaltung-pro-vermieterin.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-zg{--fg:#0C201C;--foto:url(img/zackgast-camping.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
 .ff.f-vn{--fg:#101813;--foto:url(img/zackverein-vereinsfest.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
 .ff.f-pz{--fg:#201418;--foto:url(img/zackpflege-zuhause.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
 .ff.f-nf{--fg:#201110;--foto:url(img/zacknotfall-gewitter.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
@@ -787,6 +788,7 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .f-wk .btn[href*="demo/"]{background:#0E6B5C;box-shadow:0 5px 0 #084038}
 .f-am .btn[href*="demo/"]{background:#0D5F73;box-shadow:0 5px 0 #073742}
 .f-fw .btn[href*="demo/"]{background:#0B6E63;box-shadow:0 5px 0 #06433C}
+.f-zg .btn[href*="demo/"]{background:#0F766E;box-shadow:0 5px 0 #07433E}
 .f-vn .btn[href*="demo/"]{background:#146C3A;box-shadow:0 5px 0 #0C4022}
 .f-pz .btn[href*="demo/"]{background:#B4436C;box-shadow:0 5px 0 #6C2840}
 .f-nf .btn[href*="demo/"]{background:#B42318;box-shadow:0 5px 0 #6C150E}

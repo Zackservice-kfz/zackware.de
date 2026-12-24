@@ -2700,5 +2700,6 @@
    "Steuer",
    "Agentur"
   ]
- }
+ },
+ "zackgast": {"wer": ["campingplatz", "campingplatzbetreiber", "pension", "gästehaus", "hotel", "hotelbetreiber", "platzwart", "stellplatz"], "was": ["platzkarte", "belegungsplan", "buchung", "zimmer", "stellplätze", "kurtaxe", "meldeschein", "kassenbuch", "dauercamper"], "auch": ["wohnmobil", "zeltplatz", "übernachtung", "gäste", "rezeption"]}
 }

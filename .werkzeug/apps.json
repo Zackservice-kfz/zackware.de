@@ -70,6 +70,16 @@
   "price": "149 €"
  },
  {
+  "slug": "zackgast",
+  "color": "#0f6b63",
+  "name": "ZackGast",
+  "new": true,
+  "tagline": "Für Campingplatz und Pension",
+  "shot": "zackgast-start.jpg",
+  "text": "Dein Platz. Alles im Blick. Karte, Buchungen, Rechnungen, Kassenbuch und Betrieb in einer App.",
+  "price": "349 €"
+ },
+ {
   "slug": "hufschmied-pro",
   "color": "#8E4515",
   "name": "Hufschmied Pro",

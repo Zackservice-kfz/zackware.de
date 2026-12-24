@@ -19,7 +19,7 @@ WORLDS = [
   ('recht', 'Kanzlei & Recht', 'Für Anwälte, Betreuer und Sachverständige', 'Für Anwälte, Berufsbetreuer, Nachlasspfleger und Sachverständige: Fristen, Akten, Gutachten, Vergütung nach RVG, VBVG und JVEG, Berichte und Rechnungslegung. Die Daten bleiben im Büro, keine Cloud.', '#8B1E3F', '#E7C75A', 'scale',
    ['zackanwalt', 'zackbetreuer', 'zackgutachter']),
   ('vermieten', 'Vermieten & Gäste', 'Für Vermieter und Gastgeber', 'Mieter, Gäste, Buchungen, Kaution und Nebenkosten – ohne Zettelwirtschaft.', '#0E8C7E', '#38C9B2', 'house',
-   ['zackmiete', 'zackmiete-pro', 'fewoverwaltung-pro']),
+   ['zackmiete', 'zackmiete-pro', 'fewoverwaltung-pro', 'zackgast']),
   ('energie', 'Haus & Energie', 'Für Hausbesitzer und Energieberater', 'Sanieren mit Plan: die richtige Reihenfolge, ehrliche Kosten, KfW- und BAFA-Förderung mit allen Fristen – und Handwerker-Angebote, die man vergleichen kann.', '#4C3FA0', '#FFC233', 'bolt',
    ['zackhaus', 'zackhaus-pro']),
   ('pflege', 'Pflege & Familie', 'Für Familien und Betreuungsdienste', 'Pflege zu Hause, Alltagsbegleitung und Vorsorge: Leistungen der Pflegekasse im Blick, Pflegetagebuch, Einsätze mit Abrechnung – und der verschlüsselte Notfall-Ordner für die Familie.', '#B4436C', '#FF8FB1', 'heart',
@@ -59,7 +59,7 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 63  # nach Stil-Änderungen hochzählen
+CSSV = 64  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
@@ -317,7 +317,7 @@ def index():
            f'<div class="mpx-n">{NETZ_SVG}<span class="mpx-p">je weiterer PC<b>0,00 €</b></span></div></div>'
            f'<p class="hint">Rechenbeispiel: {MONAT} € pro Nutzer und Monat bei jährlicher Zahlung – ein üblicher Preis für Branchensoftware im Abo. Neue Funktionen gibt es mit dem freiwilligen Update-Paket – die App läuft aber auch ohne weiter.</p></div></section>')
     preise = (f'<section class="sec" id="preise"><div class="wrap"><div class="rv"><span class="over">Preisliste</span><h2>Alle Preise. Ohne Sternchen.</h2>'
-              f'<p class="lead">Einmalpreis mit Anleitung und Windows-Programm. Mehrere Apps? Dann gibt es einen fairen Paketpreis.</p></div><div class="plist">{plist()}</div></div></section>')
+              f'<p class="lead">Einmalpreis mit Anleitung und Windows-Programm (ZackGast: Browser und Handy). Mehrere Apps? Dann gibt es einen fairen Paketpreis.</p></div><div class="plist">{plist()}</div></div></section>')
     me = (f'<section class="sec" id="ueber-mich"><div class="wrap me"><figure class="polaroid rv"><span class="tape a"></span><span class="tape b"></span>'
           f'<img src="img/michael.jpg" alt="Michael Gieser in Osteel" width="640" height="800" loading="lazy"><figcaption>Moin aus Osteel!</figcaption></figure>'
           f'<div class="rv"><span class="over">Über mich</span><h2>Gebaut von einem, der selbst geschraubt hat.</h2>'
@@ -594,7 +594,7 @@ f.addEventListener('submit',function(e){e.preventDefault();var err=$('#oerr');er
   err.innerHTML=esc(m)+' <a href="mailto:service@zackware.de?subject='+encodeURIComponent((mode==='kaufen'?'Bestellung: ':'Testversion: ')+v.apps.join(', '))+'&body='+encodeURIComponent(mailText(v))+'">Dann einfach per E-Mail schicken →</a>';err.hidden=false})});
 function done(v){d.body.classList.add('sent');var s=$('#odone');
  $('#dname').textContent=v.name.split(' ')[0];$('#dmail').textContent=v.email;$('#dwas').textContent=mode==='kaufen'?'Deine Bestellung':'Deine Anfrage für die Testversion';
- $('#dnext').innerHTML=mode==='kaufen'?'<li><b>Ich melde mich</b> – meist am selben Tag, spätestens in 24 Stunden.</li><li><b>Du bekommst die Rechnung</b>'+(v.apps.length>1?' – bei mehreren Apps mit Paketpreis':'')+'.</li><li><b>Nach Zahlung</b> kommt dein Paket mit App, Windows-Programm, Anleitung und Freischalt-Schlüssel.</li>'
+ $('#dnext').innerHTML=mode==='kaufen'?'<li><b>Ich melde mich</b> – meist am selben Tag, spätestens in 24 Stunden.</li><li><b>Du bekommst die Rechnung</b>'+(v.apps.length>1?' – bei mehreren Apps mit Paketpreis':'')+'.</li><li><b>Nach Zahlung</b> kommt dein Paket mit App, Windows-Programm (ZackGast: Browser und Handy), Anleitung und Freischalt-Schlüssel.</li>'
   :'<li><b>Ich schicke dir die Testversion</b> – meist am selben Tag.</li><li><b>14 Tage voll nutzen</b> – mit deinen echten Daten, die bleiben auch nach dem Kauf.</li><li><b>Gefällt sie dir?</b> Dann bekommst du einen Schlüssel – fertig. Kein Abo, keine Kündigung.</li>';
  $('#bstamp').textContent=mode==='kaufen'?'Bestellt':'Angefragt';f.hidden=true;s.hidden=false;s.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'})}
 setMode(mode);
@@ -616,12 +616,12 @@ def bestellen():
     form = f'''<form id="of" class="ofrm" data-url="{ORDER_URL}" novalidate>
 <section class="ost" id="s1"><h2><i>1</i> Was möchtest du?</h2><div class="modes">
 <label class="mode m-t"><input type="radio" name="mode" value="testen" checked><span class="mi">{I("spark")}</span><b>Erst mal testen</b><small>14 Tage kostenlos – voll nutzbar, mit deinen echten Daten. Die bleiben auch nach dem Kauf.</small><em>0,00 €</em></label>
-<label class="mode m-k"><input type="radio" name="mode" value="kaufen"><span class="mi">{I("check")}</span><b>Gleich kaufen</b><small>Kauflizenz – einmal zahlen, für immer nutzen. Mit Windows-Programm und Anleitung.</small><em>kein Abo</em></label></div></section>
+<label class="mode m-k"><input type="radio" name="mode" value="kaufen"><span class="mi">{I("check")}</span><b>Gleich kaufen</b><small>Kauflizenz – einmal zahlen, für immer nutzen. Mit Anleitung und Windows-Programm (ZackGast: Browser und Handy).</small><em>kein Abo</em></label></div></section>
 <section class="ost" id="s2"><h2><i>2</i> Welche Apps?</h2><p class="osub">Antippen legt sie auf den Kassenbon. Mehrere Apps? Dann gibt es einen fairen Paketpreis.</p>
 <div class="otools"><label class="osrch">{I("search")}<input id="oq" type="search" placeholder="Suchen, z. B. Rechnung, Pferd, Verein …" aria-label="Apps suchen"></label><div class="owcs">{wsel}</div></div>
 <div class="picks">{picks}</div><p class="dim" id="onone" hidden>Keine App gefunden. Deine Branche fehlt? Schreib es unten in die Nachricht – ich baue dir die passende App.</p></section>
 <section class="ost" id="s3"><h2><i>3</i> <span class="only-k">Wie willst du sie bekommen?</span><span class="only-t">Wo willst du testen?</span></h2>
-<div class="only-k opts"><label class="opt"><input type="checkbox" checked disabled><span><b>Download per E-Mail</b><small>App, Windows-Programm, Handy-App, Anleitung und Schlüssel – immer dabei</small></span></label>
+<div class="only-k opts"><label class="opt"><input type="checkbox" checked disabled><span><b>Download per E-Mail</b><small>App, Windows-Programm (außer ZackGast), Handy-App, Anleitung und Schlüssel – immer dabei</small></span></label>
 <label class="opt"><input type="checkbox" id="ostick"><span><b>Zusätzlich auf USB-Stick per Post</b><small>Alles fertig drauf, auch zum Arbeiten direkt vom Stick</small></span></label>
 <label class="opt"><input type="checkbox" id="oupd"><span><b>Update-Paket dazu</b><small>Neue Funktionen und Anpassungen an neue Vorschriften – freiwillig</small></span></label></div>
 <div class="only-t opts chipsel">{"".join(f'<label class="opt sm"><input type="checkbox" name="geraet" value="{x}"><span><b>{x}</b></span></label>' for x in ["Windows-PC", "Mac", "Tablet", "Handy"])}</div></section>

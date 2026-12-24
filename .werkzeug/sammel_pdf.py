@@ -17,7 +17,7 @@ while i<len(CW):
 TH=set();i=0
 while i<len(CW):
     j=i
-    while j<len(CW) and len(CW[j][7])<=3: j+=1
+    while j<len(CW) and len(CW[j][7])<=4: j+=1
     if j-i>=3 and (j-i)%2: TH.update(w[0] for w in CW[i:i+3])
     i=max(j,i+1)
 e=lambda x:html.escape(str(x))
@@ -36,7 +36,7 @@ pno={}
 for n,pr in enumerate(pairs):
     for s in pr:pno[s]=n+3
 cover=f'''<section class="pg cover"><div class="kick">SOFTWARE AUS OSTFRIESLAND</div><h1>Weniger Büro.<br><em>Mehr Feierabend.</em></h1>
-<p class="lead">{len(ORDER)} Apps, die deine Arbeit kennen: Handwerk, Werkstatt, Hausmeister, Handel, Vertrieb, Kanzlei, Betreuung, Sachverständige, Qualitätsmanagement und Prüfer, Vermietung, Ferienwohnung, Pflege zu Hause, Sanierung und Förderung, Hof und Stall, Pferd, Jagd, Imkerei, Vereine, Feuerwehr, Content Creator – und IT.</p>
+<p class="lead">{len(ORDER)} Apps, die deine Arbeit kennen: Handwerk, Werkstatt, Hausmeister, Handel, Vertrieb, Kanzlei, Betreuung, Sachverständige, Qualitätsmanagement und Prüfer, Vermietung, Ferienwohnung, Camping, Pflege zu Hause, Sanierung und Förderung, Hof und Stall, Pferd, Jagd, Imkerei, Vereine, Feuerwehr, Content Creator – und IT.</p>
 <div class="wl">{''.join(f'<div class="wg{(' third' if w[0] in TH else ' half') if len(w[7]) <= 4 else ''}{' q' if len(w[7]) == 4 else ''}" style="--wc:{w[4]}"><h4>{e(w[1])}</h4><div class="ic"{' style="grid-template-columns:repeat(%d,1fr)"' % len(w[7]) if 6 < len(w[7]) <= 9 else ''}>'+''.join(f'<div><img src="{img(s+"-icon.png")}"><b>{e(AA[s]["name"])}</b><small>{e(AA[s]["tagline"])}</small></div>' for s in w[7])+'</div></div>' for w in CW)}</div>
 <div class="ticks"><span>✓ Kein Abo</span><span>✓ Läuft ohne Internet</span><span>✓ Daten bleiben bei dir</span><span>✓ PC · Tablet · Handy</span></div>
 <div class="cf"><div><h2>Einmal kaufen.<br><em>Für immer nutzen.</em></h2><p>Ab 149 € – einmalig, ohne Abo.</p></div><div class="ct"><b>Michael Gieser · Osteel</b><br>WhatsApp @zacksoftware<br>service@zackware.de<br>zackware.de</div></div></section>'''
@@ -54,7 +54,7 @@ for n,pr in enumerate(pairs):
 <p class="ld">{e(lead)}</p><div class="body"><img class="shot" src="{img(a["shot"])}"><ul>{"".join(f"<li>{e(x)}</li>" for x in bl)}</ul></div>{f'<p class="for"><b>Für:</b> {e(fo)}</p>' if fo else ''}<p class="web">Demo, Flyer und Anleitung: <b>zackware.de/apps/{s}.html</b></p></div>'''
     pages.append(f'<section class="pg"><div class="kick">DIE APPS · {" & ".join(dict.fromkeys(WOF[s][1].upper() for s in pr))}</div>{blocks}<div class="pf">© 2026 Michael Gieser – Osteel<span>{n+3}</span></div></section>')
 plist=''.join(f'<div class="pg2"><h4 style="color:{w[4]}">{e(w[1])}</h4>'+''.join(f'<div class="pl"><span><b>{e(AA[s]["name"])}</b><small>{e(AA[s]["tagline"])}</small></span><em>{e(AA[s]["price"])}</em></div>' for s in w[7])+'</div>' for w in WORLDS)
-last=f'''<section class="pg"><div class="kick">PREISE & KONTAKT</div><h2>Einmal kaufen. <em>Für immer nutzen.</em></h2><div class="lc"><div><h3>Alle Preise auf einen Blick</h3><p class="sm">Einmalig, inkl. Anleitung und Windows-Programm – kein Abo, keine monatlichen Kosten.</p>{plist}</div>
+last=f'''<section class="pg"><div class="kick">PREISE & KONTAKT</div><h2>Einmal kaufen. <em>Für immer nutzen.</em></h2><div class="lc"><div><h3>Alle Preise auf einen Blick</h3><p class="sm">Einmalig, inkl. Anleitung und Windows-Programm (ZackGast: Browser und Handy) – kein Abo, keine monatlichen Kosten.</p>{plist}</div>
 <div><h3>So einfach geht's</h3><div class="st"><i>1</i><div><b>Melden</b>WhatsApp oder E-Mail – sag kurz, was du machst.</div></div><div class="st"><i>2</i><div><b>Demo testen</b>Kostenlose Demo mit Beispieldaten auf zackware.de – ohne Anmeldung.</div></div><div class="st"><i>3</i><div><b>Kaufen</b>Einmal zahlen. Du bekommst App, Anleitung und auf Wunsch den USB-Stick.</div></div><div class="st"><i>4</i><div><b>Loslegen</b>Ich helfe beim Einrichten – persönlich, ohne Callcenter.</div></div>
 <div class="box"><b>Mehrere Apps?</b>Für zwei oder mehr Apps mache ich dir einen fairen Paketpreis.</div><div class="box"><b>Updates</b>Neue Funktionen und Anpassungen an neue Vorschriften gibt es mit dem freiwilligen Update-Paket.</div>
 <div class="dk"><h3>Erst testen,<br><em>dann entscheiden.</em></h3><p>Michael Gieser · Kleiner Weg 5 · 26529 Osteel<br>WhatsApp <b>@zacksoftware</b><br>E-Mail <b>service@zackware.de</b><br>Web <b>zackware.de</b></p></div></div></div><div class="pf">© 2026 Michael Gieser – Osteel<span>{len(pairs)+3}</span></div></section>'''
@@ -66,7 +66,7 @@ h1{font-size:40px;line-height:1.02;margin:0 0 4mm;letter-spacing:-.6px}h1 em,h2 
 h2{font-size:22px;margin:0 0 2mm;letter-spacing:-.3px}h3{font-size:14px;margin:5mm 0 2.5mm}
 .lead{font-size:12.5px;color:#4a5568;line-height:1.5;margin:0 0 5mm;max-width:170mm}
 .cover{background:linear-gradient(180deg,#fff 0,#fff 80%,#ECEFF3 100%)}
-.wl{display:grid;grid-template-columns:repeat(6,1fr);gap:1.8mm 6mm;margin-top:2mm}.wg{grid-column:span 6}.wg.half{grid-column:span 3}.wg.third{grid-column:span 2}.wg.half .ic{grid-template-columns:repeat(3,1fr)!important}.wg.half.q .ic{grid-template-columns:repeat(4,1fr)!important}.wg{border-left:4px solid var(--wc);padding-left:3mm}.wg h4{margin:0 0 1mm;font-size:12px;color:var(--wc);letter-spacing:.3px}
+.wl{display:grid;grid-template-columns:repeat(6,1fr);gap:.9mm 6mm;margin-top:.5mm}.wg{grid-column:span 6}.wg.half{grid-column:span 3}.wg.third{grid-column:span 2}.wg.half .ic{grid-template-columns:repeat(3,1fr)!important}.wg.half.q .ic{grid-template-columns:repeat(4,1fr)!important}.wg{border-left:4px solid var(--wc);padding-left:3mm}.wg h4{margin:0 0 1mm;font-size:12px;color:var(--wc);letter-spacing:.3px}
 .wg .ic{display:grid;grid-template-columns:repeat(6,1fr);gap:2mm}.wg .ic div{display:flex;flex-direction:column;align-items:flex-start;font-size:9px;line-height:1.25}.wg .ic img{width:8mm;height:8mm;border-radius:2mm;margin-bottom:.6mm}.wg .ic b{font-size:9.5px}.wg .ic small{color:#6b778c;font-size:8px}
 .ticks{display:flex;gap:4mm;margin:3mm 0;font-size:11px;font-weight:600;color:#1e7a4a}
 .cf{position:absolute;left:14mm;right:14mm;bottom:8mm;display:flex;justify-content:space-between;align-items:flex-end;border-top:2px solid #f28c18;padding-top:3mm}.cf h2{font-size:21px}.cf p{margin:0;font-size:12px}.ct{text-align:right;font-size:11px;line-height:1.5}
