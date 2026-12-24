@@ -80,6 +80,16 @@
   "price": "349 €"
  },
  {
+   "slug": "zackgast-pro",
+   "color": "#4f46e5",
+   "name": "ZackGast Pro",
+   "new": true,
+   "tagline": "Das Windows-Programm für Gastgeber",
+   "shot": "zackgast-pro-start.jpg",
+   "text": "Dein Haus. Dein Platz. Ein Programm. Belegung, Rechnungen und Statistik auf mehreren PCs.",
+   "price": "499 €"
+ },
+ {
   "slug": "hufschmied-pro",
   "color": "#8E4515",
   "name": "Hufschmied Pro",

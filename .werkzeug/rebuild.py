@@ -19,7 +19,7 @@ WORLDS = [
   ('recht', 'Kanzlei & Recht', 'Für Anwälte, Betreuer und Sachverständige', 'Für Anwälte, Berufsbetreuer, Nachlasspfleger und Sachverständige: Fristen, Akten, Gutachten, Vergütung nach RVG, VBVG und JVEG, Berichte und Rechnungslegung. Die Daten bleiben im Büro, keine Cloud.', '#8B1E3F', '#E7C75A', 'scale',
    ['zackanwalt', 'zackbetreuer', 'zackgutachter']),
   ('vermieten', 'Vermieten & Gäste', 'Für Vermieter und Gastgeber', 'Mieter, Gäste, Buchungen, Kaution und Nebenkosten – ohne Zettelwirtschaft.', '#0E8C7E', '#38C9B2', 'house',
-   ['zackmiete', 'zackmiete-pro', 'fewoverwaltung-pro', 'zackgast']),
+   ['zackmiete', 'zackmiete-pro', 'fewoverwaltung-pro', 'zackgast', 'zackgast-pro']),
   ('energie', 'Haus & Energie', 'Für Hausbesitzer und Energieberater', 'Sanieren mit Plan: die richtige Reihenfolge, ehrliche Kosten, KfW- und BAFA-Förderung mit allen Fristen – und Handwerker-Angebote, die man vergleichen kann.', '#4C3FA0', '#FFC233', 'bolt',
    ['zackhaus', 'zackhaus-pro']),
   ('pflege', 'Pflege & Familie', 'Für Familien und Betreuungsdienste', 'Pflege zu Hause, Alltagsbegleitung und Vorsorge: Leistungen der Pflegekasse im Blick, Pflegetagebuch, Einsätze mit Abrechnung – und der verschlüsselte Notfall-Ordner für die Familie.', '#B4436C', '#FF8FB1', 'heart',
@@ -59,7 +59,7 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 64  # nach Stil-Änderungen hochzählen
+CSSV = 65  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
@@ -215,7 +215,7 @@ BON_ZW = (f'<div class="bon zw" data-tilt><div class="bon-h">{LOGO}<b>ZACKWARE</
 
 # Apps mit Netz-Funktion (mehrere PCs im eigenen Netz, ohne Aufpreis) – nur Apps, die es wirklich können
 NETZ = ['zackservice-kfz', 'zackbuero', 'zackservice', 'zackelektro', 'hausmeister-pro', 'zackhandel', 'zackvertrieb', 'zackplan',
-        'zackwerkstatt-it', 'zackamt', 'zackeu', 'zackhaus-pro', 'zackmiete-pro', 'zackpflege-pro', 'reitstall-pro', 'fewoverwaltung-pro', 'zackprojekt-pro', 'zackanwalt', 'zackbetreuer', 'zackgutachter', 'zackqm', 'zackbestatter']
+        'zackwerkstatt-it', 'zackamt', 'zackeu', 'zackhaus-pro', 'zackmiete-pro', 'zackpflege-pro', 'reitstall-pro', 'fewoverwaltung-pro', 'zackprojekt-pro', 'zackanwalt', 'zackbetreuer', 'zackgutachter', 'zackqm', 'zackbestatter', 'zackgast-pro']
 NETZ_SVG = ('<svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
             '<rect x="62" y="6" width="96" height="42" rx="5"/><path d="M98 58h24M110 48v10"/>'
             '<rect x="8" y="76" width="44" height="30" rx="4"/><rect x="88" y="76" width="44" height="30" rx="4"/><rect x="168" y="76" width="44" height="30" rx="4"/>'
@@ -300,7 +300,7 @@ def index():
               f'<div class="pains">{pains()}</div>'
               f'<p class="pain-more rv">Dein Problem ist nicht dabei? <a href="#kontakt">Schreib mir</a> – oft gibt es die Lösung schon, sonst baue ich sie.</p></div></section>')
     regal = (f'<section class="sec" id="apps"><div class="wrap kicker-c rv"><span class="over">Das Regal</span><h2>{n} Apps. Such dir deine aus.</h2>'
-             f'<p class="lead">Fahr mit der Maus über eine Schachtel – oder tipp sie an. Jede App kannst du sofort kostenlos im Browser testen.</p></div>'
+             f'<p class="lead">Fahr mit der Maus über eine Schachtel – oder tipp sie an. Fast jede App kannst du sofort kostenlos im Browser testen.</p></div>'
              f'<div class="shelves">{"".join(shelf(w) for w in WORLDS)}</div>'
              f'<div class="postit">Deine Branche fehlt?<br>Schreib mir – ich bau dir die passende App. <a href="#kontakt">→ Kontakt</a></div></section>')
     rueck = (f'<section class="sec arbeit" id="warum"><div class="afoto" role="img" aria-label="Handwerker erledigt abends in der Werkstatt den Papierkram am Tablet"></div><div class="wrap"><div class="atxt rv"><span class="over">Steht auf jeder Schachtel</span>'
@@ -422,6 +422,8 @@ def warm(c):
     h_, s_, _ = colorsys.rgb_to_hsv(r_, g_, b_)
     return s_ > .4 and 12 <= h_ * 360 <= 65
 
+ANFRAGE = ['zackgast-pro']  # nur auf Anfrage: kein Test-/Bestellknopf, nicht im Bestellformular
+
 def frame(path, pre):
     s = rd(path); s = HDR.sub(lambda m: header(pre), s, 1); s = FTR.sub(lambda m: footer(pre), s, 1); s = SCR.sub(lambda m: SCRIPT, s, count=1)
     s = re.sub(r'href="(\.\./)?style\.css(\?v=\d+)?"', f'href="{pre}style.css?v={CSSV}"', s)
@@ -432,6 +434,8 @@ def frame(path, pre):
         s = sup(s, pre)
         s = re.sub(r'(<!--obtn-->.*?<!--/obtn-->|<a class="btn full" href="#kontakt">.*?</a>)', lambda m: (f'<!--obtn--><a class="btn full" href="../bestellen.html?app={slug}&amp;art=kaufen">{I("cart")} Jetzt bestellen</a>'
                    f'<a class="btn full lt obt2" href="../bestellen.html?app={slug}">14 Tage kostenlos testen</a><!--/obtn-->'), s, count=1, flags=re.S)
+        if slug in ANFRAGE:
+            s = re.sub(r'<!--obtn-->.*?<!--/obtn-->', lambda m: f'<!--obtn--><a class="btn full" href="#kontakt">{I("mail")} Auf Anfrage</a><!--/obtn-->', s, count=1, flags=re.S)
         a = A[slug]
         def stage(alt): return (f'<div class="stage astage"><div class="desk"></div><img class="shot ashot" src="../img/{a["shot"]}" alt="{alt}" data-zoom>'
                                 f'{box(slug, "b-main", False, "../", False)}</div><!--/astage-->')
@@ -604,7 +608,7 @@ if(sel.length)setTimeout(function(){$('#s2').scrollIntoView({block:'start'})},50
 
 def bestellen():
     d = 'Apps von ZackWare kostenlos testen oder kaufen: auswählen, Kassenbon ansehen, abschicken. Einmal zahlen, kein Abo – persönlich aus Osteel.'
-    data = json.dumps([{'s': s, 'n': A[s]['name'], 'p': pnum(A[s]['price']), 'w': WORLD_OF[s][0]} for s in ORDER], ensure_ascii=False)
+    data = json.dumps([{'s': s, 'n': A[s]['name'], 'p': pnum(A[s]['price']), 'w': WORLD_OF[s][0]} for s in ORDER if s not in ANFRAGE], ensure_ascii=False)
     head = (f'<!doctype html>\n<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Testen oder bestellen | ZackWare – Software ohne Abo</title>'
             f'<meta name="description" content="{e(d)}"><link rel="canonical" href="https://zackware.de/bestellen.html"><meta property="og:title" content="Testen oder bestellen | ZackWare"><meta property="og:description" content="{e(d)}">'
             f'<meta property="og:type" content="website"><meta property="og:url" content="https://zackware.de/bestellen.html"><meta property="og:image" content="https://zackware.de/img/og.jpg"><meta property="og:locale" content="de_DE"><meta property="og:site_name" content="ZackWare">'
@@ -612,7 +616,7 @@ def bestellen():
     wsel = '<button type="button" class="owc on" data-w="alle">Alle</button>' + ''.join(f'<button type="button" class="owc" data-w="{w[0]}" style="--wc:{w[4]}">{e(w[1])}</button>' for w in WORLDS)
     picks = ''.join(f'<label class="pick" data-s="{s}" data-w="{WORLD_OF[s][0]}" data-k="{e((A[s]["name"] + " " + A[s]["tagline"] + " " + WORLD_OF[s][1]).lower())}" style="--c:{A[s]["color"]}">'
                     f'<input type="checkbox" name="app" value="{s}"><img src="img/{s}-icon.png" alt="" width="44" height="44" loading="lazy"><span class="pk-t"><b>{e(A[s]["name"])}</b><small>{e(A[s]["tagline"])}</small></span>'
-                    f'<span class="pk-p">{e(A[s]["price"])}</span><span class="pk-c" aria-hidden="true">{I("check")}</span></label>' for s in ORDER)
+                    f'<span class="pk-p">{e(A[s]["price"])}</span><span class="pk-c" aria-hidden="true">{I("check")}</span></label>' for s in ORDER if s not in ANFRAGE)
     form = f'''<form id="of" class="ofrm" data-url="{ORDER_URL}" novalidate>
 <section class="ost" id="s1"><h2><i>1</i> Was möchtest du?</h2><div class="modes">
 <label class="mode m-t"><input type="radio" name="mode" value="testen" checked><span class="mi">{I("spark")}</span><b>Erst mal testen</b><small>14 Tage kostenlos – voll nutzbar, mit deinen echten Daten. Die bleiben auch nach dem Kauf.</small><em>0,00 €</em></label>

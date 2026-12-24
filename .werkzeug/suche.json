@@ -2701,5 +2701,6 @@
    "Agentur"
   ]
  },
- "zackgast": {"wer": ["campingplatz", "campingplatzbetreiber", "pension", "gästehaus", "hotel", "hotelbetreiber", "platzwart", "stellplatz"], "was": ["platzkarte", "belegungsplan", "buchung", "zimmer", "stellplätze", "kurtaxe", "meldeschein", "kassenbuch", "dauercamper"], "auch": ["wohnmobil", "zeltplatz", "übernachtung", "gäste", "rezeption"]}
+ "zackgast": {"wer": ["campingplatz", "campingplatzbetreiber", "pension", "gästehaus", "hotel", "hotelbetreiber", "platzwart", "stellplatz"], "was": ["platzkarte", "belegungsplan", "buchung", "zimmer", "stellplätze", "kurtaxe", "meldeschein", "kassenbuch", "dauercamper"], "auch": ["wohnmobil", "zeltplatz", "übernachtung", "gäste", "rezeption"]},
+ "zackgast-pro": {"wer": ["hotel", "hotelbetreiber", "pension", "gästehaus", "campingplatz", "campingplatzbetreiber", "rezeption"], "was": ["zimmerplan", "platzplan", "belegungsplan", "buchung", "rechnung", "statistik", "housekeeping", "netzwerk"], "auch": ["hotelsoftware", "windows", "mehrere pcs", "auslastung"]}
 }
