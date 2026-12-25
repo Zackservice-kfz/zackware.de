@@ -272,7 +272,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
    ========================================================= */
 const IS_DEMO = !!window.__ZQM_DEMO__;
 const APPNAME = 'ZackQM';
-const VERSION = '1.2';
+const VERSION = '1.3';
 const DB_NAME = 'zackqm' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zqm' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -407,6 +407,87 @@ async function flush() {
   for (const k of ks) { try { await dbPut(k, JSON.parse(JSON.stringify(D[k]))); } catch (e) { console.error(e); toast('Speichern fehlgeschlagen: ' + e.message); } }
 }
 window.addEventListener('beforeunload', () => { if (_dirty.size) flush(); });
+/* zw-schutz (23.12.2026): gemeinsame Korrekturen des ZackWare-Grundgerüsts. Eingesetzt von 0 Werkzeug\grundgeruest\fix.py */
+/* Kennungen und Verweise dürfen keine HTML-Zeichen enthalten (stehen in Knöpfen und Listen) */
+function zwSauber(o) {
+  if (!o || typeof o !== 'object') return o;
+  const rein = v => v.replace(/[<>"`]/g, ''), kennungen = new Set();
+  (function sammeln(x) { if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) { if (k === 'id' && typeof v === 'string') { if (/[<>"`]/.test(v)) kennungen.add(v); } else sammeln(v); } })(o);
+  (function putzen(x, feld) {
+    if (x && typeof x === 'object') Object.keys(x).forEach(k => {
+      const v = x[k], f = Array.isArray(x) ? feld : k;
+      if (typeof v !== 'string') return putzen(v, f);
+      const id = /^(id|rid|col|customer|supplier|project|staff|art|ref|deal|order|doc|times|cancelled|from[A-Z]\w*|date|due|seq|close|follow|start|end|since|from|to|until|expected|served|valid|finalAt)$|[a-z](Id|Ids|Date)$/.test(f) && !['vatId', 'leitwegId'].includes(f);
+      if (kennungen.has(v) || (id && /[<>"`]/.test(v)) || (/^\d{4}-\d\d/.test(v) && v.includes('<'))) x[k] = rein(v);
+    });
+  })(o, '');
+  return o;
+}
+/* Sicherung als Datei: gültiges JSON, jeder Anhang in einer eigenen Zeile – keine Größengrenze durch eine einzige Zeichenkette */
+function sicherungBlob(s) {
+  const gross = ['photos', 'raws', 'files'].filter(k => s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])), rest = { ...s };
+  if (!gross.length) return new Blob([JSON.stringify(s)], { type: 'application/json' });
+  gross.forEach(k => delete rest[k]);
+  const kopf = JSON.stringify(rest).slice(0, -1), teile = [];
+  gross.forEach((g, n) => {
+    teile.push((n ? '\n}' : kopf) + ',' + JSON.stringify(g) + ':{');
+    Object.entries(s[g]).forEach(([k, v], i) => teile.push('\n' + (i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)));
+  });
+  teile.push('\n}}'); return new Blob(teile, { type: 'application/json' });
+}
+let SICH_GRENZE = 450e6;
+async function sicherungLesen(f) {
+  if (!(f.size > SICH_GRENZE)) return JSON.parse(await f.text());
+  try { return await zwStueckweise(f); } catch (e) { if (f.size < 5.3e8) return JSON.parse(await f.text()); throw e; }
+}
+async function zwStueckweise(f) {
+  const rd = f.stream().pipeThrough(new TextDecoderStream()).getReader(); let teile = [], kopf = null, karte = null, fertig = false;
+  const zeile = () => {
+    const z = teile.join(''); teile = []; const m = z.match(/,"(photos|raws|files)":\{$/);
+    if (!kopf) { if (!m) throw new Error('Format'); karte = m[1]; kopf = JSON.parse(z + '}}'); }
+    else if (z === '}}') fertig = true;
+    else if (m && z.startsWith('}')) { karte = m[1]; kopf[karte] = {}; }
+    else if (z) Object.assign(kopf[karte], JSON.parse('{' + z.replace(/^,/, '') + '}'));
+  };
+  for (;;) { const { value, done } = await rd.read(); if (done) break; const st = value.split('\n'); st.forEach((t, i) => { teile.push(t); if (i < st.length - 1) zeile(); }); }
+  if (teile.join('')) zeile();
+  if (!kopf || !fertig) throw new Error('unvollständig');
+  return kopf;
+}
+/* Sehr große Stände ohne eigene Anhang-Liste: nur wenn JSON.stringify nicht mehr reicht, wandern lange Texte in einzelne Zeilen */
+function zwBlob(o, einzug) {
+  try { return JSON.stringify(o, null, einzug); }
+  catch (e) { if (!(e instanceof RangeError)) throw e; }
+  const teile = [], daten = JSON.stringify(o, (k, v) => typeof v === 'string' && v.length > 10000 ? '\u0001zw:' + (teile.push(v) - 1) : v);
+  const aus = ['{"zwGross":1,"daten":' + daten + ',"files":{'];
+  teile.forEach((t, i) => aus.push('\n' + (i ? ',' : '') + '"' + i + '":', JSON.stringify(t)));
+  aus.push('\n}}'); return new Blob(aus, { type: 'application/json' });
+}
+async function zwLesen(f) {
+  const o = await sicherungLesen(f);
+  if (!o || o.zwGross !== 1) return o;
+  (function zurueck(x) { if (x && typeof x === 'object') for (const k in x) { const v = x[k]; if (typeof v !== 'string') zurueck(v); else if (v.startsWith('\u0001zw:')) x[k] = o.files[v.slice(4)]; } })(o.daten);
+  return o.daten;
+}
+/* Fensterschutz für Apps mit eigenem Aufbau: liefert die Anmelde-Funktion, die vor dem Laden der Daten laufen muss */
+var zwFensterZu = false;
+function zwSperre(name, vorher) {
+  const KEY = 'zw_fenster_' + name, ICH = String(Date.now()) + Math.random().toString(36).slice(2); let an = false;
+  window.addEventListener('storage', e => {
+    if (!an || zwFensterZu || e.key !== KEY || !e.newValue || e.newValue === ICH) return;
+    try { vorher && vorher(); } catch (x) {}
+    zwFensterZu = true;
+    document.body.innerHTML = `<div style="max-width:520px;margin:12vh auto;padding:24px;font-family:sans-serif;text-align:center"><h2>${name} ist in einem anderen Fenster offen</h2><p>Damit nichts überschrieben wird, arbeitet immer nur ein Fenster. Nicht gespeicherte Eingaben in diesem Fenster bitte neu eintragen.</p><button id="hierWeiter" style="padding:10px 18px;font-size:16px">Hier weiterarbeiten</button></div>`;
+    document.getElementById('hierWeiter').onclick = () => location.reload();
+  });
+  return async () => { an = true; try { const alt = localStorage.getItem(KEY); localStorage.setItem(KEY, ICH); if (alt) await new Promise(ok => setTimeout(ok, 300)); } catch (e) {} };
+}
+{ const an = zwSperre('ZackQM', () => { if (_dirty.size) { clearTimeout(_saveT); flush(); } });
+  const _l = loadData; loadData = async function (...a) { await an(); const r = await _l.apply(this, a); zwSauber(D); return r; };
+  const _p = dbPut; dbPut = function (...a) { return zwFensterZu ? Promise.resolve() : _p.apply(this, a); };
+  const _r = render; render = function (...a) { if (!zwFensterZu) return _r.apply(this, a); };
+  const _s = sicherungAufbauen; sicherungAufbauen = function (d, ...a) { zwSauber(d); return _s.call(this, d, ...a); }; }
+/* zw-schutz Ende */
 async function loadData() {
   await dbOpen();
   const all = await dbGetAll();
@@ -2981,8 +3062,8 @@ PAGES.einstellungen = { title: 'Einstellungen', render(v, arg) {
       <button class="btn p" id="ex">${ic('download')} Sicherung speichern</button> <button class="btn" id="im">${ic('upload')} Sicherung laden</button></div>
       <div class="card"><h2>Exporte</h2><div class="row"><button class="btn" data-csv="actions">Maßnahmen (CSV)</button><button class="btn" data-csv="ncs">Fehler (CSV)</button><button class="btn" data-csv="risks">Risiken (CSV)</button><button class="btn" data-csv="suppliers">Lieferanten (CSV)</button><button class="btn" data-csv="trainings">Schulungen (CSV)</button></div><p class="tiny mut" style="margin-top:8px">CSV öffnet sich in Excel oder LibreOffice.</p></div></div>
       <div class="card"><h2>${IS_DEMO ? 'Demo zurücksetzen' : 'Alles löschen'}</h2><p class="small mut">${IS_DEMO ? 'Lädt die Beispieldaten neu.' : 'Löscht alle Daten auf diesem Gerät. Vorher unbedingt eine Sicherung speichern!'}</p><button class="btn d" id="rs">${ic('trash')} ${IS_DEMO ? 'Demo zurücksetzen' : 'Alle Daten löschen'}</button></div>`;
-    $('#ex', c).onclick = () => { downloadFile(`ZackQM-Sicherung-${today()}.json`, JSON.stringify({ app: 'ZackQM', version: VERSION, date: new Date().toISOString(), data: D }), 'application/json'); ls('lastBackup', today()); toast('Sicherung gespeichert'); render(); };
-    $('#im', c).onclick = async () => { const [fl] = await pickFile('.json,application/json'); if (!fl) return; let o; try { o = JSON.parse(await readAsText(fl)); } catch (e) { toast('Die Datei ist keine gültige Sicherung.'); return; }
+    $('#ex', c).onclick = () => { downloadFile(`ZackQM-Sicherung-${today()}.json`, zwBlob({ app: 'ZackQM', version: VERSION, date: new Date().toISOString(), data: D }), 'application/json'); ls('lastBackup', today()); toast('Sicherung gespeichert'); render(); };
+    $('#im', c).onclick = async () => { const [fl] = await pickFile('.json,application/json'); if (!fl) return; let o; try { o = await zwLesen(fl); } catch (e) { toast('Die Datei ist keine gültige Sicherung.'); return; }
       const pr = sicherungPruefen(o); if (pr.fehler.length) { toast(`Die Sicherung wurde nicht geladen: ${pr.fehler.slice(0, 3).join(' ')}${pr.fehler.length > 3 ? ` (und ${pr.fehler.length - 3} weitere Fehler)` : ''} Es wurde nichts geändert.`, 12000); return; }
       const neu = sicherungAufbauen(o.data), wann = /^\d{4}-\d\d-\d\d/.test(String(o.date || '')) ? 'vom ' + fmtD(String(o.date).slice(0, 10)) : '(ohne Datum)';
       if (!await ask(`Sicherung ${wann} laden?<br>Sie enthält ${sicherungInhalt(neu)}.<br><br>Die jetzigen Daten auf diesem Gerät werden ersetzt.` + (nzActive() ? '<br><br><b>Das Büro-Netz ist eingeschaltet: Die Sicherung ersetzt die Daten auf ALLEN verbundenen PCs.</b>' : ''), 'Laden', 'd')) return;

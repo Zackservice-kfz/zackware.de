@@ -387,6 +387,83 @@ async function load(){
  try{const r=localStorage.getItem('zackprojekt_demo');if(r)return JSON.parse(r)}catch(e){}
  return null;
 }
+/* zw-schutz (23.12.2026): gemeinsame Korrekturen des ZackWare-Grundgerüsts. Eingesetzt von 0 Werkzeug\grundgeruest\fix.py */
+/* Kennungen und Verweise dürfen keine HTML-Zeichen enthalten (stehen in Knöpfen und Listen) */
+function zwSauber(o) {
+  if (!o || typeof o !== 'object') return o;
+  const rein = v => v.replace(/[<>"`]/g, ''), kennungen = new Set();
+  (function sammeln(x) { if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) { if (k === 'id' && typeof v === 'string') { if (/[<>"`]/.test(v)) kennungen.add(v); } else sammeln(v); } })(o);
+  (function putzen(x, feld) {
+    if (x && typeof x === 'object') Object.keys(x).forEach(k => {
+      const v = x[k], f = Array.isArray(x) ? feld : k;
+      if (typeof v !== 'string') return putzen(v, f);
+      const id = /^(id|rid|col|customer|supplier|project|staff|art|ref|deal|order|doc|times|cancelled|from[A-Z]\w*|date|due|seq|close|follow|start|end|since|from|to|until|expected|served|valid|finalAt)$|[a-z](Id|Ids|Date)$/.test(f) && !['vatId', 'leitwegId'].includes(f);
+      if (kennungen.has(v) || (id && /[<>"`]/.test(v)) || (/^\d{4}-\d\d/.test(v) && v.includes('<'))) x[k] = rein(v);
+    });
+  })(o, '');
+  return o;
+}
+/* Sicherung als Datei: gültiges JSON, jeder Anhang in einer eigenen Zeile – keine Größengrenze durch eine einzige Zeichenkette */
+function sicherungBlob(s) {
+  const gross = ['photos', 'raws', 'files'].filter(k => s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])), rest = { ...s };
+  if (!gross.length) return new Blob([JSON.stringify(s)], { type: 'application/json' });
+  gross.forEach(k => delete rest[k]);
+  const kopf = JSON.stringify(rest).slice(0, -1), teile = [];
+  gross.forEach((g, n) => {
+    teile.push((n ? '\n}' : kopf) + ',' + JSON.stringify(g) + ':{');
+    Object.entries(s[g]).forEach(([k, v], i) => teile.push('\n' + (i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)));
+  });
+  teile.push('\n}}'); return new Blob(teile, { type: 'application/json' });
+}
+let SICH_GRENZE = 450e6;
+async function sicherungLesen(f) {
+  if (!(f.size > SICH_GRENZE)) return JSON.parse(await f.text());
+  try { return await zwStueckweise(f); } catch (e) { if (f.size < 5.3e8) return JSON.parse(await f.text()); throw e; }
+}
+async function zwStueckweise(f) {
+  const rd = f.stream().pipeThrough(new TextDecoderStream()).getReader(); let teile = [], kopf = null, karte = null, fertig = false;
+  const zeile = () => {
+    const z = teile.join(''); teile = []; const m = z.match(/,"(photos|raws|files)":\{$/);
+    if (!kopf) { if (!m) throw new Error('Format'); karte = m[1]; kopf = JSON.parse(z + '}}'); }
+    else if (z === '}}') fertig = true;
+    else if (m && z.startsWith('}')) { karte = m[1]; kopf[karte] = {}; }
+    else if (z) Object.assign(kopf[karte], JSON.parse('{' + z.replace(/^,/, '') + '}'));
+  };
+  for (;;) { const { value, done } = await rd.read(); if (done) break; const st = value.split('\n'); st.forEach((t, i) => { teile.push(t); if (i < st.length - 1) zeile(); }); }
+  if (teile.join('')) zeile();
+  if (!kopf || !fertig) throw new Error('unvollständig');
+  return kopf;
+}
+/* Sehr große Stände ohne eigene Anhang-Liste: nur wenn JSON.stringify nicht mehr reicht, wandern lange Texte in einzelne Zeilen */
+function zwBlob(o, einzug) {
+  try { return JSON.stringify(o, null, einzug); }
+  catch (e) { if (!(e instanceof RangeError)) throw e; }
+  const teile = [], daten = JSON.stringify(o, (k, v) => typeof v === 'string' && v.length > 10000 ? '\u0001zw:' + (teile.push(v) - 1) : v);
+  const aus = ['{"zwGross":1,"daten":' + daten + ',"files":{'];
+  teile.forEach((t, i) => aus.push('\n' + (i ? ',' : '') + '"' + i + '":', JSON.stringify(t)));
+  aus.push('\n}}'); return new Blob(aus, { type: 'application/json' });
+}
+async function zwLesen(f) {
+  const o = await sicherungLesen(f);
+  if (!o || o.zwGross !== 1) return o;
+  (function zurueck(x) { if (x && typeof x === 'object') for (const k in x) { const v = x[k]; if (typeof v !== 'string') zurueck(v); else if (v.startsWith('\u0001zw:')) x[k] = o.files[v.slice(4)]; } })(o.daten);
+  return o.daten;
+}
+/* Fensterschutz für Apps mit eigenem Aufbau: liefert die Anmelde-Funktion, die vor dem Laden der Daten laufen muss */
+var zwFensterZu = false;
+function zwSperre(name, vorher) {
+  const KEY = 'zw_fenster_' + name, ICH = String(Date.now()) + Math.random().toString(36).slice(2); let an = false;
+  window.addEventListener('storage', e => {
+    if (!an || zwFensterZu || e.key !== KEY || !e.newValue || e.newValue === ICH) return;
+    try { vorher && vorher(); } catch (x) {}
+    zwFensterZu = true;
+    document.body.innerHTML = `<div style="max-width:520px;margin:12vh auto;padding:24px;font-family:sans-serif;text-align:center"><h2>${name} ist in einem anderen Fenster offen</h2><p>Damit nichts überschrieben wird, arbeitet immer nur ein Fenster. Nicht gespeicherte Eingaben in diesem Fenster bitte neu eintragen.</p><button id="hierWeiter" style="padding:10px 18px;font-size:16px">Hier weiterarbeiten</button></div>`;
+    document.getElementById('hierWeiter').onclick = () => location.reload();
+  });
+  return async () => { an = true; try { const alt = localStorage.getItem(KEY); localStorage.setItem(KEY, ICH); if (alt) await new Promise(ok => setTimeout(ok, 300)); } catch (e) {} };
+}
+{ const _n = norm; norm = function (d, ...a) { zwSauber(d); return _n.call(this, d, ...a); }; }
+/* zw-schutz Ende */
 function doSave(){clearTimeout(saveT);return new Promise(res=>{let fertig=false;const fehl=e=>{if(fertig)return;fertig=true;toast('Speichern fehlgeschlagen'+(e&&e.name==='QuotaExceededError'?' (Speicher voll)':'')+' – bitte Sicherung machen!');res(false)};try{if(db){const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(S,'state');tx.oncomplete=()=>{if(fertig)return;fertig=true;sendSync();res(true)};tx.onerror=()=>fehl(tx.error);tx.onabort=()=>fehl(tx.error)}else{localStorage.setItem('zackprojekt_demo',JSON.stringify(S));sendSync();res(true)}}catch(e){fehl(e)}})}
 function save(){clearTimeout(saveT);saveT=setTimeout(doSave,300)}
 addEventListener('visibilitychange',()=>{if(document.hidden)doSave()});addEventListener('beforeunload',doSave);
@@ -876,9 +953,9 @@ function vSetup(){
  <div><label>Standard-Autor / Projektleiter</label>${F('set.autor',s.autor,{k:'s'})}</div><div><label>Stundensatz netto (€)</label>${F('set.satz',s.satz,{k:'s',t:'number'})}</div><div><label>Stoppuhr rundet auf</label>${SEL('set.takt',s.takt,[[1,'volle Minuten'],[6,'6 Minuten (0,1 Std.)'],[15,'Viertelstunden'],[30,'halbe Stunden']],{k:'s'})}</div></div><br>
  <label>Anschrift</label>${TA('set.adresse',s.adresse,{k:'s',st:'min-height:70px'})}</div>
  <div class="card"><h2>Datensicherung</h2><div class="mut" style="margin-bottom:10px">Alle Daten liegen nur auf diesem Gerät. Mach regelmäßig eine Sicherung – zum Beispiel auf einen USB-Stick. Fotos sind in der Sicherung enthalten.</div>
- <div class="row"><button class="b-acc" onclick="dl(new Blob([JSON.stringify(S)],{type:'application/json'}),'ZackProjekt-Sicherung-'+heute()+'.json');S.set.lastBackup=heute();save()">Sicherung speichern</button><button onclick="document.getElementById('imp').click()">Sicherung laden</button><input type="file" id="imp" accept=".json" style="display:none" onchange="laden(this)"><button onclick="demo()">Beispielprojekt laden</button></div>
+ <div class="row"><button class="b-acc" onclick="dl(new Blob([zwBlob(S)],{type:'application/json'}),'ZackProjekt-Sicherung-'+heute()+'.json');S.set.lastBackup=heute();save()">Sicherung speichern</button><button onclick="document.getElementById('imp').click()">Sicherung laden</button><input type="file" id="imp" accept=".json" style="display:none" onchange="laden(this)"><button onclick="demo()">Beispielprojekt laden</button></div>
  <div class="mut" style="margin-top:8px">Letzte Sicherung: ${s.lastBackup?fmt(s.lastBackup):'noch nie'}</div></div>
- <div class="mut">ZackProjekt Pro · Version 1.4 · © 2026 Michael Gieser – Osteel · zackware.de · WhatsApp @zacksoftware</div>`;
+ <div class="mut">ZackProjekt Pro · Version 1.5 · © 2026 Michael Gieser – Osteel · zackware.de · WhatsApp @zacksoftware</div>`;
 }
 /* Sicherungsdatei prüfen (20.12.2026): Fehler → nichts wird geändert */
     const istZahlW=v=>v===undefined||v===null||v===''||(typeof v==='number'?isFinite(v):typeof v==='string'&&/^-?\d+([.,]\d+)?$/.test(v.trim()));
@@ -902,12 +979,12 @@ function vSetup(){
      (Array.isArray(d.kunden)?d.kunden:[]).forEach(k=>{['liz','ma','dom','anb'].forEach(f=>{if(f in k&&k[f]!=null&&!Array.isArray(k[f]))F.push(`Kunde ${k.name||''}: „${f}“ ist keine Liste – beschädigt.`)})});
      return F.slice(0,8);
     }
-    function laden(inp){const f=inp.files[0];if(!f)return;try{inp.value=''}catch(e){}const r=new FileReader();r.onload=async()=>{let d;try{d=JSON.parse(r.result)}catch(e){return alert('Diese Datei ist keine ZackProjekt-Sicherung (nicht lesbar). Es wurde nichts geändert.')}
+    function laden(inp){const f=inp.files[0];if(!f)return;try{inp.value=''}catch(e){}const r=new FileReader();r.onload=async()=>{let d;try{d=await zwLesen(f)}catch(e){return alert('Diese Datei ist keine ZackProjekt-Sicherung (nicht lesbar). Es wurde nichts geändert.')}
      const fe=sicherungPruefen(d);if(fe.length)return alert('Die Sicherung wurde nicht geladen:\n\n– '+fe.slice(0,4).join('\n– ')+(fe.length>4?`\n(und ${fe.length-4} weitere)`:'')+'\n\nEs wurde nichts geändert.');
      let neu;try{neu=norm(JSON.parse(JSON.stringify(d)))}catch(e){return alert('Die Sicherung ist beschädigt ('+e.message+'). Es wurde nichts geändert.')}
      if(!confirm(`Sicherung laden?\n\nSie enthält ${neu.kunden.length} ${neu.kunden.length===1?'Kunde':'Kunden'} und ${neu.pro.length} ${neu.pro.length===1?'Projekt':'Projekte'}${neu.set.firma?' (Firma: '+neu.set.firma+')':''}.\n\nAlle Daten auf diesem Gerät werden ersetzt.`))return;
      const alt=S;S=neu;if(!(await doSave())){S=alt;render();return alert('Die Sicherung konnte nicht gespeichert werden (Speicher voll oder gesperrt). Deine bisherigen Daten sind unverändert.')}
-     go('start');toast('Sicherung geladen')};r.readAsText(f)}
+     go('start');toast('Sicherung geladen')};r.readAsText(f.slice(0,1))}
 
 /* ====================== BEISPIEL ====================== */
 function demo(){

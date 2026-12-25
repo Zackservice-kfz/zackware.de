@@ -4,7 +4,7 @@
     <!--
     © 2026 NOR::NET Pro. Alle Rechte vorbehalten. Autor: Michael Gieser - Osteel. Kontakt: WhatsApp @zacksoftware, E-Mail zackservice@t-online.de.
 
-    NOR::NET Pro v22.3 DEMO – Grundriss-Bild in der Etagenansicht (laden, ersetzen, entfernen, Größe, Sichtbarkeit, Maßstab, WLAN-Ausleuchtung),
+    NOR::NET Pro v22.4 DEMO – Grundriss-Bild in der Etagenansicht (laden, ersetzen, entfernen, Größe, Sichtbarkeit, Maßstab, WLAN-Ausleuchtung),
     automatische Skalierung auf großen Bildschirmen (Auswahl „Anzeige“), Rückgängig stellt Verknüpfungen wieder her,
     beschädigte Rückgängig-Einträge und falsche Firmendaten in Sicherungen werden abgefangen (21.12.2026).
 
@@ -125,7 +125,7 @@
     -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NOR::NET Pro v22.3 DEMO – Netzwerkdokumentation</title>
+    <title>NOR::NET Pro v22.4 DEMO – Netzwerkdokumentation</title>
     <!-- FontAwesome wird online geladen (Icons fehlen ohne Internet). Für Offline-Betrieb ein lokales Stylesheet einbinden. -->
     <!-- Tailwind CSS 4.3 – lokal vorkompiliert und eingebettet (kein CDN, funktioniert offline).
          Neue Tailwind-Klassen im Code erfordern einen erneuten Build. -->
@@ -551,7 +551,7 @@ window.addEventListener("error",function(e){console.error("NOR::NET Startup Erro
         .ch-dbtn{margin-top:20px;display:flex;gap:10px}
     </style>
 <style id="nn-v223">
-/* v22.3: Auto-Skalierung. --nnz kommt aus dem Skript darunter (1 = unverändert). */
+/* v22.4: Auto-Skalierung. --nnz kommt aus dem Skript darunter (1 = unverändert). */
 body{zoom:var(--nnz,1)}
 body.min-h-screen{min-height:calc(100vh / var(--nnz,1))}
 @media print{body{zoom:1 !important;min-height:0 !important}}
@@ -559,7 +559,7 @@ body.min-h-screen{min-height:calc(100vh / var(--nnz,1))}
 .dark .nnz-wrap{background:#1e293b;border-color:#334155;color:#cbd5e1}
 .nnz-wrap select{background:transparent;font-weight:700;outline:none;cursor:pointer;color:inherit;max-width:90px}
 .dark .nnz-wrap select option{background:#0f172a;color:#e2e8f0}
-/* v22.3: Grundriss-Leiste in der Etagenansicht */
+/* v22.4: Grundriss-Leiste in der Etagenansicht */
 .nnbg-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:6px 16px;border-bottom:1px solid #e2e8f0;background:rgba(255,255,255,.9);font-size:12px;color:#475569;z-index:20}
 .dark .nnbg-bar{border-color:#1e293b;background:rgba(15,23,42,.9);color:#94a3b8}
 .nnbg-bar b{font-weight:700;color:#334155}.dark .nnbg-bar b{color:#e2e8f0}
@@ -576,7 +576,7 @@ body.min-h-screen{min-height:calc(100vh / var(--nnz,1))}
 .fp-bg{position:absolute;left:0;top:0;max-width:none;pointer-events:none;user-select:none;z-index:0}
 </style>
 <script id="nn-v223-zoom">
-/* v22.3: Auto-Skalierung. Auf Bildschirmen über Full-HD wird die ganze Oberfläche vergrößert (nie verkleinert).
+/* v22.4: Auto-Skalierung. Auf Bildschirmen über Full-HD wird die ganze Oberfläche vergrößert (nie verkleinert).
    Auswahl „Anzeigegröße“ unten in der Seitenleiste: Auto oder fester Wert; wird im Browser gemerkt. */
 (function () {
   var KEY = 'nornet_ui_zoom', cur = 1, t = null;
@@ -610,7 +610,7 @@ body.min-h-screen{min-height:calc(100vh / var(--nnz,1))}
             </div>
             <div>
                 <h1 class="font-bold text-base text-slate-900 dark:text-white leading-tight tracking-tight flex items-center gap-2">
-                    NOR::NET <span class="text-xs px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-400 font-semibold border border-indigo-200 dark:border-indigo-800/50">Pro Edition (v22.3)</span><span class="text-xs px-2 py-0.5 rounded nn-demo-pill">DEMO</span>
+                    NOR::NET <span class="text-xs px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-400 font-semibold border border-indigo-200 dark:border-indigo-800/50">Pro Edition (v22.4)</span><span class="text-xs px-2 py-0.5 rounded nn-demo-pill">DEMO</span>
                 </h1>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Rack, Port Mapping, dokumentierte Topologie, IPAM, Digital Twin & draw.io Export</p>
             </div>
@@ -1211,6 +1211,83 @@ body.min-h-screen{min-height:calc(100vh / var(--nnz,1))}
 
     <!-- Application Core Script -->
     <script>
+/* zw-schutz (23.12.2026): gemeinsame Korrekturen des ZackWare-Grundgerüsts. Eingesetzt von 0 Werkzeug\grundgeruest\fix.py */
+/* Kennungen und Verweise dürfen keine HTML-Zeichen enthalten (stehen in Knöpfen und Listen) */
+function zwSauber(o) {
+  if (!o || typeof o !== 'object') return o;
+  const rein = v => v.replace(/[<>"`]/g, ''), kennungen = new Set();
+  (function sammeln(x) { if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) { if (k === 'id' && typeof v === 'string') { if (/[<>"`]/.test(v)) kennungen.add(v); } else sammeln(v); } })(o);
+  (function putzen(x, feld) {
+    if (x && typeof x === 'object') Object.keys(x).forEach(k => {
+      const v = x[k], f = Array.isArray(x) ? feld : k;
+      if (typeof v !== 'string') return putzen(v, f);
+      const id = /^(id|rid|col|customer|supplier|project|staff|art|ref|deal|order|doc|times|cancelled|from[A-Z]\w*|date|due|seq|close|follow|start|end|since|from|to|until|expected|served|valid|finalAt)$|[a-z](Id|Ids|Date)$/.test(f) && !['vatId', 'leitwegId'].includes(f);
+      if (kennungen.has(v) || (id && /[<>"`]/.test(v)) || (/^\d{4}-\d\d/.test(v) && v.includes('<'))) x[k] = rein(v);
+    });
+  })(o, '');
+  return o;
+}
+/* Sicherung als Datei: gültiges JSON, jeder Anhang in einer eigenen Zeile – keine Größengrenze durch eine einzige Zeichenkette */
+function sicherungBlob(s) {
+  const gross = ['photos', 'raws', 'files'].filter(k => s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])), rest = { ...s };
+  if (!gross.length) return new Blob([JSON.stringify(s)], { type: 'application/json' });
+  gross.forEach(k => delete rest[k]);
+  const kopf = JSON.stringify(rest).slice(0, -1), teile = [];
+  gross.forEach((g, n) => {
+    teile.push((n ? '\n}' : kopf) + ',' + JSON.stringify(g) + ':{');
+    Object.entries(s[g]).forEach(([k, v], i) => teile.push('\n' + (i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)));
+  });
+  teile.push('\n}}'); return new Blob(teile, { type: 'application/json' });
+}
+let SICH_GRENZE = 450e6;
+async function sicherungLesen(f) {
+  if (!(f.size > SICH_GRENZE)) return JSON.parse(await f.text());
+  try { return await zwStueckweise(f); } catch (e) { if (f.size < 5.3e8) return JSON.parse(await f.text()); throw e; }
+}
+async function zwStueckweise(f) {
+  const rd = f.stream().pipeThrough(new TextDecoderStream()).getReader(); let teile = [], kopf = null, karte = null, fertig = false;
+  const zeile = () => {
+    const z = teile.join(''); teile = []; const m = z.match(/,"(photos|raws|files)":\{$/);
+    if (!kopf) { if (!m) throw new Error('Format'); karte = m[1]; kopf = JSON.parse(z + '}}'); }
+    else if (z === '}}') fertig = true;
+    else if (m && z.startsWith('}')) { karte = m[1]; kopf[karte] = {}; }
+    else if (z) Object.assign(kopf[karte], JSON.parse('{' + z.replace(/^,/, '') + '}'));
+  };
+  for (;;) { const { value, done } = await rd.read(); if (done) break; const st = value.split('\n'); st.forEach((t, i) => { teile.push(t); if (i < st.length - 1) zeile(); }); }
+  if (teile.join('')) zeile();
+  if (!kopf || !fertig) throw new Error('unvollständig');
+  return kopf;
+}
+/* Sehr große Stände ohne eigene Anhang-Liste: nur wenn JSON.stringify nicht mehr reicht, wandern lange Texte in einzelne Zeilen */
+function zwBlob(o, einzug) {
+  try { return JSON.stringify(o, null, einzug); }
+  catch (e) { if (!(e instanceof RangeError)) throw e; }
+  const teile = [], daten = JSON.stringify(o, (k, v) => typeof v === 'string' && v.length > 10000 ? '\u0001zw:' + (teile.push(v) - 1) : v);
+  const aus = ['{"zwGross":1,"daten":' + daten + ',"files":{'];
+  teile.forEach((t, i) => aus.push('\n' + (i ? ',' : '') + '"' + i + '":', JSON.stringify(t)));
+  aus.push('\n}}'); return new Blob(aus, { type: 'application/json' });
+}
+async function zwLesen(f) {
+  const o = await sicherungLesen(f);
+  if (!o || o.zwGross !== 1) return o;
+  (function zurueck(x) { if (x && typeof x === 'object') for (const k in x) { const v = x[k]; if (typeof v !== 'string') zurueck(v); else if (v.startsWith('\u0001zw:')) x[k] = o.files[v.slice(4)]; } })(o.daten);
+  return o.daten;
+}
+/* Fensterschutz für Apps mit eigenem Aufbau: liefert die Anmelde-Funktion, die vor dem Laden der Daten laufen muss */
+var zwFensterZu = false;
+function zwSperre(name, vorher) {
+  const KEY = 'zw_fenster_' + name, ICH = String(Date.now()) + Math.random().toString(36).slice(2); let an = false;
+  window.addEventListener('storage', e => {
+    if (!an || zwFensterZu || e.key !== KEY || !e.newValue || e.newValue === ICH) return;
+    try { vorher && vorher(); } catch (x) {}
+    zwFensterZu = true;
+    document.body.innerHTML = `<div style="max-width:520px;margin:12vh auto;padding:24px;font-family:sans-serif;text-align:center"><h2>${name} ist in einem anderen Fenster offen</h2><p>Damit nichts überschrieben wird, arbeitet immer nur ein Fenster. Nicht gespeicherte Eingaben in diesem Fenster bitte neu eintragen.</p><button id="hierWeiter" style="padding:10px 18px;font-size:16px">Hier weiterarbeiten</button></div>`;
+    document.getElementById('hierWeiter').onclick = () => location.reload();
+  });
+  return async () => { an = true; try { const alt = localStorage.getItem(KEY); localStorage.setItem(KEY, ICH); if (alt) await new Promise(ok => setTimeout(ok, 300)); } catch (e) {} };
+}
+/* zw-schutz Ende */
+
         // ===== Kabel-Modul v2: Konstanten =====
         const CX_TYPES = [
             { id: 'cat6a', name: 'Cat.6A (RJ45)', short: 'Cat.6A', hex: '#2563eb' },
@@ -5970,7 +6047,7 @@ runSnmpDiscovery() {
                 this.logAudit('HTTP-Test ausgeführt', 'Health Checker');
             }
 
-            // ===== v22.3: Grundriss-Bild je Etage =====
+            // ===== v22.4: Grundriss-Bild je Etage =====
             fpBgDims(fp) {
                 const b = fp && fp.bg;
                 if (!b) return null;
@@ -6135,7 +6212,7 @@ runSnmpDiscovery() {
                 this.fpBarValues(fp);
             }
 
-            // ===== v22.3: Rückgängig stellt auch die Verknüpfungen der Geräte wieder her (Zentrale, Dosen, Dienste, Ausfall-Simulation) =====
+            // ===== v22.4: Rückgängig stellt auch die Verknüpfungen der Geräte wieder her (Zentrale, Dosen, Dienste, Ausfall-Simulation) =====
             fpRefsSnapshot(fp) {
                 const proj = this.getCurrentProject();
                 if (!proj) return null;
@@ -6769,7 +6846,7 @@ runSnmpDiscovery() {
             exportJSON(auto) {
                 this.logAudit(auto === true ? 'Automatischer JSON-Download (Datensicherung)' : 'JSON Export des gesamten Systemzustands durchgeführt', 'Backup');
                 // Blob statt data:-URL: große Sicherungen (z. B. mit Firmenlogo) wurden sonst still nicht heruntergeladen
-                this.downloadBlob(JSON.stringify(this.state, null, 2), 'application/json;charset=utf-8',
+                this.downloadBlob(zwBlob(this.state, 2), 'application/json;charset=utf-8',
                     `nornet_pro_backup_${new Date().toISOString().slice(0,10)}.json`);
                 this.bkSaveCfg({ lastExport: Date.now(), lastExportHash: this.bkCurHash() });
                 this._bkNoticed = false;
@@ -6785,7 +6862,7 @@ runSnmpDiscovery() {
                 fileReader.onerror = () => { input.value = ''; alert('Die Datei konnte nicht gelesen werden.'); };
                 fileReader.onload = async (e) => {
                     try {
-                        const parsed = JSON.parse(e.target.result);
+                        const parsed = await zwLesen(file);
                         if (!this.isValidState(parsed)) throw new Error('Ungültige Sicherung (Struktur, Feldtyp oder Kennung).');
                         if (!confirm('Alle Projekte im aktuellen Stand durch den Inhalt dieser JSON-Datei ersetzen?')) return;
                         if (await this.replaceState(parsed, 'JSON-Import eingespielt', 'pre-import', 'vor Import von ' + file.name)) {
@@ -6798,7 +6875,7 @@ runSnmpDiscovery() {
                         input.value = '';
                     }
                 };
-                fileReader.readAsText(file, 'UTF-8');
+                fileReader.readAsText(file.slice(0, 1), 'UTF-8');
             }
 
             switchTab(tab) {
@@ -7839,7 +7916,7 @@ runSnmpDiscovery() {
                 };
                 const dark = this.state.theme === 'dark';
 
-                // v22.3: WLAN-Ausleuchtung – Kreise um jeden Access Point (Reichweite in Metern, Maßstab der Etage)
+                // v22.4: WLAN-Ausleuchtung – Kreise um jeden Access Point (Reichweite in Metern, Maßstab der Etage)
                 if (fp.wifi && fp.wifi.on) {
                     const NS = 'http://www.w3.org/2000/svg', rM = Number(fp.wifi.m) > 0 ? Number(fp.wifi.m) : 15, ppm = this.fpPxPerM(fp);
                     fp.nodes.filter(n => n.type === 'AP').forEach(ap => {

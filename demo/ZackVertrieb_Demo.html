@@ -290,7 +290,7 @@ svg{width:18px;height:18px;flex:none}
    ========================================================= */
 const IS_DEMO = !!window.__ZV_DEMO__;
 const APPNAME = 'ZackVertrieb';
-const VERSION = '1.5';
+const VERSION = '1.6';
 const DB_NAME = 'zackvertrieb' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zt' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -310,7 +310,7 @@ const parseD = s => { const [y, m, d] = String(s).split('-').map(Number); return
 const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return isoDate(d); };
 const addMonths = (s, n) => { const d = parseD(s), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); return isoDate(d); };
 const daysBetween = (a, b) => Math.round((parseD(b) - parseD(a)) / 86400000);
-const fmtDate = s => { if (!s) return ''; const [y, m, d] = String(s).split('-'); return d ? `${d}.${m}.${y}` : s; };
+const fmtDate = s => { if (!s) return ''; const [y, m, d] = String(s).replace(/[<>"`]/g, '').split('-'); return d ? `${d}.${m}.${y}` : y; };
 const fmtDateLong = s => s ? parseD(s).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -1549,8 +1549,8 @@ const sicherungAbweisen = (r, was = 'Die Sicherung') => toast(`${was} wurde nich
 
 /* ---------- Sicherung ---------- */
 async function snapshot() { await flushSave(); const photos = {}; for (const [k, v] of photoCache) photos[k] = v; return { app: APPNAME, version: VERSION, demo: IS_DEMO, created: new Date().toISOString(), data, photos }; }
-ACTS.backup = async () => { const s = await snapshot(); downloadFile(`zackvertrieb_sicherung_${today()}.json`, JSON.stringify(s), 'application/json'); data.meta.lastBackup = new Date().toISOString(); save(); render(); toast('Sicherung gespeichert. Bitte an einem sicheren Ort aufbewahren.'); };
-async function readJsonFile() { const f = await pickFile('.json,application/json'); if (!f) return null; try { return JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine ZackVertrieb-Sicherung.', { err: true }); return null; } }
+ACTS.backup = async () => { const s = await snapshot(); downloadFile(`zackvertrieb_sicherung_${today()}.json`, sicherungBlob(s), 'application/json'); data.meta.lastBackup = new Date().toISOString(); save(); render(); toast('Sicherung gespeichert. Bitte an einem sicheren Ort aufbewahren.'); };
+async function readJsonFile() { const f = await pickFile('.json,application/json'); if (!f) return null; try { return await sicherungLesen(f); } catch (e) { toast('Die Datei ist keine ZackVertrieb-Sicherung.', { err: true }); return null; } }
 ACTS.restore = async () => {
   const s = await readJsonFile(); if (!s) return;
   const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr);
@@ -1575,7 +1575,7 @@ ACTS.restore = async () => {
   photoCache.clear(); fotos.forEach(([k, v]) => photoCache.set(k, v));
   data = neu; data.meta.setupDone = true; await flushSave(); applyTheme(); render(); toast('Sicherung geladen.');
 };
-ACTS.syncOut = async () => { if (!data.meta.device.code) { toast('Bitte zuerst Name und Kürzel für dieses Gerät eintragen und speichern.', { err: true }); return; } const s = await snapshot(); s.sync = true; s.device = data.meta.device; downloadFile(`zackvertrieb_abgleich_${data.meta.device.code}_${today()}.json`, JSON.stringify(s), 'application/json'); toast('Abgleich-Datei erstellt. Jetzt auf dem anderen Gerät einlesen.'); };
+ACTS.syncOut = async () => { if (!data.meta.device.code) { toast('Bitte zuerst Name und Kürzel für dieses Gerät eintragen und speichern.', { err: true }); return; } const s = await snapshot(); s.sync = true; s.device = data.meta.device; downloadFile(`zackvertrieb_abgleich_${data.meta.device.code}_${today()}.json`, sicherungBlob(s), 'application/json'); toast('Abgleich-Datei erstellt. Jetzt auf dem anderen Gerät einlesen.'); };
 ACTS.syncIn = async () => {
   const s = await readJsonFile(); if (!s) return;
   const pr = sicherungPruefen(s); if (pr.fehler.length) return sicherungAbweisen(pr, 'Die Abgleich-Datei');
@@ -2165,6 +2165,104 @@ function nzAct(a) {
   if (a === 'newcode') return nzConfirm('Neuen Zugangscode erzeugen? Alle anderen Geräte müssen danach den neuen Code eingeben.', 'Neuer Code').then(ok => { if (!ok) return; NZ.code = nzNewCode(); nzSave(); return nzStart(false).then(nzHostInfo); });
 }
 
+/* zw-schutz (23.12.2026): gemeinsame Korrekturen des ZackWare-Grundgerüsts. Eingesetzt von 0 Werkzeug\grundgeruest\fix.py */
+/* Kennungen und Verweise dürfen keine HTML-Zeichen enthalten (stehen in Knöpfen und Listen) */
+function zwSauber(o) {
+  if (!o || typeof o !== 'object') return o;
+  const rein = v => v.replace(/[<>"`]/g, ''), kennungen = new Set();
+  (function sammeln(x) { if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) { if (k === 'id' && typeof v === 'string') { if (/[<>"`]/.test(v)) kennungen.add(v); } else sammeln(v); } })(o);
+  (function putzen(x, feld) {
+    if (x && typeof x === 'object') Object.keys(x).forEach(k => {
+      const v = x[k], f = Array.isArray(x) ? feld : k;
+      if (typeof v !== 'string') return putzen(v, f);
+      const id = /^(id|rid|col|customer|supplier|project|staff|art|ref|deal|order|doc|times|cancelled|from[A-Z]\w*|date|due|seq|close|follow|start|end|since|from|to|until|expected|served|valid|finalAt)$|[a-z](Id|Ids|Date)$/.test(f) && !['vatId', 'leitwegId'].includes(f);
+      if (kennungen.has(v) || (id && /[<>"`]/.test(v)) || (/^\d{4}-\d\d/.test(v) && v.includes('<'))) x[k] = rein(v);
+    });
+  })(o, '');
+  return o;
+}
+/* Sicherung als Datei: gültiges JSON, jeder Anhang in einer eigenen Zeile – keine Größengrenze durch eine einzige Zeichenkette */
+function sicherungBlob(s) {
+  const gross = ['photos', 'raws', 'files'].filter(k => s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])), rest = { ...s };
+  if (!gross.length) return new Blob([JSON.stringify(s)], { type: 'application/json' });
+  gross.forEach(k => delete rest[k]);
+  const kopf = JSON.stringify(rest).slice(0, -1), teile = [];
+  gross.forEach((g, n) => {
+    teile.push((n ? '\n}' : kopf) + ',' + JSON.stringify(g) + ':{');
+    Object.entries(s[g]).forEach(([k, v], i) => teile.push('\n' + (i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)));
+  });
+  teile.push('\n}}'); return new Blob(teile, { type: 'application/json' });
+}
+let SICH_GRENZE = 450e6;
+async function sicherungLesen(f) {
+  if (!(f.size > SICH_GRENZE)) return JSON.parse(await f.text());
+  try { return await zwStueckweise(f); } catch (e) { if (f.size < 5.3e8) return JSON.parse(await f.text()); throw e; }
+}
+async function zwStueckweise(f) {
+  const rd = f.stream().pipeThrough(new TextDecoderStream()).getReader(); let teile = [], kopf = null, karte = null, fertig = false;
+  const zeile = () => {
+    const z = teile.join(''); teile = []; const m = z.match(/,"(photos|raws|files)":\{$/);
+    if (!kopf) { if (!m) throw new Error('Format'); karte = m[1]; kopf = JSON.parse(z + '}}'); }
+    else if (z === '}}') fertig = true;
+    else if (m && z.startsWith('}')) { karte = m[1]; kopf[karte] = {}; }
+    else if (z) Object.assign(kopf[karte], JSON.parse('{' + z.replace(/^,/, '') + '}'));
+  };
+  for (;;) { const { value, done } = await rd.read(); if (done) break; const st = value.split('\n'); st.forEach((t, i) => { teile.push(t); if (i < st.length - 1) zeile(); }); }
+  if (teile.join('')) zeile();
+  if (!kopf || !fertig) throw new Error('unvollständig');
+  return kopf;
+}
+/* Sehr große Stände ohne eigene Anhang-Liste: nur wenn JSON.stringify nicht mehr reicht, wandern lange Texte in einzelne Zeilen */
+function zwBlob(o, einzug) {
+  try { return new Blob([JSON.stringify(o, null, einzug)], { type: 'application/json' }); }
+  catch (e) { if (!(e instanceof RangeError)) throw e; }
+  const teile = [], daten = JSON.stringify(o, (k, v) => typeof v === 'string' && v.length > 10000 ? '\u0001zw:' + (teile.push(v) - 1) : v);
+  const aus = ['{"zwGross":1,"daten":' + daten + ',"files":{'];
+  teile.forEach((t, i) => aus.push('\n' + (i ? ',' : '') + '"' + i + '":', JSON.stringify(t)));
+  aus.push('\n}}'); return new Blob(aus, { type: 'application/json' });
+}
+async function zwLesen(f) {
+  const o = await sicherungLesen(f);
+  if (!o || o.zwGross !== 1) return o;
+  (function zurueck(x) { if (x && typeof x === 'object') for (const k in x) { const v = x[k]; if (typeof v !== 'string') zurueck(v); else if (v.startsWith('\u0001zw:')) x[k] = o.files[v.slice(4)]; } })(o.daten);
+  return o.daten;
+}
+/* Fensterschutz für Apps mit eigenem Aufbau: liefert die Anmelde-Funktion, die vor dem Laden der Daten laufen muss */
+var zwFensterZu = false;
+function zwSperre(name, vorher) {
+  const KEY = 'zw_fenster_' + name, ICH = String(Date.now()) + Math.random().toString(36).slice(2); let an = false;
+  window.addEventListener('storage', e => {
+    if (!an || zwFensterZu || e.key !== KEY || !e.newValue || e.newValue === ICH) return;
+    try { vorher && vorher(); } catch (x) {}
+    zwFensterZu = true;
+    document.body.innerHTML = `<div style="max-width:520px;margin:12vh auto;padding:24px;font-family:sans-serif;text-align:center"><h2>${name} ist in einem anderen Fenster offen</h2><p>Damit nichts überschrieben wird, arbeitet immer nur ein Fenster. Nicht gespeicherte Eingaben in diesem Fenster bitte neu eintragen.</p><button id="hierWeiter" style="padding:10px 18px;font-size:16px">Hier weiterarbeiten</button></div>`;
+    document.getElementById('hierWeiter').onclick = () => location.reload();
+  });
+  return async () => { an = true; try { const alt = localStorage.getItem(KEY); localStorage.setItem(KEY, ICH); if (alt) await new Promise(ok => setTimeout(ok, 300)); } catch (e) {} };
+}
+/* zw-schutz: Kennungen beim Laden, Wiederherstellen und Abgleich säubern */
+if (typeof normalize === 'function') { const _n = normalize; normalize = function (d, ...a) { if (d && typeof d === 'object') zwSauber(d); return _n.call(this, d, ...a); }; Object.defineProperty(normalize, 'length', { value: _n.length }); }
+if (typeof mergeData === 'function') { const _m = mergeData; mergeData = function (a, b, ...r) { zwSauber(b); return _m.call(this, a, b, ...r); }; Object.defineProperty(mergeData, 'length', { value: _m.length }); }
+/* zw-schutz: Nur ein Fenster arbeitet – das zuletzt geöffnete übernimmt, das ältere speichert noch kurz und hält dann an */
+{
+  const KEY = 'zw_fenster_' + (typeof LS_PREFIX !== 'undefined' ? LS_PREFIX : document.title), ICH = String(Date.now()) + Math.random().toString(36).slice(2);
+  const _init = store.init;
+  ['set', 'del', 'clear', 'replace'].forEach(n => { const f = store[n]; if (f) store[n] = function (...a) { return zwFensterZu ? Promise.resolve() : f.apply(this, a); }; });
+  if (typeof raw !== 'undefined' && raw.set) ['set', 'del', 'clear'].forEach(n => { const f = raw[n]; raw[n] = function (...a) { return zwFensterZu ? Promise.resolve() : f.apply(this, a); }; });
+  const _render = render; render = function (...a) { if (!zwFensterZu) return _render.apply(this, a); };
+  store.init = async function (...a) {
+    const r = await _init.apply(this, a);
+    try { const alt = localStorage.getItem(KEY); localStorage.setItem(KEY, ICH); if (alt) await new Promise(ok => setTimeout(ok, 300)); } catch (e) {}
+    return r;
+  };
+  window.addEventListener('storage', e => {
+    if (zwFensterZu || e.key !== KEY || !e.newValue || e.newValue === ICH) return;
+    if (typeof saveTimer !== 'undefined' && saveTimer) { clearTimeout(saveTimer); saveTimer = null; store.set('data', data).catch(() => {}); }
+    zwFensterZu = true; if (typeof net !== 'undefined' && net) { net.on = false; clearTimeout(net.timer); }
+    document.body.innerHTML = `<div class="ob"><div class="card" style="max-width:520px;margin:12vh auto"><h2>${typeof APPNAME !== 'undefined' ? APPNAME : document.title} ist in einem anderen Fenster offen</h2><p>Damit nichts überschrieben wird, arbeitet immer nur ein Fenster. Nicht gespeicherte Eingaben in diesem Fenster bitte neu eintragen.</p><button class="btn btn-p" id="hierWeiter">Hier weiterarbeiten</button></div></div>`;
+    document.getElementById('hierWeiter').onclick = () => location.reload();
+  });
+}
 async function boot() {
   await store.init();
   let saved; try { saved = await store.get('data'); } catch (e) { saved = null; }
