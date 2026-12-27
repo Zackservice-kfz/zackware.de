@@ -36,6 +36,8 @@ var FAELLE = [
   ['Hobbyimker mit 12 Völkern, Varroa und Honigetiketten', 'zackimker'],
   ['Milchviehbetrieb, Düngeverordnung, Sperrfristen und HIT Meldungen', 'zackhof'],
   ['landwirt ackerbau pflanzenschutz dokumentieren', 'zackhof'],
+  ['Rinderzucht, welcher Bulle passt zu welcher Kuh, Inzucht vermeiden', 'zackhof'],
+  ['Besamung und Deckregister für Milchkühe', 'zackhof'],
   // Vereine
   ['Mitgliederverwaltung und Beiträge per SEPA für unseren Sportverein', 'zackverein'],
   ['Unser Dartverein braucht Liga, Spielplan und einen Scorer', 'zackdart'],
