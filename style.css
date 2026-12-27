@@ -629,7 +629,7 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .appage .sec.dark,.prope .sec.dark{background:var(--wall)}.prope .sec.dark{background:#0E7490}
 .sec.dark .k,.prope .sec.dark .k,.sec.dark .lead,.sec.dark .who{color:#fff}.sec.dark h2 em,.prope .sec.dark h2 em{background:none}
 /* Bilderreihe ohne Handy-Bild füllt die ganze Breite */
-@media (min-width:1001px){.gal:not(:has(.ph)){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1001px){.gal:has(figure:nth-child(5)) .ph{grid-column:4;grid-row:1/span 3}.gal:not(:has(.ph)){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:600px){.two h2,.appage h2{font-size:clamp(27px,7.7vw,34px);hyphens:auto}}
 /* Warme App-Farben: Schiefergrau statt Beige */
 .warm .ahero::before,.warm .stage.astage{background:#93A0AB}#welt-firma{background:#B7C0C8}
