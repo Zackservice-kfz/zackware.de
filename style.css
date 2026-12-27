@@ -726,6 +726,7 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .ff.f-zgp{--fg:#141828;--foto:url(img/zackgast-pro-titel.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
 .ff.f-zp{--fg:#101B28;--foto:url(img/zackpyro-titel.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:78%}
 .ff.f-vn{--fg:#101813;--foto:url(img/zackverein-vereinsfest.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
+.ff.f-zz{--fg:#151B21;--foto:url(img/zackzucht-titel.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 85%;--fm:82%}
 .ff.f-pz{--fg:#201418;--foto:url(img/zackpflege-zuhause.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
 .ff.f-nf{--fg:#201110;--foto:url(img/zacknotfall-gewitter.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
 .ff.f-mi{--fg:#1C1311;--foto:url(img/zackmiete-uebergabe.jpg);--fl:500px;--fr:-42px;--f1:370px;--f2:448px;--fp:right 20%;--fm:75%}
@@ -791,6 +792,7 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .f-am .btn[href*="demo/"]{background:#0D5F73;box-shadow:0 5px 0 #073742}
 .f-fw .btn[href*="demo/"]{background:#0B6E63;box-shadow:0 5px 0 #06433C}
 .f-zg .btn[href*="demo/"]{background:#0F766E;box-shadow:0 5px 0 #07433E}
+.f-zz .btn[href*="demo/"]{background:#A34A22;box-shadow:0 5px 0 #622B12}
 .f-vn .btn[href*="demo/"]{background:#146C3A;box-shadow:0 5px 0 #0C4022}
 .f-pz .btn[href*="demo/"]{background:#B4436C;box-shadow:0 5px 0 #6C2840}
 .f-nf .btn[href*="demo/"]{background:#B42318;box-shadow:0 5px 0 #6C150E}
