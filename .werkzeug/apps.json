@@ -80,14 +80,14 @@
   "price": "349 €"
  },
  {
-   "slug": "zackgast-pro",
-   "color": "#4f46e5",
-   "name": "ZackGast Pro",
-   "new": true,
-   "tagline": "Das Windows-Programm für Gastgeber",
-   "shot": "zackgast-pro-start.jpg",
-   "text": "Dein Haus. Dein Platz. Ein Programm. Belegung, Rechnungen und Statistik auf mehreren PCs.",
-   "price": "499 €"
+  "slug": "zackgast-pro",
+  "color": "#4f46e5",
+  "name": "ZackGast Pro",
+  "new": true,
+  "tagline": "Das Windows-Programm für Gastgeber",
+  "shot": "zackgast-pro-start.jpg",
+  "text": "Dein Haus. Dein Platz. Ein Programm. Belegung, Rechnungen und Statistik auf mehreren PCs.",
+  "price": "499 €"
  },
  {
   "slug": "hufschmied-pro",
@@ -248,6 +248,16 @@
   "shot": "zackimker-start.jpg",
   "text": "Deine Bienen. Dein Honig. Zack erledigt. Stockkarte, Varroa und Bestandsbuch, Ernte, Etiketten und Verkauf – auch am Bienenstand ohne Netz.",
   "price": "149 €"
+ },
+ {
+  "slug": "zackzucht",
+  "color": "#8A3F1C",
+  "name": "ZackZucht",
+  "new": true,
+  "tagline": "Die App für Hunde- und Katzenzüchter",
+  "shot": "zackzucht-start.jpg",
+  "text": "Gut geplant. Gesund geboren. Verpaarung mit Ampel, Trächtigkeit, Wurf, Gewicht, Impfungen und Kaufvertrag in einer App.",
+  "price": "199 €"
  },
  {
   "slug": "nornet-pro",
@@ -459,16 +469,16 @@
   "text": "Wireshark, nur verständlich: Mitschnitte lesen, jedes Paket erklärt, Fehlerfinder mit Lösung, Sicherheits-Check und Bericht mit Prüfsumme. Offline, ohne Abo.",
   "price": "299 €"
  },
-{
- "slug": "zackpresse",
- "color": "#2F4A8A",
- "name": "ZackPresse",
- "new": true,
- "tagline": "Jeder Satz hat seinen Beleg",
- "shot": "zackpresse-start.jpg",
- "text": "Recherche, Belege, Schreiben, Anfragen und Büro in einer App. Für freie Journalisten, Lokalredaktionen, Investigativ und Doku.",
- "price": "249 €"
-},
+ {
+  "slug": "zackpresse",
+  "color": "#2F4A8A",
+  "name": "ZackPresse",
+  "new": true,
+  "tagline": "Jeder Satz hat seinen Beleg",
+  "shot": "zackpresse-start.jpg",
+  "text": "Recherche, Belege, Schreiben, Anfragen und Büro in einer App. Für freie Journalisten, Lokalredaktionen, Investigativ und Doku.",
+  "price": "249 €"
+ },
  {
   "slug": "zackpyro",
   "color": "#1d6396",
