@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6b2a">
 <meta name="description" content="ZackHof – Papierkram vom Hof, erledigt: Düngung mit Sperrfristen und Düngebedarf, Pflanzenschutz elektronisch, Tiere mit HIT-Erinnerung, Tierarzneimittel mit Wartezeit, Milchgeld, Fristen und Kontroll-Paket. Offline, ohne Abo.">
@@ -356,6 +358,10 @@ details summary{cursor:pointer}
 .waitcard{border-left:4px solid var(--red)}.wbig{margin-top:12px;background:var(--redl);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}.wbig span{font-size:12px;color:var(--red);font-weight:700;text-transform:uppercase;letter-spacing:.05em}.wbig b{font-size:22px;color:var(--red)}.wbig small{color:var(--muted)}.wbig.meat{background:var(--goldl)}.wbig.meat span,.wbig.meat b{color:#8a5a00}
 .li.due.info{background:color-mix(in srgb,var(--bluel) 60%,transparent)}
 
+.zcheck{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:14px}.zcheck .pill{flex:none}
+.zbaum{display:grid;grid-template-columns:1fr 1fr;gap:8px}.zbaum>div{display:flex;flex-direction:column;gap:8px}.zb{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;min-width:0;overflow-wrap:anywhere}.zb span{font-size:12px;color:var(--muted)}
+.zrow{flex-wrap:wrap}.zrow .grow{min-width:170px}
+@media (max-width:600px){.zbaum{gap:6px}.zb{padding:6px 8px}}
 </style>
 </head>
 <body>
@@ -367,7 +373,7 @@ details summary{cursor:pointer}
    ========================================================= */
 const IS_DEMO = !!window.__ZH_DEMO__;
 const APPNAME = 'ZackHof';
-const VERSION = '1.5';
+const VERSION = '1.6';
 const DB_NAME = 'zackhof' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zhf' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -504,7 +510,9 @@ function openModal({ title, body, foot = '', wide = false, xwide = false, onOpen
   onOpen && onOpen(bg.querySelector('.modal'));
   return bg.querySelector('.modal');
 }
-function closeModal() { const e = modalStack.pop(); if (!e) return; e.bg.remove(); e.onClose && e.onClose(); }
+let modalZu = 0;
+document.addEventListener('click', e => { if (e.detail > 1 && performance.now() - modalZu < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
+function closeModal() { const e = modalStack.pop(); if (!e) return; modalZu = performance.now(); e.bg.remove(); e.onClose && e.onClose(); }
 const topModal = () => modalStack.length ? modalStack[modalStack.length - 1].bg.querySelector('.modal') : null;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('.menu')) closeMenus(); else if (modalStack.length) closeModal(); } });
 function closeMenus() { $$('.menu').forEach(m => m.remove()); }
@@ -576,7 +584,7 @@ function downloadFile(name, content, type = 'application/octet-stream') {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   window.__lastDownload = { name, size: blob.size };
 }
-const csvCell = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s) && !/^[+-][\d\s.,/()-]*$/.test(s)) s = "'" + s; return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 function downloadCSV(name, rows) { downloadFile(name, '﻿' + rows.map(r => r.map(csvCell).join(';')).join('\r\n'), 'text/csv;charset=utf-8'); }
 const deMoney = n => fmtNum(n, 2);
 
@@ -613,7 +621,7 @@ Object.assign(ICON, {
 /* Nur für Werbe-Bildschirmfotos der Demo: Speicher im Arbeitsspeicher statt Datenbank */
 if (IS_DEMO && /[?&]shot\b/.test(location.search)) { const M = new Map(); Object.assign(store, { init: async () => 'mem', get: async k => M.get(k), set: async (k, v) => { M.set(k, v); }, del: async k => { M.delete(k); }, keys: async () => [...M.keys()], clear: async () => M.clear() }); }
 const COLLECTIONS = ['staff', 'assets', 'proofs', 'letters', 'outbox', 'files', 'tasks', 'contacts', 'duties',
-  'fields', 'ferts', 'fapps', 'wdMoves', 'psms', 'papps', 'animals', 'aevents', 'meds', 'treats', 'milk', 'items', 'moves', 'levels'];
+  'fields', 'ferts', 'fapps', 'wdMoves', 'psms', 'papps', 'animals', 'aevents', 'meds', 'treats', 'milk', 'items', 'moves', 'levels', 'bulls', 'semen', 'decks'];
 const STATES = [['BW', 'Baden-Württemberg'], ['BY', 'Bayern'], ['BE', 'Berlin'], ['BB', 'Brandenburg'], ['HB', 'Bremen'], ['HH', 'Hamburg'], ['HE', 'Hessen'], ['MV', 'Mecklenburg-Vorpommern'], ['NI', 'Niedersachsen'], ['NW', 'Nordrhein-Westfalen'], ['RP', 'Rheinland-Pfalz'], ['SL', 'Saarland'], ['SN', 'Sachsen'], ['ST', 'Sachsen-Anhalt'], ['SH', 'Schleswig-Holstein'], ['TH', 'Thüringen']];
 const FORMS = [['einzel', 'Einzelunternehmen'], ['gbr', 'GbR / Familiengesellschaft'], ['kg', 'KG / OHG'], ['gmbh', 'GmbH']];
 
@@ -629,7 +637,7 @@ function freshData() {
     settings: { remindDays: 14, backupDays: 14, licenseMonths: 6, storageCap: 0, storageNote: '', emergencyPoint: '', poison: '', dArzt: '', firstAidBox: '', yearDone: {} },
     taxDone: {}, hireChecks: {},
     staff: [], assets: [], proofs: [], letters: [], outbox: [], files: [], tasks: [], contacts: [], duties: [],
-    fields: [], ferts: [], fapps: [], wdMoves: [], psms: [], papps: [], animals: [], aevents: [], meds: [], treats: [], milk: [], items: [], moves: [], levels: []
+    fields: [], ferts: [], fapps: [], wdMoves: [], psms: [], papps: [], animals: [], aevents: [], meds: [], treats: [], milk: [], items: [], moves: [], levels: [], bulls: [], semen: [], decks: []
   };
 }
 let data = freshData();
@@ -990,7 +998,7 @@ function openForm(def, item = {}) {
 const NAV = [
   ['', [['dashboard', 'Übersicht', 'home'], ['calendar', 'Fristen & Termine', 'calendar'], ['duties', 'Pflichten-Radar', 'target']]],
   ['Feld', [['fields', 'Flächen', 'map'], ['fert', 'Düngung', 'drop'], ['psm', 'Pflanzenschutz', 'spray']]],
-  ['Stall', [['herd', 'Tiere', 'cow'], ['meds', 'Tierarzneimittel', 'pill'], ['milk', 'Milch', 'milk']]],
+  ['Stall', [['herd', 'Tiere', 'cow'], ['breed', 'Zucht', 'dna'], ['meds', 'Tierarzneimittel', 'pill'], ['milk', 'Milch', 'milk']]],
   ['Betrieb', [['stock', 'Lager', 'box'], ['assets', 'Maschinen & Geräte', 'tractor'], ['staff', 'Personen', 'users'], ['proofs', 'Nachweise', 'award']]],
   ['Büro', [['letters', 'Post vom Amt', 'inbox'], ['write', 'Brief schreiben', 'pen'], ['contacts', 'Ämter & Kontakte', 'building'], ['archive', 'Ablage', 'folder'], ['paket', 'Kontroll-Paket', 'zip']]],
   ['', [['settings', 'Einstellungen', 'settings']]]
@@ -1002,7 +1010,7 @@ function navCounts() {
   const cnt = (f, k) => { const n = items.filter(f); if (n.length) c[k] = [n.length, n.some(bad) ? 'bad' : 'warn']; };
   cnt(i => i.st !== 'ok', 'calendar'); cnt(i => i.src === 'duty' && bad(i), 'duties');
   cnt(i => i.src === 'dbe' || i.src === 'soil', 'fields'); cnt(i => i.src === 'wd', 'fert'); cnt(i => i.src === 'psm', 'psm');
-  cnt(i => i.src === 'hit' || i.src === 'herd', 'herd'); const w = waitCount(); if (w) c.meds = [w, 'bad'];
+  cnt(i => i.src === 'hit' || i.src === 'herd', 'herd'); const w = waitCount(); if (w) c.meds = [w, 'bad']; const zu = zuchtOffen(); if (zu) c.breed = [zu, 'warn'];
   cnt(i => i.src === 'person', 'staff'); cnt(i => i.src === 'asset', 'assets');
   const ol = data.letters.filter(l => l.status !== 'erledigt').length; if (ol) c.letters = [ol, 'warn'];
   const low = data.items.filter(i => num(i.min) && stockOf(i) < num(i.min)).length; if (low) c.stock = [low + ' knapp', 'warn'];
@@ -1972,7 +1980,7 @@ function makeZip(files) {
 }
 const slug = s => String(s || '').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '').slice(0, 60);
 const docPage = (title, body) => `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${PRINT_CSS} body{max-width:190mm;margin:10mm auto;padding:0 6mm}</style></head><body>${body}</body></html>`;
-const PAKETE = { duengung: ['Düngung & Fachrecht', 'Flächenverzeichnis, Düngebedarf, Schlagblätter, Jahresübersichten, Wirtschaftsdünger'], psm: ['Pflanzenschutz', 'Aufzeichnungen der Anwendungen, Sachkunde, Spritzenprüfung'], tiere: ['Tiere & Arzneimittel', 'Bestandsregister, Bestandsbuch Tierarzneimittel, Antibiotika, Eigenkontrolle'], alles: ['Alles', 'Alle Aufzeichnungen und Nachweise'] };
+const PAKETE = { duengung: ['Düngung & Fachrecht', 'Flächenverzeichnis, Düngebedarf, Schlagblätter, Jahresübersichten, Wirtschaftsdünger'], psm: ['Pflanzenschutz', 'Aufzeichnungen der Anwendungen, Sachkunde, Spritzenprüfung'], tiere: ['Tiere & Arzneimittel', 'Bestandsregister, Bestandsbuch Tierarzneimittel, Antibiotika, Eigenkontrolle, Zucht'], alles: ['Alles', 'Alle Aufzeichnungen und Nachweise'] };
 function registerHTML() {
   const list = data.animals.slice().sort((a, b) => (a.inDate || a.born || '').localeCompare(b.inDate || b.born || ''));
   return `${letterheadSmall()}<h1>Bestandsregister Rinder</h1><p>Stand ${fmtDate(today())}${data.owner.regNo ? ' · Registriernummer ' + esc(data.owner.regNo) : ''}</p><table style="font-size:8.5pt"><thead><tr><th>Ohrmarke</th><th>Geb.</th><th>Geschl.</th><th>Rasse</th><th>Mutter</th><th>Zugang (von / Reg.-Nr.)</th><th>Abgang (an / Reg.-Nr. / Grund)</th></tr></thead><tbody>${list.map(a => `<tr><td>${esc(a.ear || '')}</td><td>${fmtDate(a.born)}</td><td>${a.sex === 'm' ? 'm' : 'w'}</td><td>${esc(a.breed || '')}</td><td>${esc(a.mother || '')}</td><td>${a.inDate ? fmtDate(a.inDate) + ' (' + esc([a.inFrom, a.inFromReg].filter(Boolean).join(' · ')) + ')' : 'Geburt'}</td><td>${a.outDate ? fmtDate(a.outDate) + ' (' + esc([a.outTo, a.outToReg, OUT_REASONS.find(r => r[0] === a.outReason)?.[1] || ''].filter(Boolean).join(' · ')) + ')' : ''}</td></tr>`).join('')}</tbody></table>`;
@@ -1988,7 +1996,7 @@ VIEWS.paket = () => {
     <div class="card pad"><div class="sec-t"><h3>${svg('zip')} Inhalt</h3></div>
     ${items.length ? `<div class="list">${items.map(i => `<div class="li"><div class="av ${i.missing ? 'red' : 'g'}">${svg(i.missing ? 'alert' : i.icon || 'file')}</div><div class="grow"><b>${esc(i.title)}</b><div class="small muted">${esc(i.sub || '')}</div></div>${i.missing ? pill('fehlt', 'red') : ''}</div>`).join('')}</div>` : emptyBox('Noch nichts drin', 'Für diesen Bereich gibt es noch keine Aufzeichnungen.')}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn btn-p" data-act="paketZip">${svg('download')} ZIP-Datei erstellen</button><button class="btn" data-act="paketPrint">${svg('print')} Alles drucken</button></div></div>
-    <p class="small muted">Tipp: Gib dem Prüfer nur, was er verlangt. Aufbewahrung: Düngung 7 Jahre, Pflanzenschutz 3 Jahre, Tierarzneimittel 5 Jahre, Bestandsregister 3 Jahre nach Abgang.</p>`;
+    <p class="small muted">Tipp: Gib dem Prüfer nur, was er verlangt. Aufbewahrung: Düngung 7 Jahre, Pflanzenschutz 3 Jahre, Tierarzneimittel 5 Jahre, Bestandsregister 3 Jahre nach Abgang, Samenverwendung und Deckregister 3 Jahre.</p>`;
 };
 function paketItems(k) {
   const out = [], inc = x => k === 'alles' || k === x, y = new Date().getFullYear();
@@ -2004,6 +2012,8 @@ function paketItems(k) {
   if (inc('tiere') && (P().dairy || P().cattle)) {
     out.push({ title: 'Bestandsregister', sub: `${activeAnimals().length} Tiere im Bestand · ${hitDue().length} offene HIT-Meldungen`, icon: 'cow', missing: !data.animals.length, html: registerHTML, file: '20_Bestandsregister.html' });
     out.push({ title: 'Bestandsbuch Tierarzneimittel', sub: `${data.treats.length} Behandlungen`, icon: 'pill', html: () => treatsHTML(0), file: '21_Bestandsbuch_Arzneimittel.html' });
+    if (samenListe().length) out.push({ title: 'Verwendung von Samen', sub: `${samenListe().length} Besamungen in 3 Jahren`, icon: 'dna', html: samenHTML, csv: () => [SAMEN_HEAD, ...samenListe().reverse().map(samenRow)], file: '22_Samenverwendung.html' });
+    if (data.decks.length) out.push({ title: 'Deckregister', sub: plural(data.decks.length, 'Deckakt', 'Deckakte'), icon: 'dna', html: deckHTML, file: '23_Deckregister.html' });
   }
   const kinds = k === 'alles' ? null : { duengung: ['pflicht'], psm: ['sachkunde', 'pruefung'], tiere: ['pflicht'] }[k];
   data.proofs.filter(p => !kinds || kinds.includes(p.kind)).filter(p => k !== 'psm' || p.kind === 'sachkunde' || /Pflanzenschutzger|Geräteprüfung/.test(p.title || '')).filter(p => k === 'alles' || p.kind !== 'pflicht' || DUTIES.find(d => d.key === p.duty)?.cat === (k === 'duengung' ? 'duengung' : 'tiere'))
@@ -2100,12 +2110,12 @@ ACTS.saveDevice = () => { const c = ($('#dvC').value || '').trim().toUpperCase()
 
 /* ---------- Konflikte: derselbe Eintrag wurde auf zwei Geräten geändert ----------
    Die neuere Fassung gilt. Die andere wird hier aufgehoben und lässt sich mit einem Klick zurückholen. */
-const KONFLIKT_COLS = ['fields', 'animals', 'fapps', 'papps', 'treats', 'meds', 'items', 'staff'];
+const KONFLIKT_COLS = ['aevents', 'bulls', 'semen', 'decks', 'fields', 'animals', 'fapps', 'papps', 'treats', 'meds', 'items', 'staff'];
 const kfHash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16) + ':' + s.length; };
 /** Stand der anderen Seite beim letzten Abgleich (Prüfsumme je Eintrag) – nur so lässt sich erkennen, wer seitdem was geändert hat */
 const syncBaseOf = d => { const B = {}; KONFLIKT_COLS.forEach(c => (d[c] || []).forEach(x => { B[c + '|' + x.id] = kfHash(JSON.stringify(x)); })); return B; };
-const KONFLIKT_ART = { fields: 'Schlag', animals: 'Tier', fapps: 'Düngung', papps: 'Pflanzenschutz', treats: 'Behandlung', meds: 'Arzneimittel', items: 'Lager-Artikel', staff: 'Mitarbeiter' };
-const konfliktName = (col, v) => { try { return col === 'animals' ? `Tier ${aLabel(v)}` : ['fapps', 'papps', 'treats'].includes(col) ? `${KONFLIKT_ART[col]} vom ${fmtDate(v.date)}` : col === 'staff' ? `Mitarbeiter ${staffName(v)}` : `${KONFLIKT_ART[col]} ${v.name || ''}`; } catch (e) { return KONFLIKT_ART[col] || col; } };
+const KONFLIKT_ART = { aevents: 'Ereignis', bulls: 'Bulle', semen: 'Samen-Lieferung', decks: 'Deckakt', fields: 'Schlag', animals: 'Tier', fapps: 'Düngung', papps: 'Pflanzenschutz', treats: 'Behandlung', meds: 'Arzneimittel', items: 'Lager-Artikel', staff: 'Mitarbeiter' };
+const konfliktName = (col, v) => { try { return col === 'aevents' ? `${EV_TYPES[v.type]?.[0] || 'Ereignis'} vom ${fmtDate(v.date)} (${aLabel(animalById(v.animal)) || 'Tier'})` : col === 'animals' ? `Tier ${aLabel(v)}` : ['fapps', 'papps', 'treats', 'semen', 'decks'].includes(col) ? `${KONFLIKT_ART[col]} vom ${fmtDate(v.date)}` : col === 'staff' ? `Mitarbeiter ${staffName(v)}` : `${KONFLIKT_ART[col]} ${v.name || ''}`; } catch (e) { return KONFLIKT_ART[col] || col; } };
 let konfliktToastT = null;
 function konfliktMerken(col, id, verloren, gilt, quelle, d = data) {
   const L = (d.meta.konflikte ||= []), name = konfliktName(col, gilt || verloren);
@@ -2126,7 +2136,7 @@ ACTS.konfliktZurueck = async id => { const k = (data.meta.konflikte || []).find(
 
 /* ---------- Sicherungsdatei prüfen (vor dem Laden und vor dem Abgleich) ----------
    fehler: die Datei wird abgewiesen, es ändert sich nichts. warn: wird in der Rückfrage genannt, Laden bleibt möglich. */
-const SICH_NAMEN = { fields: 'Schläge', animals: 'Tiere', fapps: 'Düngungen', papps: 'Pflanzenschutz', treats: 'Behandlungen', meds: 'Arzneimittel', ferts: 'Dünger', psms: 'Pflanzenschutzmittel', items: 'Lager', moves: 'Lagerbewegungen', levels: 'Füllstände', milk: 'Milchabrechnungen', aevents: 'Tier-Ereignisse', wdMoves: 'Wirtschaftsdünger', staff: 'Mitarbeiter', assets: 'Geräte', proofs: 'Nachweise', letters: 'Briefe', outbox: 'Postausgang', files: 'Dokumente', tasks: 'Aufgaben', contacts: 'Kontakte', duties: 'Pflichten' };
+const SICH_NAMEN = { bulls: 'Bullen', semen: 'Samen', decks: 'Deckregister', fields: 'Schläge', animals: 'Tiere', fapps: 'Düngungen', papps: 'Pflanzenschutz', treats: 'Behandlungen', meds: 'Arzneimittel', ferts: 'Dünger', psms: 'Pflanzenschutzmittel', items: 'Lager', moves: 'Lagerbewegungen', levels: 'Füllstände', milk: 'Milchabrechnungen', aevents: 'Tier-Ereignisse', wdMoves: 'Wirtschaftsdünger', staff: 'Mitarbeiter', assets: 'Geräte', proofs: 'Nachweise', letters: 'Briefe', outbox: 'Postausgang', files: 'Dokumente', tasks: 'Aufgaben', contacts: 'Kontakte', duties: 'Pflichten' };
 const vNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const vNeuer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const istDatum = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return false; const d = new Date(v + 'T12:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
@@ -2160,6 +2170,11 @@ function sicherungPruefen(s) {
   L('meds').forEach(m => Z(`Arzneimittel ${m.name || m.id}`, m, ['wkMilk', 'wkMeat'], 'die Wartezeit'));
   L('milk').forEach(m => Z(`Milchabrechnung ${m.month || ''}`, m, ['kg', 'price', 'eur']));
   L('moves').forEach(m => Z('Lagerbewegung', m, ['qty']));
+  [['semen', 'Samen-Lieferung'], ['decks', 'Deckregister'], ['aevents', 'Ereignis']].forEach(([c, n]) => L(c).forEach(m => { if (typeof m.date !== 'string' || !m.date) F(`${n}: Ein Eintrag hat kein Datum.`); }));
+  L('aevents').forEach(m => Z('Ereignis', m, ['portions']));
+  L('semen').forEach(m => { D('Samen-Lieferung', m, ['date']); Z('Samen-Lieferung', m, ['qty', 'lost']); });
+  L('decks').forEach(m => D('Deckregister', m, ['date'])); L('bulls').forEach(b => { D(`Bulle ${b.name || b.id}`, b, ['born']); if (typeof b.name !== 'string') F('Bullen: Ein Eintrag hat keinen Namen (falscher Datentyp).'); });
+  [...L('bulls'), ...L('animals')].forEach(x => ['defects', 'weak'].forEach(k => { if (x[k] != null && !Array.isArray(x[k])) F(`${x.name || x.ear || x.id}: „${k}“ hat einen falschen Datentyp.`); }));
   // Hinweise: fehlende Verweise und Anhänge
   const has = (c, id) => !id || L(c).some(x => String(x.id) === String(id)), lose = [];
   L('fapps').forEach(x => { if (!has('fields', x.field)) lose.push(`Düngung vom ${fmtDate(x.date)} (Schlag)`); });
@@ -2468,7 +2483,7 @@ function demoData() {
     if (!ins || (tu && tu.result !== 'tr')) return; const calv = addDays(ins.date, GEST);
     if (calv < D(2)) { for (let j = ev.length - 1; j >= 0; j--) if (ev[j].animal === id && ev[j].type !== 'kalbung') ev.splice(j, 1); ev.find(x => x.animal === id && x.type === 'kalbung').date = addDays(today(), -((i * 13) % 50) - 5); return; }
     if (addDays(ins.date, GEST - DRY) < D(-1)) E(id, 'trocken', addDays(ins.date, GEST - DRY)); });
-  d.animals = an; d.aevents = ev;
+  d.animals = an; d.aevents = ev; zuchtDemo(d, D, now);
   d.meds = [{ id: 'md1', name: 'Mastitis-Injektor Beispiel', wirk: 'Beispiel-Antibiotikum', wkMilk: 5, wkMeat: 4, ab: true, updatedAt: now }, { id: 'md2', name: 'Entzündungshemmer Beispiel', wirk: 'Meloxicam (Beispiel)', wkMilk: 5, wkMeat: 15, ab: false, updatedAt: now }, { id: 'md3', name: 'Calcium-Infusion Beispiel', wirk: 'Calciumgluconat', wkMilk: 0, wkMeat: 0, ab: false, updatedAt: now }, { id: 'md4', name: 'Klauenspray Beispiel', wirk: 'Beispiel', wkMilk: 0, wkMeat: 0, ab: false, updatedAt: now }];
   d.treats = [{ id: 't1', date: D(-2), days: 3, animals: ['c7'], med: 'md1', dose: '1 Injektor je Viertel, 2× täglich', route: 'intrazisternal (Euter)', diag: 'Mastitis', vet: 'Tierarztpraxis Dr. Beispiel', aua: 'AuA-2026-0815', who: 'Hinrich Tammen', created: D(-2) + 'T08:00:00.000Z', updatedAt: now },
     { id: 't2', date: D(-2), days: 1, animals: ['c7'], med: 'md2', dose: '25 ml s.c.', route: 's.c.', diag: 'Mastitis', vet: 'Tierarztpraxis Dr. Beispiel', aua: 'AuA-2026-0815', who: 'Hinrich Tammen', updatedAt: now },
@@ -2831,7 +2846,7 @@ const aLabel = a => a ? `${a.name ? a.name + ' · ' : ''}${a.ear || 'ohne Ohrmar
 const earShort = e => String(e || '').replace(/\s+/g, ' ').trim().slice(-6);
 const ageText = a => { if (!a.born) return ''; const m = Math.floor(daysBetween(a.born, today()) / 30.44); return m < 24 ? `${m} Mon.` : `${Math.floor(m / 12)} J.`; };
 const OUT_REASONS = [['verkauf', 'Verkauf'], ['schlacht', 'Schlachtung'], ['tod', 'Verendet / Tod'], ['sonst', 'Sonstiges']];
-const EV_TYPES = { besamung: ['Besamung', 'drop'], deckung: ['Deckung (Bulle)', 'drop'], tu: ['Trächtigkeitsuntersuchung', 'search'], kalbung: ['Kalbung', 'star'], trocken: ['Trockengestellt', 'clock'], brunst: ['Brunst beobachtet', 'eye'], klauen: ['Klauenpflege', 'wrench'], sonst: ['Sonstiges', 'file'] };
+const EV_TYPES = { besamung: ['Besamung', 'drop'], deckung: ['Deckung (Bulle)', 'drop'], tu: ['Trächtigkeitsuntersuchung', 'search'], kalbung: ['Kalbung', 'star'], abort: ['Verkalbt (Abort)', 'alert'], trocken: ['Trockengestellt', 'clock'], brunst: ['Brunst beobachtet', 'eye'], klauen: ['Klauenpflege', 'wrench'], sonst: ['Sonstiges', 'file'] };
 const MONTHS_SHORT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
 const GEST = 280, DRY = 56, TU_AFTER = 35;
 
@@ -2850,18 +2865,18 @@ ACTS.hitDone = (id, k) => { const a = animalById(id); a.hit ||= {}; a.hit[k] = t
 
 /* ---------- Fruchtbarkeit ---------- */
 function cowStatus(a) {
-  const ev = data.aevents.filter(e => e.animal === a.id).sort((x, y) => x.date.localeCompare(y.date));
+  const ev = evOf(a.id).sort((x, y) => x.date.localeCompare(y.date));
   const lastCalv = [...ev].reverse().find(e => e.type === 'kalbung'), lastIns = [...ev].reverse().find(e => (e.type === 'besamung' || e.type === 'deckung') && (!lastCalv || e.date > lastCalv.date));
-  const tu = lastIns ? [...ev].reverse().find(e => e.type === 'tu' && e.date > lastIns.date) : null, dry = lastIns ? ev.find(e => e.type === 'trocken' && e.date > lastIns.date) : null;
+  const tu = lastIns ? [...ev].reverse().find(e => (e.type === 'tu' || e.type === 'abort') && e.date > lastIns.date) : null, dry = lastIns ? ev.find(e => e.type === 'trocken' && e.date > lastIns.date) : null;
   const preg = tu ? tu.result === 'tr' : null;
-  return { lastCalv, lastIns, tu, preg, dry, calving: lastIns && preg !== false ? addDays(lastIns.date, GEST) : '', dryDate: lastIns && preg !== false ? addDays(lastIns.date, GEST - DRY) : '', tuDue: lastIns && !tu ? addDays(lastIns.date, TU_AFTER) : '', insCount: lastCalv ? ev.filter(e => (e.type === 'besamung' || e.type === 'deckung') && e.date > lastCalv.date).length : ev.filter(e => e.type === 'besamung' || e.type === 'deckung').length };
+  return { lastCalv, lastIns, tu, preg, dry, calving: lastIns && preg !== false ? addDays(lastIns.date, gestOf(lastIns)) : '', dryDate: lastIns && preg !== false ? addDays(lastIns.date, gestOf(lastIns) - DRY) : '', tuDue: lastIns && !tu ? addDays(lastIns.date, TU_AFTER) : '', insCount: lastCalv ? ev.filter(e => (e.type === 'besamung' || e.type === 'deckung') && e.date > lastCalv.date).length : ev.filter(e => e.type === 'besamung' || e.type === 'deckung').length };
 }
 function herdDue() {
   const out = [], lim = addDays(today(), 60), old = addDays(today(), -30);
   activeAnimals().filter(a => a.sex === 'w').forEach(a => { const s = cowStatus(a);
     if (s.tuDue && s.tuDue <= lim && s.tuDue >= old) out.push({ id: 'tu:' + a.id, src: 'herd', cat: 'tiere', icon: 'search', title: `Trächtigkeit prüfen: ${aLabel(a)}`, sub: `besamt ${fmtDate(s.lastIns.date)}`, date: s.tuDue, st: statusOf(s.tuDue, 7), act: `newEvent:${a.id}:tu` });
     if (s.dryDate && !s.dry && s.dryDate <= lim && s.dryDate >= old) out.push({ id: 'dry:' + a.id, src: 'herd', cat: 'tiere', icon: 'cow', title: `Trockenstellen: ${aLabel(a)}`, sub: `Kalbung erwartet ${fmtDate(s.calving)}`, date: s.dryDate, st: statusOf(s.dryDate, 7), act: `newEvent:${a.id}:trocken` });
-    if (s.calving && s.calving <= lim && s.calving >= old) out.push({ id: 'calv:' + a.id, src: 'herd', cat: 'tiere', icon: 'star', title: `Kalbung erwartet: ${aLabel(a)}`, sub: `besamt ${fmtDate(s.lastIns.date)}${s.lastIns.bull ? ' · ' + s.lastIns.bull : ''}`, date: s.calving, st: statusOf(s.calving, 10), act: `newCalving:${a.id}` }); });
+    if (s.calving && s.calving <= lim && s.calving >= old) out.push({ id: 'calv:' + a.id, src: 'herd', cat: 'tiere', icon: 'star', title: `Kalbung erwartet: ${aLabel(a)}`, sub: `besamt ${fmtDate(s.lastIns.date)}${evBull(s.lastIns) ? ' · ' + evBull(s.lastIns) : ''}`, date: s.calving, st: statusOf(s.calving, 10), act: `newCalving:${a.id}` }); });
   return out;
 }
 
@@ -2884,10 +2899,10 @@ function herdList() {
 }
 function herdFert() {
   const items = herdDue().sort((a, b) => a.date.localeCompare(b.date)), cows = activeAnimals().filter(a => a.sex === 'w' && animalCat(a) === 'kuh');
-  const open = cows.filter(a => { const s = cowStatus(a); return (s.preg === false) || (!s.lastIns && s.lastCalv && daysBetween(s.lastCalv.date, today()) > 60); });
+  const open = cows.filter(a => a.goal !== 'nicht').filter(a => { const s = cowStatus(a); return (s.preg === false) || (!s.lastIns && s.lastCalv && daysBetween(s.lastCalv.date, today()) > 60); });
   return `<div class="grid g2"><div class="card pad"><div class="sec-t"><h3>${svg('calendar')} Die nächsten 60 Tage</h3></div>${items.length ? `<div class="list">${items.map(dueRow).join('')}</div>` : emptyBox('Nichts geplant', 'Erfasse Besamungen – ZackHof rechnet Trächtigkeitsuntersuchung, Trockenstellen und Kalbung aus.')}</div>
-  <div class="card pad"><div class="sec-t"><h3>${svg('alert')} Neu besamen: leer oder über 60 Tage nach Kalbung</h3></div>${open.length ? `<div class="list">${open.map(a => { const s = cowStatus(a); return `<div class="li" data-open="openAnimal:${a.id}" style="cursor:pointer"><div class="av gold">${svg('cow')}</div><div class="grow"><b>${esc(aLabel(a))}</b><div class="small muted">${s.preg === false ? 'nicht tragend (TU ' + fmtDate(s.tu.date) + ') · ' : ''}${s.lastCalv ? 'gekalbt ' + fmtDate(s.lastCalv.date) + ' · ' + daysBetween(s.lastCalv.date, today()) + ' Tage' : ''}</div></div></div>`; }).join('')}</div>` : '<span class="muted small">Keine.</span>'}
-  <p class="small muted">Rechnung: Tragzeit ${GEST} Tage, Trockenstellen ${DRY} Tage vor der Kalbung, Trächtigkeitsuntersuchung ab Tag ${TU_AFTER}.</p></div></div>`;
+  <div class="card pad"><div class="sec-t"><h3>${svg('alert')} Neu besamen: leer oder über 60 Tage nach Kalbung</h3></div>${open.length ? `<div class="list">${open.map(a => { const s = cowStatus(a); return `<div class="li" data-open="openAnimal:${a.id}" style="cursor:pointer"><div class="av gold">${svg('cow')}</div><div class="grow"><b>${esc(aLabel(a))}</b><div class="small muted">${s.preg === false ? (s.tu.type === 'abort' ? 'verkalbt (' : 'nicht tragend (TU ') + fmtDate(s.tu.date) + ') · ' : ''}${s.lastCalv ? 'gekalbt ' + fmtDate(s.lastCalv.date) + ' · ' + daysBetween(s.lastCalv.date, today()) + ' Tage' : ''}</div></div></div>`; }).join('')}</div>` : '<span class="muted small">Keine.</span>'}
+  <p class="small muted">Rechnung: Tragzeit ${GEST} Tage (oder wie beim Bullen eingetragen), Trockenstellen ${DRY} Tage vor der Kalbung, Trächtigkeitsuntersuchung ab Tag ${TU_AFTER}.</p></div></div>`;
 }
 function herdHit() {
   const items = hitDue();
@@ -2904,40 +2919,375 @@ function herdGone() {
 function animalDef(a) { const isNew = !animalById(a.id); return { title: isNew ? 'Neues Tier' : aLabel(a), wide: true,
   fields: () => [{ k: 'ear', label: 'Ohrmarke', ph: 'DE 03 123 45678', req: true }, { k: 'name', label: 'Name / Stallnummer' }, { k: 'sex', label: 'Geschlecht', type: 'select', opts: [['w', 'weiblich'], ['m', 'männlich']] }, { k: 'born', label: 'Geburtsdatum', type: 'date', req: true },
     { k: 'breed', label: 'Rasse', list: ['Holstein-Schwarzbunt', 'Holstein-Rotbunt', 'Fleckvieh', 'Braunvieh', 'Jersey', 'Angus', 'Limousin', 'Kreuzung'] }, { k: 'mother', label: 'Ohrmarke der Mutter' }, { k: 'group', label: 'Gruppe / Stall', list: ['Melkende', 'Trockensteher', 'Jungvieh', 'Kälber', 'Bullen'] }, { k: 'cat', label: 'Kategorie', type: 'select', opts: [['auto', 'automatisch nach Alter'], ...ANIMAL_CATS] },
+    { type: 'sec', label: 'Zucht' }, { k: 'sire', label: 'Vater', type: 'select', opts: () => bullOpts('– unbekannt –') }, { k: 'mgs', label: 'Vater der Mutter (wenn die Mutter nicht im Bestand ist)', type: 'select', opts: () => bullOpts('– unbekannt –') }, { k: 'hb', label: 'Herdbuchnummer' }, { k: 'horn', label: 'Hornstatus', type: 'select', opts: HORN }, { k: 'goal', label: 'Zuchtziel (weibliche Tiere)', type: 'select', opts: ZIELE }, { k: 'bvd', label: 'BVDV', type: 'select', opts: BVD }, { k: 'weak', label: 'Soll beim Kalb besser werden', type: 'multi', opts: SCHWAECHEN }, { k: 'defects', label: 'Anlageträger für Erbfehler', type: 'multi', opts: ERBFEHLER },
     { type: 'sec', label: 'Zugang (nur bei Zukauf)' }, { k: 'inDate', label: 'Zugang am', type: 'date' }, { k: 'inFrom', label: 'Herkunftsbetrieb (Name/Anschrift)' }, { k: 'inFromReg', label: 'Registriernummer Herkunftsbetrieb' },
     { type: 'sec', label: 'Abgang' }, { k: 'outDate', label: 'Abgang am', type: 'date' }, { k: 'outReason', label: 'Grund', type: 'select', opts: [['', '–'], ...OUT_REASONS] }, { k: 'outTo', label: 'An (Käufer, Schlachthof, Abholer)' }, { k: 'outToReg', label: 'Registriernummer Übernehmer / Schlachthof' }, { k: 'note', label: 'Notiz / Ersatz-Ohrmarke', type: 'textarea', full: true }],
   validate: x => { if (x.outDate && !x.outReason) return 'Bitte den Grund des Abgangs wählen.'; if (data.animals.some(o => o.id !== x.id && o.ear && x.ear && o.ear.replace(/\s/g, '') === x.ear.replace(/\s/g, ''))) return 'Diese Ohrmarke gibt es schon.'; },
-  save: x => { if (!x.id) x.id = pid(); x.hit ||= {}; if (isNew && !x.inDate && daysBetween(x.born, today()) > 14) x.hit.birth = x.hit.birth || 'alt'; upsert('animals', x); toast(x.outDate && !x.hit.out ? 'Gespeichert. Abgang innerhalb von 7 Tagen an HIT melden!' : 'Gespeichert.'); },
-  del: isNew ? null : async x => { if (data.treats.some(t => t.animals.includes(x.id))) { toast('Es gibt Behandlungen zu diesem Tier – trag lieber einen Abgang ein.', { err: true }); return false; } if (!await confirmBox('Tier löschen? (Nur bei Fehleingabe – sonst Abgang eintragen.)', 'Löschen', true)) return false; removeFrom('animals', x.id); return true; } }; }
+  save: async x => { const vor = isNew ? {} : animalById(x.id); if (x.outDate && ['verkauf', 'schlacht'].includes(x.outReason) && (x.outDate !== vor.outDate || x.outReason !== vor.outReason)) { const stop = abgabeCheck(x, x.outDate, x.outReason).filter(c => c.cls === 'red' || /falls/.test(c.t)); if (stop.length && !await confirmBox(`${checkHTML(stop)}<br>Trotzdem speichern?`, 'Trotzdem speichern', true)) return false; }
+    if (!isNew && (x.sire || '') !== (vor.sire || '')) data.aevents.filter(e => e.type === 'kalbung' && kalbVon(e)?.id === x.id).forEach(e => upsert('aevents', { ...e, sire: x.sire || '', calf: x.id }));
+    if (!x.id) x.id = pid(); x.hit ||= {}; if (isNew && !x.inDate && daysBetween(x.born, today()) > 14) x.hit.birth = x.hit.birth || 'alt'; upsert('animals', x); toast(x.outDate && !x.hit.out ? 'Gespeichert. Abgang innerhalb von 7 Tagen an HIT melden!' : 'Gespeichert.'); },
+  del: isNew ? null : async x => { if (data.bulls.some(b => b.animal === x.id)) { toast('Das Tier steht als Deckbulle in der Bullen-Kartei – trag lieber einen Abgang ein.', { err: true, ms: 6000 }); return false; } if (data.aevents.some(e => e.animal === x.id)) { toast('Zu diesem Tier gibt es Ereignisse (z. B. Besamung oder Kalbung) – trag lieber einen Abgang ein. Bei einer Fehleingabe zuerst die Ereignisse löschen.', { err: true, ms: 8000 }); return false; } if (data.treats.some(t => t.animals.includes(x.id))) { toast('Es gibt Behandlungen zu diesem Tier – trag lieber einen Abgang ein.', { err: true }); return false; } if (!await confirmBox('Tier löschen? (Nur bei Fehleingabe – sonst Abgang eintragen.)', 'Löschen', true)) return false; removeFrom('animals', x.id); return true; } }; }
 ACTS.newAnimal = () => { closeQuick(); openForm(animalDef({}), { sex: 'w', cat: 'auto', breed: data.animals.at(-1)?.breed || 'Holstein-Schwarzbunt', ear: 'DE ' }); };
 ACTS.editAnimal = id => { while (modalStack.length) closeModal(); const a = animalById(id); openForm(animalDef(a), a); };
 ACTS.openAnimal = id => {
   const a = animalById(id); if (!a) return; while (modalStack.length) closeModal();
   const ev = data.aevents.filter(e => e.animal === id).sort((x, y) => y.date.localeCompare(x.date)), tr = data.treats.filter(t => t.animals.includes(id)).sort((x, y) => y.date.localeCompare(x.date)), s = a.sex === 'w' ? cowStatus(a) : null, w = inWaiting().filter(x => x.animal.id === id);
-  const kids = data.animals.filter(k => k.mother && a.ear && k.mother.replace(/\s/g, '') === a.ear.replace(/\s/g, ''));
-  openModal({ title: esc(aLabel(a)), wide: true, body: `<div class="small muted" style="margin:-6px 0 12px">${esc([a.sex === 'm' ? 'männlich' : 'weiblich', a.breed, a.born ? 'geboren ' + fmtDate(a.born) + ' (' + ageText(a) + ')' : '', a.mother ? 'Mutter ' + a.mother : '', a.group].filter(Boolean).join(' · '))}</div>
+  const kids = data.animals.filter(k => (k.mother && a.ear && k.mother.replace(/\s/g, '') === a.ear.replace(/\s/g, '')) || (k.sire && bullById(k.sire)?.animal === a.id));
+  openModal({ title: esc(aLabel(a)), wide: true, body: `<div class="small muted" style="margin:-6px 0 12px">${esc([a.sex === 'm' ? 'männlich' : 'weiblich', a.breed, a.born ? 'geboren ' + fmtDate(a.born) + ' (' + ageText(a) + ')' : '', a.mother ? 'Mutter ' + a.mother : '', bullById(a.sire) ? 'Vater ' + bullById(a.sire).name : '', a.group].filter(Boolean).join(' · '))}</div>
     ${w.length ? `<div class="note red" style="margin-bottom:12px"><b>Wartezeit!</b> ${w.map(x => `${esc(x.med?.name || '')}: ${x.milk > today() ? 'Milch erst ab ' + fmtDate(x.milk) : ''}${x.meat > today() ? ' · Schlachtung erst ab ' + fmtDate(x.meat) : ''}`).join('<br>')}</div>` : ''}
-    ${s && (s.lastIns || s.lastCalv) ? `<div class="grid g3" style="margin-bottom:12px">${kpi('Letzte Kalbung', s.lastCalv ? fmtDate(s.lastCalv.date) : '–', s.lastCalv ? daysBetween(s.lastCalv.date, today()) + ' Tage' : '', 'star')}${kpi('Besamung', s.lastIns ? fmtDate(s.lastIns.date) : '–', s.lastIns ? `${s.insCount}. Besamung${s.lastIns.bull ? ' · ' + s.lastIns.bull : ''}` : '', 'drop', 'blue')}${kpi('Kalbung erwartet', s.calving ? fmtDate(s.calving) : '–', s.preg ? 'tragend bestätigt' : s.preg === false ? 'nicht tragend' : s.lastIns ? 'TU ab ' + fmtDate(s.tuDue) : '', 'calendar', s.preg ? 'g' : 'gold')}</div>` : ''}
-    <div class="grid g2"><div><div class="sec-t"><h3>${svg('list')} Ereignisse</h3></div>${ev.length ? `<div class="list">${ev.map(e => `<div class="li" data-open="editEvent:${e.id}" style="cursor:pointer"><div class="av">${svg(EV_TYPES[e.type]?.[1] || 'file')}</div><div class="grow"><b>${esc(EV_TYPES[e.type]?.[0] || e.type)}</b>${e.type === 'tu' ? ' ' + pill(e.result === 'tr' ? 'tragend' : 'leer', e.result === 'tr' ? 'g' : 'red') : ''}<div class="small muted">${fmtDate(e.date)}${e.bull ? ' · ' + esc(e.bull) : ''}${e.note ? ' · ' + esc(e.note) : ''}</div></div></div>`).join('')}</div>` : '<span class="muted small">Noch keine.</span>'}</div>
-    <div><div class="sec-t"><h3>${svg('pill')} Behandlungen</h3></div>${tr.length ? `<div class="list">${tr.map(treatLine).join('')}</div>` : '<span class="muted small">Keine.</span>'}${kids.length ? `<div class="sec-t" style="margin-top:12px"><h3>${svg('cow')} Nachkommen</h3></div><div class="list">${kids.map(k => `<div class="li" data-open="openAnimal:${k.id}" style="cursor:pointer"><div class="grow"><b>${esc(aLabel(k))}</b><div class="small muted">${fmtDate(k.born)} · ${k.sex === 'm' ? 'männlich' : 'weiblich'}</div></div></div>`).join('')}</div>` : ''}</div></div>`,
+    ${s && (s.lastIns || s.lastCalv) ? `<div class="grid g3" style="margin-bottom:12px">${kpi('Letzte Kalbung', s.lastCalv ? fmtDate(s.lastCalv.date) : '–', s.lastCalv ? daysBetween(s.lastCalv.date, today()) + ' Tage' : '', 'star')}${kpi('Besamung', s.lastIns ? fmtDate(s.lastIns.date) : '–', s.lastIns ? `${s.insCount}. Besamung${evBull(s.lastIns) ? ' · ' + esc(evBull(s.lastIns)) : ''}` : '', 'drop', 'blue')}${kpi('Kalbung erwartet', s.calving ? fmtDate(s.calving) : '–', s.preg ? 'tragend bestätigt' : s.preg === false ? 'nicht tragend' : s.lastIns ? 'TU ab ' + fmtDate(s.tuDue) : '', 'calendar', s.preg ? 'g' : 'gold')}</div>` : ''}
+    <div class="grid g2"><div><div class="sec-t"><h3>${svg('list')} Ereignisse</h3></div>${ev.length ? `<div class="list">${ev.map(e => `<div class="li" data-open="editEvent:${e.id}" style="cursor:pointer"><div class="av">${svg(EV_TYPES[e.type]?.[1] || 'file')}</div><div class="grow"><b>${esc(EV_TYPES[e.type]?.[0] || e.type)}</b>${e.type === 'tu' ? ' ' + pill(e.result === 'tr' ? 'tragend' : 'leer', e.result === 'tr' ? 'g' : 'red') : ''}<div class="small muted">${fmtDate(e.date)}${evBull(e) ? ' · ' + esc(evBull(e)) : ''}${e.note ? ' · ' + esc(e.note) : ''}</div></div></div>`).join('')}</div>` : '<span class="muted small">Noch keine.</span>'}</div>
+    <div><div class="sec-t"><h3>${svg('pill')} Behandlungen</h3></div>${tr.length ? `<div class="list">${tr.map(treatLine).join('')}</div>` : '<span class="muted small">Keine.</span>'}${kids.length ? `<div class="sec-t" style="margin-top:12px"><h3>${svg('cow')} Nachkommen</h3></div><div class="list">${kids.map(k => `<div class="li" data-open="openAnimal:${k.id}" style="cursor:pointer"><div class="grow"><b>${esc(aLabel(k))}</b><div class="small muted">${fmtDate(k.born)} · ${k.sex === 'm' ? 'männlich' : 'weiblich'}</div></div></div>`).join('')}</div>` : ''}</div></div>${zuchtKarte(a)}`,
     foot: `<button class="btn l" data-act="editAnimal:${id}">${svg('edit')} Bearbeiten / Abgang</button><button class="btn" data-act="newTreat:${id}">${svg('pill')} Behandlung</button>${a.sex === 'w' ? `<button class="btn" data-act="newCalving:${id}">${svg('star')} Kalbung</button>` : ''}<button class="btn btn-p" data-act="newEvent:${id}">${svg('plus')} Ereignis</button>` });
 };
 const animalOpts = (filter = () => true, blank = '– Tier wählen –') => [['', blank], ...activeAnimals().filter(filter).sort((a, b) => (a.name || a.ear || '').localeCompare(b.name || b.ear || '', 'de', { numeric: true })).map(a => [a.id, aLabel(a)])];
-function eventDef(e) { const isNew = !byId('aevents', e.id); return { title: isNew ? 'Ereignis erfassen' : EV_TYPES[e.type]?.[0] || 'Ereignis', wide: false,
-  fields: () => [{ k: 'animal', label: 'Tier', type: 'select', opts: () => animalOpts(a => a.sex === 'w' || e.type === 'klauen' || e.type === 'sonst'), req: true }, { k: 'type', label: 'Art', type: 'select', opts: Object.entries(EV_TYPES).filter(([k]) => k !== 'kalbung').map(([k, v]) => [k, v[0]]) }, { k: 'date', label: 'Datum', type: 'date', req: true }, { k: 'bull', label: 'Bulle / Besamer (bei Besamung)', list: () => [...new Set(data.aevents.map(x => x.bull).filter(Boolean))] }, { k: 'result', label: 'Ergebnis (bei TU)', type: 'select', opts: [['', '–'], ['tr', 'tragend'], ['leer', 'nicht tragend']] }, { k: 'note', label: 'Notiz', full: true }],
-  save: x => { if (!x.id) x.id = pid(); upsert('aevents', x); if (x.type === 'besamung' || x.type === 'deckung') toast(`Gespeichert. Trächtigkeit prüfen ab ${fmtDate(addDays(x.date, TU_AFTER))}, Kalbung etwa ${fmtDate(addDays(x.date, GEST))}.`, { ms: 6000 }); else toast('Gespeichert.'); },
-  del: isNew ? null : async x => { removeFrom('aevents', x.id); return true; } }; }
-ACTS.newEvent = (aid, type) => { closeQuick(); while (modalStack.length) closeModal(); if (!data.animals.length) return toast('Bitte zuerst Tiere anlegen.', { err: true }); openForm(eventDef({ type }), { animal: aid || '', type: type || 'besamung', date: today(), result: type === 'tu' ? 'tr' : '' }); };
-ACTS.editEvent = id => { while (modalStack.length) closeModal(); const e = byId('aevents', id); if (e.type === 'kalbung') return openForm({ title: 'Kalbung', wide: false, fields: () => [{ k: 'date', label: 'Datum', type: 'date', req: true }, { k: 'note', label: 'Notiz', full: true }], save: x => upsert('aevents', x), del: async x => { removeFrom('aevents', x.id); return true; } }, e); openForm(eventDef(e), e); };
+function eventDef(e) { const isNew = !byId('aevents', e.id), alt = isNew ? null : byId('aevents', e.id); return { title: isNew ? 'Ereignis erfassen' : EV_TYPES[e.type]?.[0] || 'Ereignis', wide: true,
+  fields: () => [{ k: 'animal', label: 'Tier', type: 'select', opts: () => { const o = animalOpts(a => a.sex === 'w' || e.type === 'klauen' || e.type === 'sonst'), a = alt && animalById(alt.animal); return a && !o.some(x => x[0] === a.id) ? [...o, [a.id, aLabel(a)]] : o; }, req: true }, { k: 'type', label: 'Art', type: 'select', opts: Object.entries(EV_TYPES).filter(([k]) => k !== 'kalbung').map(([k, v]) => [k, v[0]]) }, { k: 'date', label: 'Datum', type: 'date', req: true },
+    { k: 'bullId', label: 'Bulle', type: 'select', opts: () => bullOpts('– nicht in der Kartei –', b => !b.off || b.id === e.bullId) }, { k: 'bull', label: 'Bulle frei eintragen', list: () => [...new Set(data.aevents.map(x => x.bull).filter(Boolean))] },
+    { k: 'by', label: 'Wer besamt?', type: 'select', opts: [['', '– bitte wählen –'], ['station', 'Besamungstechniker / Tierarzt'], ['self', 'selbst (Kurzlehrgang nötig)']] }, { k: 'who', label: 'Name des Verwenders', list: () => [...new Set([...data.aevents.map(x => x.who).filter(Boolean), ...activeStaff().map(staffName)])] }, { k: 'lot', label: 'Samen aus meinem Container', type: 'select', opts: () => [['', '– nein –'], ...data.semen.filter(l => lotStock(l, e.id) > 0 || l.id === e.lot).map(l => [l.id, lotLabel(l)])] }, { k: 'semCode', label: 'Gewinnungsdatum / Code (ohne Container)' }, { k: 'semSex', label: 'Gesext', type: 'select', opts: [['', 'nein'], ['w', 'weiblich'], ['m', 'männlich']] }, { k: 'station', label: 'Station (wenn anders als beim Bullen)' }, { k: 'portions', label: 'Portionen', type: 'number', step: '1', min: '1' }, { k: 'rep', label: 'Gemeldet am (Station / Zuchtverband)', type: 'date' },
+    { k: 'result', label: 'Ergebnis', type: 'select', opts: [['', '–'], ['tr', 'tragend'], ['leer', 'nicht tragend']] }, { k: 'note', label: 'Notiz', full: true }, { type: 'note', html: '<div id="paarBox"></div>' }],
+  onOpen: form => { const F = form.elements, box = form.querySelector('#paarBox'), huelle = box.closest('.f'), zeig = (k, an) => { F[k].closest('.f').style.display = an ? '' : 'none'; };
+    const neu = k => { const ty = F.type.value, bes = ty === 'besamung', bel = bes || ty === 'deckung', self = F.by.value === 'self'; if (k === 'lot' && F.lot.value) F.bullId.value = lotById(F.lot.value).bull;
+      if (k === 'bullId' && F.lot.value && lotById(F.lot.value).bull !== F.bullId.value) F.lot.value = '';
+      if (isNew && k === 'animal' && !F.bullId.value) { const p = bullById(animalById(F.animal.value)?.plan); if (p && !p.off) F.bullId.value = p.id; }
+      if (isNew && (k === 'bullId' || k === 'by' || k === 'animal') && bes && self && F.bullId.value && !F.lot.value) { const l = data.semen.filter(x => x.bull === F.bullId.value && lotStock(x) > 0).sort((a, b) => a.date.localeCompare(b.date))[0]; if (l) F.lot.value = l.id; }
+      zeig('bullId', bel); zeig('bull', bel && !F.bullId.value); ['by', 'who', 'lot', 'semCode', 'semSex', 'station', 'portions'].forEach(x => zeig(x, bes)); if (F.lot.value) ['semCode', 'semSex', 'station'].forEach(x => zeig(x, false)); zeig('rep', bes && self); zeig('result', ty === 'tu');
+      const a = animalById(F.animal.value), b = bullById(F.bullId.value); if (bel && a && b && a.sex === 'w') { const p = paarung(a, b); box.innerHTML = `<b>Paarung ${esc(a.name || a.ear)} × ${esc(b.name)}</b> ${pill('Inzucht ' + pct(p.f), p.f >= F_ROT ? 'red' : p.f >= F_GELB ? 'gold' : 'g')}${checkHTML(p.m)}`; huelle.style.display = ''; } else huelle.style.display = 'none'; };
+    form.addEventListener('change', ev => neu(ev.target.name)); neu('animal'); },
+  validate: x => { if (x.type === 'tu' && !x.result) return 'Bitte das Ergebnis der Untersuchung wählen.'; if (x.type === 'besamung' && x.lot) { const l = lotById(x.lot); if (l && lotStock(l, x.id) < (num(x.portions) || 1)) return `Im Container sind nur noch ${lotStock(l, x.id)} Portionen aus dieser Lieferung.`; } if (['besamung', 'deckung', 'abort', 'tu'].includes(x.type) && animalById(x.animal)?.sex !== 'w') return 'Das geht nur bei weiblichen Tieren.'; if (!['klauen', 'sonst'].includes(x.type) || x.date < (animalById(x.animal)?.born || '')) { const f = datumFalsch(x, 'Das Ereignis'); if (f) return f; } if (x.type === 'besamung' && x.by === 'self' && x.rep && (x.rep < x.date || x.rep > today())) return 'Das Meldedatum passt nicht: Es muss zwischen der Besamung und heute liegen.'; },
+  save: x => { if (!x.id) x.id = pid(); const bes = x.type === 'besamung', b = istBelegung(x) ? bullById(x.bullId) : null;
+    if (b) x.bull = b.name; else x.bullId = ''; if (!istBelegung(x)) x.bull = ''; if (!bes) ['by', 'who', 'lot', 'semCode', 'semSex', 'station', 'portions', 'rep'].forEach(k => delete x[k]); else { if (x.lot) { x.semCode = ''; x.semSex = ''; x.station = ''; } if (x.by !== 'self') x.rep = ''; x.portions = num(x.portions) || 1; } if (x.type !== 'tu') x.result = '';
+    upsert('aevents', x); const a = animalById(x.animal); if (isNew && istBelegung(x) && a?.plan) upsert('animals', { ...a, plan: '' });
+    if (istBelegung(x)) toast(`Gespeichert. Trächtigkeit prüfen ab ${fmtDate(addDays(x.date, TU_AFTER))}, Kalbung etwa ${fmtDate(addDays(x.date, gestOf(x)))}.`, { ms: 6000 }); else toast('Gespeichert.'); },
+  del: isNew ? null : async x => { if (x.type === 'besamung' && !await confirmBox('Besamung löschen? Nur bei Fehleingabe – der Samen-Nachweis muss 3 Jahre vollständig bleiben.', 'Löschen', true)) return false; removeFrom('aevents', x.id); return true; } }; }
+ACTS.newEvent = (aid, type) => { closeQuick(); while (modalStack.length) closeModal(); if (!data.animals.length) return toast('Bitte zuerst Tiere anlegen.', { err: true }); openForm(eventDef({ type }), { animal: aid || '', type: type || 'besamung', date: today(), result: type === 'tu' ? 'tr' : '', portions: 1, ...(L => ({ by: L?.by || '', who: L?.who || '' }))(data.aevents.filter(x => x.type === 'besamung' && x.who).sort((a, b) => a.date.localeCompare(b.date)).pop()) }); };
+ACTS.editEvent = id => { while (modalStack.length) closeModal(); const e = byId('aevents', id); if (e.type === 'kalbung') return openForm(kalbungDef(e), e); openForm(eventDef(e), e); };
 ACTS.newCalving = aid => {
   closeQuick(); while (modalStack.length) closeModal(); if (!data.animals.some(a => a.sex === 'w')) return toast('Bitte zuerst Kühe anlegen.', { err: true });
   openForm({ title: 'Kalbung erfassen', wide: true, intro: 'Das Kalb wird automatisch als neues Tier angelegt. ZackHof erinnert an Ohrmarken und HIT-Meldung (7 Tage).',
-    fields: () => [{ k: 'animal', label: 'Mutter', type: 'select', opts: () => animalOpts(a => a.sex === 'w'), req: true }, { k: 'date', label: 'Kalbedatum', type: 'date', req: true }, { k: 'course', label: 'Verlauf', type: 'select', opts: ['leicht', 'mit Hilfe', 'schwer', 'Tierarzt', 'Kaiserschnitt'] },
+    fields: () => [{ k: 'animal', label: 'Mutter', type: 'select', opts: () => animalOpts(a => a.sex === 'w'), req: true }, { k: 'date', label: 'Kalbedatum', type: 'date', req: true }, { k: 'course', label: 'Verlauf', type: 'select', opts: VERLAUF }, { k: 'sire', label: 'Vater des Kalbes', type: 'select', opts: () => bullOpts('– unbekannt –'), hint: '<span id="vaterInfo">Kommt aus der Besamung.</span>' },
       { type: 'sec', label: 'Kalb' }, { k: 'alive', label: 'Kalb lebt', type: 'check', def: true }, { k: 'sex', label: 'Geschlecht', type: 'select', opts: [['w', 'weiblich'], ['m', 'männlich']] }, { k: 'ear', label: 'Ohrmarke des Kalbes (falls schon eingezogen)', ph: 'DE …' }, { k: 'name', label: 'Name (freiwillig)' }, { k: 'twin', label: 'Zwillinge (zweites Kalb danach einzeln anlegen)', type: 'check' }, { k: 'note', label: 'Notiz', full: true }],
-    save: x => { const m = animalById(x.animal); upsert('aevents', { id: pid(), animal: x.animal, type: 'kalbung', date: x.date, note: [x.course, x.note, x.alive ? '' : 'Totgeburt'].filter(Boolean).join(' · ') }); m.calved = true; upsert('animals', m);
-      if (x.alive) { const c = { id: pid(), ear: x.ear || '', name: x.name || '', sex: x.sex, born: x.date, breed: m.breed, mother: m.ear, group: 'Kälber', cat: 'auto', hit: {} }; upsert('animals', c); toast('Kalbung gespeichert, Kalb angelegt. Ohrmarken und HIT-Meldung bis ' + fmtDate(addDays(x.date, 7)) + '.', { ms: 7000 }); } else toast('Kalbung gespeichert.'); } },
+    onOpen: form => { const F = form.elements, neu = () => { const v = F.animal.value && F.date.value ? vaterVorschlag(F.animal.value, F.date.value) : { bull: '', sicher: true }; F.sire.value = v.sicher ? v.bull : ''; form.querySelector('#vaterInfo').innerHTML = !F.animal.value ? 'Kommt aus der Besamung.' : !v.date ? 'Keine passende Besamung gefunden.' : !v.sicher ? `<b>Bitte wählen:</b> Infrage kommen ${v.wer.map(esc).join(' oder ')}.` : `Aus der Belegung vom ${fmtDate(v.date)}${!v.bull && v.name ? ': ' + esc(v.name) + ' (nicht in der Kartei)' : ''}.`; }; F.animal.addEventListener('change', neu); F.date.addEventListener('change', neu); neu(); },
+    validate: x => datumFalsch(x, 'Die Kalbung'),
+    save: x => { const m = animalById(x.animal), kid = x.alive ? pid() + 'k' : ''; upsert('aevents', { id: pid(), animal: x.animal, type: 'kalbung', course: x.course, alive: !!x.alive, sire: x.sire || '', calf: kid, first: !m.calved && !data.aevents.some(e => e.animal === m.id && e.type === 'kalbung'), date: x.date, note: [x.course, x.note, x.alive ? '' : 'Totgeburt'].filter(Boolean).join(' · ') }); m.calved = true; upsert('animals', m);
+      if (x.alive) { const c = { id: kid, ear: x.ear || '', name: x.name || '', sex: x.sex, born: x.date, breed: rasseKalb(m, bullById(x.sire)), sire: x.sire || '', mother: m.ear, group: 'Kälber', cat: 'auto', hit: {} }; upsert('animals', c); toast('Kalbung gespeichert, Kalb angelegt. Ohrmarken und HIT-Meldung bis ' + fmtDate(addDays(x.date, 7)) + '.', { ms: 7000 }); } else toast('Kalbung gespeichert.'); } },
     { animal: aid || '', date: today(), alive: true, sex: 'w', course: 'leicht' });
 };
+
+/* =========================================================
+   Zucht (1.6): Bullen & Samen, Stammbaum, Inzucht, Anpaarung, Brunst,
+   Deckregister, Auswertung, Vorschriften
+   Rechtsstand 12/2026: TierZG §§ 13–15, TierZDV §§ 13, 15, ViehVerkV §§ 24, 25, 27–29,
+   BVDV-V §§ 3, 4, TierSchG § 11b, TierErzHaVerbG § 4, VO (EG) 1/2005 Anh. I Kap. I, TierSchTrV § 10
+   ========================================================= */
+Object.assign(ICON, { dna: '<path d="M7 3c0 6 10 6 10 12v6M17 3c0 6-10 6-10 12v6M8 6h8M8.5 18h7"/>' });
+const BULL_KINDS = [['ki', 'Besamungsbulle (Samen)'], ['eigen', 'Eigener Deckbulle'], ['leih', 'Leih- / Fremdbulle']];
+const ZW_WERTE = [['rzg', 'Gesamtzuchtwert'], ['rzm', 'Milch'], ['rze', 'Euter'], ['rzf', 'Fundament'], ['rzn', 'Nutzungsdauer'], ['rzr', 'Fruchtbarkeit']];
+const SCHWAECHEN = ZW_WERTE.slice(1);
+const ERBFEHLER = ['BLAD', 'CVM', 'Brachyspina', 'Cholesterin-Defizit', 'DUMPS', 'Mulefoot', 'Arachnomelie', 'Thrombopathie', 'Zinkdefizienz-Syndrom', 'Minderwuchs', 'Weaver', 'SMA'];
+const HORN = [['', 'unbekannt'], ['PP', 'PP – reinerbig hornlos'], ['Pp', 'Pp – mischerbig hornlos'], ['pp', 'pp – behornt']];
+const ZIELE = [['', 'Zucht (Nachzucht behalten)'], ['fleisch', 'Fleischbulle (Gebrauchskreuzung)'], ['nicht', 'nicht mehr besamen']];
+const BVD = [['', 'nicht eingetragen'], ['neg', 'untersucht, unverdächtig'], ['pos', 'positiv']];
+const VERLAUF = ['leicht', 'mit Hilfe', 'schwer', 'Tierarzt', 'Kaiserschnitt'];
+const F_ROT = 0.0625, F_GELB = 0.03125, ZYKLUS = 21;
+const istBelegung = e => e.type === 'besamung' || e.type === 'deckung';
+const bullById = id => id ? byId('bulls', id) : null;
+const bLabel = b => b ? `${b.name}${b.hb ? ' · ' + b.hb : ''}` : '–';
+/** Eigener oder fremder Deckbulle, der den Hof verlassen hat (Samen eines Besamungsbullen bleibt nutzbar) */
+const bulleWeg = b => { const a = b.animal && b.kind !== 'ki' ? animalById(b.animal) : null; return !!a?.outDate && a.outDate <= today(); };
+const activeBulls = () => data.bulls.filter(b => !b.off && !bulleWeg(b));
+const evBull = e => bullById(e?.bullId)?.name || e?.bull || '';
+/** Ereignisse je Tier: beim Zeichnen großer Listen einmal vorsortiert, sonst direkt aus den Daten */
+let EVX = null;
+const evOf = id => EVX ? (EVX.get(id) || []).slice() : data.aevents.filter(e => e.animal === id);
+const mitIndex = fn => { if (EVX) return fn(); EVX = new Map(); data.aevents.forEach(e => { const l = EVX.get(e.animal); if (l) l.push(e); else EVX.set(e.animal, [e]); }); try { return fn(); } finally { EVX = null; } };
+const bullOpts = (blank = '– nicht angegeben –', f = () => true) => [['', blank], ...data.bulls.filter(f).sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || a.name.localeCompare(b.name, 'de')).map(b => [b.id, bLabel(b) + (b.off ? ' (inaktiv)' : '')])];
+const gestOf = ins => { const g = num(bullById(ins?.bullId)?.gest); return g >= 260 && g <= 300 ? g : GEST; };
+const pct = f => (f * 100).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' %';
+const earNorm = e => String(e || '').replace(/\s/g, '').toUpperCase();
+const monate = (a, on = today()) => a.born ? daysBetween(a.born, on) / 30.44 : 0;
+const femalesActive = () => activeAnimals().filter(a => a.sex === 'w' && a.goal !== 'nicht');
+
+/* ---------- Abstammung und Inzucht ----------
+   Knoten: a:<Tier> · b:<Bulle> · e:<Ohrmarke einer Mutter, die nicht im Bestand ist> · d:<unbekannte Mutter, nur ihr Vater bekannt>
+   Inzucht des Kalbes = Verwandtschaft (Coancestry) der Eltern. */
+function zuchtNetz() {
+  const ear = new Map(), mgsE = new Map(), par = new Map(), dep = new Map(), memo = new Map();
+  data.animals.forEach(a => { const n = earNorm(a.ear); if (n.length > 4) ear.set(n, a); });
+  const bk = id => { const b = bullById(id); return !b ? '' : b.animal && animalById(b.animal) ? 'a:' + b.animal : 'b:' + b.id; };
+  const linked = new Map(); data.bulls.forEach(b => { if (b.animal) linked.set(String(b.animal), b); });
+  data.animals.forEach(a => { const n = earNorm(a.mother); if (n.length > 4 && !ear.has(n) && a.mgs && !mgsE.has(n)) mgsE.set(n, a.mgs); });
+  const raw = k => {
+    if (!k) return ['', ''];
+    if (k.startsWith('a:')) { const a = animalById(k.slice(2)); if (!a) return ['', '']; const b = linked.get(String(a.id)), n = earNorm(a.mother), mgs = a.mgs || b?.mgs;
+      const dam = n.length > 4 ? (ear.has(n) ? 'a:' + ear.get(n).id : 'e:' + n) : mgs ? 'd:' + k : ''; return [bk(a.sire || b?.sire), dam]; }
+    if (k.startsWith('b:')) { const b = bullById(k.slice(2)); return [bk(b?.sire), b?.mgs ? 'd:' + k : '']; }
+    if (k.startsWith('e:')) return [bk(mgsE.get(k.slice(2))), ''];
+    if (k.startsWith('d:')) { const o = k.slice(2), x = o.startsWith('a:') ? animalById(o.slice(2)) : bullById(o.slice(2)); return [bk(x?.mgs || linked.get(String(x?.id))?.mgs), '']; }
+    return ['', ''];
+  };
+  // Tiefe bestimmen; ein Kreis (Tier wäre sein eigener Vorfahr) wird an dieser Stelle aufgetrennt
+  const depth = (k, stack = new Set()) => { if (!k) return 0; if (dep.has(k)) return dep.get(k); stack.add(k); const p = raw(k).map(x => x && stack.has(x) ? '' : x); par.set(k, p); const d = 1 + Math.max(...p.map(x => depth(x, stack))); stack.delete(k); dep.set(k, d); return d; };
+  const eltern = k => { if (!k) return ['', '']; depth(k); return par.get(k); };
+  const kin = (x, y) => { if (!x || !y) return 0; const key = x < y ? x + '|' + y : y + '|' + x; if (memo.has(key)) return memo.get(key); let r;
+    if (x === y) { const [s, d] = eltern(x); r = .5 * (1 + kin(s, d)); } else { const [a, b] = depth(x) >= depth(y) ? [x, y] : [y, x], [s, d] = eltern(a); r = .5 * (kin(s, b) + kin(d, b)); }
+    memo.set(key, r); return r; };
+  return { bk, eltern, kin, inzucht: k => kin(...eltern(k)) };
+}
+function knotenName(k) { if (!k) return 'unbekannt'; const id = k.slice(2); return k.startsWith('a:') ? aLabel(animalById(id)) : k.startsWith('b:') ? bLabel(bullById(id)) : k.startsWith('e:') ? (data.animals.find(a => earNorm(a.mother) === id)?.mother || id) : 'unbekannt'; }
+const enthornt = (p, q) => { const w = { PP: 1, Pp: .5, pp: 0 }; return p in w && q in w ? 1 - (1 - w[p]) * (1 - w[q]) : null; };
+/** Prüft eine Paarung. stop = nicht empfehlen. */
+function paarung(cow, bull, net = zuchtNetz()) {
+  const m = [], add = (cls, t) => m.push({ cls, t }), f = net.kin('a:' + cow.id, net.bk(bull.id));
+  if (f >= F_ROT) add('red', `Zu eng verwandt: Inzucht des Kalbes ${pct(f)}.`); else if (f >= F_GELB) add('gold', `Leicht verwandt: Inzucht des Kalbes ${pct(f)}.`);
+  const def = (cow.defects || []).filter(d => (bull.defects || []).includes(d));
+  if (def.length) add('red', `Beide tragen denselben Erbfehler (${def.join(', ')}) – je nach Erbgang ist im Schnitt etwa jedes vierte Kalb betroffen. Nicht paaren (§ 11b TierSchG).`);
+  const faerse = !cow.calved && !evOf(cow.id).some(e => e.type === 'kalbung');
+  if (faerse && bull.ease === 'schwer') add('red', 'Färse: Der Bulle bringt schwere Kalbungen.'); else if (faerse && !bull.ease) add('gold', 'Färse: Kalbeverlauf des Bullen ist nicht eingetragen.');
+  if (cow.goal === 'nicht') add('gold', 'Diese Kuh ist als „nicht mehr besamen“ markiert.');
+  if (cow.born && monate(cow) < 13) add('gold', 'Das Tier ist noch keine 13 Monate alt.');
+  if (!net.eltern('a:' + cow.id)[0]) add('blue', 'Vater der Kuh unbekannt – Verwandtschaft nur teilweise prüfbar.');
+  const h = enthornt(cow.horn, bull.horn); if (h) add('g', `Hornloses Kalb: ${fmtNum(h * 100)} %.`);
+  return { f, m, stop: m.some(x => x.cls === 'red') };
+}
+/** Rangfolge der Bullen für eine Kuh: Gesamtzuchtwert über 100 plus 1,5-fach die Merkmale, in denen die Kuh schwach ist */
+function vorschlaege(cow, net = zuchtNetz(), mitRest = true) {
+  const use = cow.goal === 'fleisch' ? 'fleisch' : 'zucht';
+  return activeBulls().filter(b => (b.use || 'zucht') === use).map(b => { const p = paarung(cow, b, net), v = k => num(b[k]) ? num(b[k]) - 100 : 0, weak = cow.weak || [];
+    const rest = mitRest && b.kind === 'ki' ? bullStock(b.id) : null, plus = weak.filter(k => v(k) > 0).map(k => SCHWAECHEN.find(s => s[0] === k)?.[1]);
+    return { b, p, rest, plus, score: Math.round(v('rzg') + weak.reduce((s, k) => s + 1.5 * v(k), 0)) }; })
+    .sort((x, y) => (x.p.stop ? 1 : 0) - (y.p.stop ? 1 : 0) || y.score - x.score || x.p.f - y.p.f || x.b.name.localeCompare(y.b.name, 'de'));
+}
+
+/* ---------- Samenbestand ---------- */
+const lotById = id => id ? byId('semen', id) : null;
+const lotUsed = (id, ohne = '') => data.aevents.filter(e => e.type === 'besamung' && e.lot === id && e.id !== ohne).reduce((s, e) => s + (num(e.portions) || 1), 0);
+const lotStock = (l, ohne = '') => num(l.qty) - num(l.lost) - lotUsed(l.id, ohne);
+const bullStock = id => data.semen.filter(l => l.bull === id).reduce((s, l) => s + lotStock(l), 0);
+const lotLabel = l => `${bullById(l.bull)?.name || '–'} · ${l.code || 'ohne Code'}${l.sexed ? ' · gesext ' + (l.sexed === 'w' ? '♀' : '♂') : ''} · noch ${lotStock(l)}`;
+/** Pflichtangaben nach § 15 TierZDV, die bei einer Besamung noch fehlen */
+function samenFehlt(e) { const b = bullById(e.bullId), l = lotById(e.lot), o = data.owner, f = []; if (!b) f.push('Bulle'); else { if (!b.hb) f.push('Herdbuchnummer'); if (!b.breed) f.push('Rasse'); } if (!(e.station || l?.station || b?.station)) f.push('Station'); if (!(e.semCode || l?.code)) f.push('Gewinnungsdatum/Code'); if (!e.who) f.push('Verwender'); if (!(o.company || o.name) || !o.street || !o.zip || !o.city) f.push('Betriebsanschrift'); return f; }
+const samenListe = () => data.aevents.filter(e => e.type === 'besamung' && e.date >= addDays(addMonths(today(), -36), -1)).sort((a, b) => b.date.localeCompare(a.date));
+const zuMelden = () => samenListe().filter(e => e.by === 'self' && !e.rep);
+const knapp = () => activeBulls().filter(b => b.kind === 'ki' && num(b.min) && bullStock(b.id) < num(b.min));
+const zuchtOffen = () => knapp().length + zuMelden().length;
+
+/* ---------- Vater eines Kalbes, Rasse des Kalbes ---------- */
+/** sicher = nur ein Bulle kommt infrage. Belegungen, nach denen die Kuh leer war oder verkalbt hat, zählen nicht. */
+function vaterVorschlag(cowId, date) {
+  const ev = evOf(cowId), prev = ev.filter(e => e.type === 'kalbung' && e.date < date).map(e => e.date).sort().pop() || '', key = e => e.bullId || e.bull || '?';
+  const vorbei = e => ev.some(x => x.date > e.date && x.date < date && (x.type === 'abort' || (x.type === 'tu' && x.result === 'leer' && daysBetween(e.date, x.date) >= 21)));
+  const alle = ev.filter(e => istBelegung(e) && e.date > prev && e.date < date && !vorbei(e)).map(e => ({ e, d: Math.abs(daysBetween(e.date, date) - gestOf(e)), t: daysBetween(e.date, date) })).sort((a, b) => a.d - b.d);
+  const c = alle.filter(x => x.t >= 255 && x.t <= 305); if (!c.length) return { bull: '', sicher: true, wer: [] };
+  const best = c[0].e, nah = alle.filter(x => x.t >= 240 && x.t <= 315), wer = [...new Set(nah.map(x => evBull(x.e) || 'unbekannter Bulle'))];
+  return { bull: best.bullId || '', name: evBull(best), date: best.date, sicher: !nah.some(x => key(x.e) !== key(best)), wer };
+}
+/** Kalb zu einer Kalbung (ältere Einträge haben noch keine Verknüpfung) */
+const kalbVon = e => { if (e.calf) return animalById(e.calf); const n = earNorm(animalById(e.animal)?.ear), l = n.length > 4 ? data.animals.filter(a => earNorm(a.mother) === n && a.born === e.date) : []; return l.length === 1 ? l[0] : null; };
+function kalbungDef(e) { const alt = { ...e }; return { title: 'Kalbung', wide: false, fields: () => [{ k: 'date', label: 'Datum', type: 'date', req: true }, { k: 'course', label: 'Verlauf', type: 'select', opts: [['', '– nicht angegeben –'], ...VERLAUF.map(v => [v, v])] }, { k: 'sire', label: 'Vater des Kalbes', type: 'select', opts: () => bullOpts('– unbekannt –'), hint: 'Wird beim Kalb mitgeändert.' }, { k: 'note', label: 'Notiz', full: true }],
+  validate: x => datumFalsch(x, 'Die Kalbung'),
+  save: x => { const k = kalbVon(alt), m = animalById(x.animal); if (x.course !== alt.course && alt.course && String(x.note || '').split(' · ')[0] === alt.course) x.note = [x.course, ...String(x.note).split(' · ').slice(1)].filter(Boolean).join(' · ');
+    if (k) { const n = { ...k }; if ((x.sire || '') !== (alt.sire || '')) { if (m && k.breed === rasseKalb(m, bullById(alt.sire))) n.breed = rasseKalb(m, bullById(x.sire)); n.sire = x.sire || ''; } if (x.date !== alt.date && k.born === alt.date) n.born = x.date; if (JSON.stringify(n) !== JSON.stringify(k)) upsert('animals', n); }
+    upsert('aevents', x); toast('Gespeichert.'); },
+  del: async x => { if (!await confirmBox('Kalbung löschen? Das angelegte Kalb bleibt bei den Tieren stehen.', 'Löschen', true)) return false; removeFrom('aevents', x.id); return true; } }; }
+/** Unmögliche Daten bei einem Tier-Ereignis */
+function datumFalsch(x, was) { const a = animalById(x.animal); return x.date > today() ? `${was} liegt in der Zukunft. Bitte das Datum prüfen.` : a?.born && x.date < a.born ? `${was} liegt vor der Geburt des Tieres (${fmtDate(a.born)}).` : ''; }
+
+const rasseKalb = (m, b) => !b?.breed || !m.breed || b.breed === m.breed ? m.breed : /^Holstein/.test(b.breed) && /^Holstein/.test(m.breed) ? m.breed : 'Kreuzung';
+
+/* ---------- Brunst ---------- */
+function brunstListe(on = today()) {
+  const out = [];
+  femalesActive().filter(a => animalCat(a) !== 'kalb').forEach(a => { const s = cowStatus(a); if (s.preg === true) return;
+    const seit = s.lastCalv?.date || '', h = evOf(a.id).filter(e => (e.type === 'brunst' || istBelegung(e)) && e.date > seit && e.date <= on).sort((x, y) => x.date.localeCompare(y.date)).pop();
+    const ds = h ? daysBetween(h.date, on) : 0, n = Math.max(1, Math.ceil((ds - 3) / ZYKLUS));
+    if (h && n <= 3) { const next = addDays(h.date, ZYKLUS * n), offen = istBelegung(h) && s.preg !== false; out.push({ a, date: next, von: addDays(next, -3), bis: addDays(next, 3), kind: offen ? 'um' : 'br', text: offen ? `${EV_TYPES[h.type][0]} am ${fmtDate(h.date)} – rindert sie um?` : `letzte Brunst/Belegung ${fmtDate(h.date)}` }); return; }
+    if (h && istBelegung(h) && s.preg !== false) return; // hier ist die Trächtigkeitsuntersuchung dran
+    if (seit) { const d = daysBetween(seit, on); if (d > 60) out.push({ a, date: '', kind: 'fehlt', text: `${d} Tage nach der Kalbung, keine aktuelle Brunst eingetragen` }); }
+    else if (h || (!a.calved && monate(a, on) >= 14)) out.push({ a, date: '', kind: h ? 'fehlt' : 'reif', text: h ? `letzte Brunst ${fmtDate(h.date)}, seitdem nichts eingetragen` : `${Math.floor(monate(a, on))} Monate alt – besamungsreif? Gewicht prüfen` }); });
+  return out.sort((x, y) => (x.date || '9999').localeCompare(y.date || '9999'));
+}
+
+/* ---------- Auswertung ---------- */
+/** Ergebnis jeder Belegung: tr, leer oder offen. Zweite Belegung innerhalb von 3 Tagen zählt als dieselbe. */
+function belegungen() {
+  const by = {}, out = []; data.aevents.forEach(e => { (by[e.animal] ||= []).push(e); });
+  Object.entries(by).forEach(([id, list]) => { const ev = list.slice().sort((a, b) => a.date.localeCompare(b.date)); let calv = '', first = true, lastIns = '';
+    ev.forEach((e, i) => { if (e.type === 'kalbung') { calv = e.date; first = true; lastIns = ''; return; } if (!istBelegung(e)) return; if (lastIns && daysBetween(lastIns, e.date) <= 3) return; lastIns = e.date;
+      let r = 'offen'; for (const x of ev.slice(i + 1)) { if (istBelegung(x)) { if (daysBetween(e.date, x.date) <= 3) continue; r = 'leer'; break; } if (x.type === 'kalbung') { const t = daysBetween(e.date, x.date); r = t >= 255 && t <= 305 ? 'tr' : 'leer'; break; } if (x.type === 'abort') { r = 'tr'; break; } if (x.type === 'tu') { if (x.result === 'tr') { r = 'tr'; break; } if (x.result === 'leer') { r = 'leer'; break; } } }
+      out.push({ e, id, r, first, calv }); first = false; }); });
+  return out;
+}
+const kSchwer = e => ['schwer', 'Tierarzt', 'Kaiserschnitt'].includes(e.course || String(e.note || '').split(' · ')[0]);
+const kTot = e => e.alive === false || /Totgeburt/.test(e.note || '');
+function zuchtZahlen(on = today()) {
+  const ab = addDays(on, -365), B = belegungen(), avg = l => l.length ? l.reduce((s, x) => s + x, 0) / l.length : null, K = data.aevents.filter(e => e.type === 'kalbung' && e.date <= on);
+  const zkz = [], eka = [], per = {}; K.forEach(e => { (per[e.animal] ||= []).push(e); });
+  Object.entries(per).forEach(([id, l]) => { l.sort((a, b) => a.date.localeCompare(b.date)); const a = animalById(id); l.forEach((e, i) => { if (e.date < ab) return; if (i) { const d = daysBetween(l[i - 1].date, e.date); if (d >= 270) zkz.push(d); } if (a?.born && !i && (e.first === true || (e.first === undefined && monate(a, e.date) < 33))) eka.push(monate(a, e.date)); }); });
+  const J = B.filter(x => x.e.date >= ab && x.e.date <= on), kn = J.filter(x => x.r !== 'offen'), tr = kn.filter(x => x.r === 'tr'), e1 = kn.filter(x => x.first), kj = K.filter(e => e.date >= ab);
+  return { zkz: avg(zkz), zkzN: zkz.length, eka: avg(eka), ekaN: eka.length, bi: tr.length ? kn.length / tr.length : null, biN: kn.length, ebe: e1.length ? e1.filter(x => x.r === 'tr').length / e1.length : null, ebeN: e1.length,
+    rast: avg(J.filter(x => x.first && x.calv).map(x => daysBetween(x.calv, x.e.date))), guest: avg(tr.filter(x => x.calv).map(x => daysBetween(x.calv, x.e.date))), kalb: kj.length, schwer: kj.filter(kSchwer).length, tot: kj.filter(kTot).length };
+}
+function bullenZahlen() {
+  const m = {}, g = (id, n) => (m[id || 't:' + n] ||= { name: bullById(id)?.name || n, id, kn: 0, tr: 0, offen: 0, kalb: 0, schwer: 0, tot: 0 });
+  belegungen().forEach(({ e, r }) => { if (!e.bullId && !e.bull) return; const x = g(e.bullId, e.bull); if (r === 'offen') x.offen++; else { x.kn++; if (r === 'tr') x.tr++; } });
+  data.aevents.filter(e => e.type === 'kalbung' && e.sire).forEach(e => { const x = g(e.sire, ''); x.kalb++; if (kSchwer(e)) x.schwer++; if (kTot(e)) x.tot++; });
+  return Object.values(m).sort((a, b) => (b.kn + b.offen) - (a.kn + a.offen));
+}
+
+/* ---------- Darf das Tier weg? ---------- */
+function abgabeCheck(a, on = today(), grund = '') {
+  const out = [], add = (cls, t) => out.push({ cls, t }), schl = grund === 'schlacht', verk = grund === 'verkauf', alles = !grund;
+  if (a.sex === 'w') { const s = cowStatus(a), ins = s.lastIns, d = ins ? daysBetween(ins.date, on) : -1, g = gestOf(ins), falls = s.preg ? '' : ' – falls sie tragend ist (nicht untersucht)', cls = s.preg ? 'red' : 'gold';
+    if (ins && s.preg !== false && d >= 0 && (s.preg || d <= 310)) {
+      if (d >= g * .9) add(cls, `Trächtigkeitstag ${d}: ab 90 % der Tragezeit (Tag ${Math.ceil(g * .9)}) nicht transportfähig${falls}.`);
+      if ((schl || alles) && d > g * 2 / 3) add(cls, `Trächtigkeitstag ${d}: letztes Drittel (ab Tag ${Math.floor(g * 2 / 3) + 1}) – Abgabe zur Schlachtung verboten${falls}. Ausnahme nur mit Bescheinigung vom Tierarzt.`); }
+    if (s.lastCalv) { const k = daysBetween(s.lastCalv.date, on); if (k >= 0 && k < 7) add('red', `Vor ${plural(k, 'Tag', 'Tagen')} gekalbt: Transport erst ab 7 Tagen nach der Kalbung.`); } }
+  if (a.born) { const k = daysBetween(a.born, on); if (k >= 0 && k < 28) add('red', `Kalb ist ${plural(k, 'Tag', 'Tage')} alt: Transport in Deutschland erst ab 28 Tagen.`); }
+  if (a.bvd === 'pos') add('red', 'BVDV positiv: nicht abgeben, Veterinäramt fragen.'); else if (!a.bvd && (verk || alles)) add('gold', 'BVDV-Nachweis ist nicht eingetragen. Beim Verkauf muss er mitgehen.');
+  if (schl || alles) inWaiting(on).filter(x => x.animal.id === a.id && x.meat > on).forEach(x => add('red', `Wartezeit Fleisch: Schlachtung erst ab ${fmtDate(x.meat)}.`));
+  return out;
+}
+const checkHTML = l => l.map(x => `<div class="zcheck">${pill({ red: 'Stopp', gold: 'Achtung', blue: 'Hinweis', g: 'Gut' }[x.cls], x.cls)}<span>${esc(x.t)}</span></div>`).join('');
+
+/* ---------- Stammbaum ---------- */
+function stammbaumHTML(k, druck = false) {
+  const net = zuchtNetz(), [s, d] = net.eltern(k), [ss, sd] = net.eltern(s), [ds, dd] = net.eltern(d), c = (t, n) => `<div class="zb"><span>${t}</span><b>${esc(knotenName(n))}</b></div>`;
+  if (druck) return `<table><thead><tr><th>Eltern</th><th>Großeltern</th></tr></thead><tbody><tr><td rowspan="2"><b>Vater:</b> ${esc(knotenName(s))}</td><td>Vater: ${esc(knotenName(ss))}</td></tr><tr><td>Mutter: ${esc(knotenName(sd))}</td></tr><tr><td rowspan="2"><b>Mutter:</b> ${esc(knotenName(d))}</td><td>Vater: ${esc(knotenName(ds))}</td></tr><tr><td>Mutter: ${esc(knotenName(dd))}</td></tr></tbody></table>`;
+  return `<div class="zbaum"><div>${c('Vater', s)}${c('Mutter', d)}</div><div>${c('Vaters Vater', ss)}${c('Vaters Mutter', sd)}${c('Mutters Vater', ds)}${c('Mutters Mutter', dd)}</div></div>`;
+}
+function zuchtKarte(a) {
+  const net = zuchtNetz(), f = net.inzucht('a:' + a.id), chk = a.outDate && a.outDate <= today() ? [] : abgabeCheck(a);
+  return `<div class="sec-t" style="margin-top:14px"><h3>${svg('dna')} Zucht</h3>${f ? pill('Inzucht ' + pct(f), f >= F_ROT ? 'red' : f >= F_GELB ? 'gold' : '') : ''}</div>${stammbaumHTML('a:' + a.id)}
+    ${a.plan && bullById(a.plan) ? `<p class="small">Geplanter Bulle: <b>${esc(bLabel(bullById(a.plan)))}</b></p>` : ''}${chk.length ? `<div class="sec-t" style="margin-top:12px"><h3>${svg('alert')} Vor Verkauf oder Schlachtung</h3></div>${checkHTML(chk)}` : ''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${a.sex === 'w' ? `<button class="btn btn-sm" data-act="planen:${a.id}">${svg('dna')} Bullen vorschlagen</button>` : !data.bulls.some(b => b.animal === a.id) ? `<button class="btn btn-sm" data-act="alsBulle:${a.id}">${svg('plus')} Als Deckbulle anlegen</button>` : ''}<button class="btn btn-sm" data-act="zuchtBlatt:${a.id}">${svg('print')} Zuchttier-Blatt</button></div>`;
+}
+const HINWEIS_TZB = 'Dieses Blatt ist eine Übersicht des Betriebs. Es ersetzt keine Tierzuchtbescheinigung des Zuchtverbands. Nur mit gültiger Tierzuchtbescheinigung darf ein Tier als reinrassiges Zuchttier angeboten oder abgegeben werden (§ 13 Abs. 4 TierZG).';
+ACTS.zuchtBlatt = id => { const a = animalById(id), k = data.aevents.filter(e => e.animal === id && e.type === 'kalbung').sort((x, y) => x.date.localeCompare(y.date)), s = a.sex === 'w' ? cowStatus(a) : null, kids = data.animals.filter(x => (earNorm(a.ear).length > 4 && earNorm(x.mother) === earNorm(a.ear)) || (x.sire && bullById(x.sire)?.animal === a.id));
+  const z = [['Ohrmarke', a.ear], ['Name', a.name], ['Geschlecht', a.sex === 'm' ? 'männlich' : 'weiblich'], ['Geboren', fmtDate(a.born)], ['Rasse', a.breed], ['Herdbuchnummer', a.hb], ['Hornstatus', a.horn], ['Erbfehler (Anlageträger)', (a.defects || []).join(', ')], ['BVDV', a.bvd ? BVD.find(x => x[0] === a.bvd)[1] : ''], ['Kalbungen (erfasst)', a.sex === 'w' ? k.length + (k.length ? ' – zuletzt ' + fmtDate(k.at(-1).date) : '') : ''], ['Belegt', s?.lastIns && s.preg !== false ? `${fmtDate(s.lastIns.date)} von ${evBull(s.lastIns) || '–'}${s.preg ? ', tragend untersucht am ' + fmtDate(s.tu.date) : ', nicht untersucht'}` : ''], ['Inzucht (bekannte Ahnen)', pct(zuchtNetz().inzucht('a:' + id))]].filter(x => x[1]);
+  printHTML('Zuchttier-Blatt', `${letterheadSmall()}<h1>Zuchttier-Blatt</h1><table><tbody>${z.map(([l, v]) => `<tr><td style="width:55mm">${esc(l)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</tbody></table><h2>Abstammung</h2>${stammbaumHTML('a:' + id, true)}${kids.length ? `<h2>Nachkommen im Betrieb</h2><table><tbody>${kids.map(x => `<tr><td>${esc(aLabel(x))}</td><td>${fmtDate(x.born)}</td><td>${x.sex === 'm' ? 'männlich' : 'weiblich'}</td></tr>`).join('')}</tbody></table>` : ''}<p style="font-size:9pt">Stand ${fmtDate(today())}. ${HINWEIS_TZB}</p>`); };
+
+/* ---------- Ansicht Zucht ---------- */
+VIEWS.breed = () => mitIndex(() => {
+  const tab = viewState.tab || 'brunst', tabs = { brunst: zuBrunst, plan: zuPlan, bulls: zuBullen, samen: zuSamen, deck: zuDeck, zahlen: zuZahlen, recht: zuRecht }, br = brunstListe(), z = zuchtZahlen(), kn = knapp();
+  return head('Zucht', 'Welche Kuh rindert, welcher Bulle passt, was muss aufgeschrieben werden.', `<button class="btn" data-act="newEvent::brunst">${svg('eye')} Brunst</button><button class="btn" data-act="newEvent">${svg('drop')} Besamung</button><button class="btn btn-p" data-act="newBull">${svg('plus')} Bulle</button>`) +
+    `<div class="grid g4" style="margin-bottom:16px">${kpi('Brunst', br.filter(x => x.date && x.von <= addDays(today(), 7)).length, 'Kühe in den nächsten 7 Tagen', 'eye', 'blue')}${kpi('Samen', data.semen.reduce((s, l) => s + lotStock(l), 0), kn.length ? `${plural(kn.length, 'Bulle', 'Bullen')} knapp` : 'Portionen im Container', 'box', kn.length ? 'gold' : 'g')}${kpi('Zwischenkalbezeit', z.zkz ? fmtNum(z.zkz) + ' Tage' : '–', z.zkzN ? `aus ${plural(z.zkzN, 'Kalbung', 'Kalbungen')}` : 'noch zu wenig Daten', 'calendar')}${kpi('Besamungsindex', z.bi ? fmtNum(z.bi, 1) : '–', 'Belegungen je Trächtigkeit', 'chart')}</div>` +
+    tabsBar([['brunst', 'Brunst'], ['plan', 'Anpaarung'], ['bulls', 'Bullen'], ['samen', `Samen & Nachweis${zuMelden().length ? ' (' + zuMelden().length + ')' : ''}`], ['deck', 'Deckregister'], ['zahlen', 'Auswertung'], ['recht', 'Vorschriften']], tab) + (tabs[tab] || zuBrunst)();
+});
+function zuBrunst() {
+  const l = brunstListe(), row = x => `<div class="li zrow"><div class="av ${x.kind === 'fehlt' ? 'red' : x.kind === 'reif' ? 'blue' : 'gold'}">${svg(x.kind === 'um' ? 'eye' : 'cow')}</div><div class="grow" data-open="openAnimal:${x.a.id}" style="cursor:pointer"><b>${esc(x.a.name || earShort(x.a.ear))}</b> <span class="small muted">${esc(x.a.name ? earShort(x.a.ear) : '')}</span><div class="small muted">${esc(x.text)}</div>${x.date ? pill(`${fmtDate(x.von).slice(0, 6)} – ${fmtDate(x.bis).slice(0, 6)}`, x.von <= today() ? 'red' : x.von <= addDays(today(), 7) ? 'gold' : '') : ''}</div><button class="btn btn-sm" data-act="newEvent:${x.a.id}:brunst">Brunst</button><button class="btn btn-sm btn-p" data-act="newEvent:${x.a.id}:besamung">Besamen</button></div>`;
+  const a = l.filter(x => x.date), b = l.filter(x => !x.date);
+  return `<div class="grid g2"><div class="card pad"><div class="sec-t"><h3>${svg('calendar')} Nächste Brunst</h3></div>${a.length ? `<div class="list">${a.map(row).join('')}</div>` : emptyBox('Nichts zu beobachten', 'Trag beobachtete Brunsten und Besamungen ein – ZackHof rechnet die nächste aus.')}<p class="small muted">Rechnung: alle ${ZYKLUS} Tage, 3 Tage früher oder später möglich.</p></div>
+    <div class="card pad"><div class="sec-t"><h3>${svg('alert')} Genauer hinschauen</h3></div>${b.length ? `<div class="list">${b.map(row).join('')}</div>` : '<span class="muted small">Keine Auffälligkeiten.</span>'}</div></div>`;
+}
+function zuPlan() {
+  const alle = viewState.f === 'alle', net = zuchtNetz(), q = viewState.q || '', list = femalesActive().filter(a => animalCat(a) !== 'kalb' && monate(a) >= 11).filter(a => alle || (cowStatus(a).preg !== true)).filter(a => matchQ(q, a.ear, a.name)).sort((a, b) => aLabel(a).localeCompare(aLabel(b), 'de', { numeric: true }));
+  if (!activeBulls().length) return `<div class="card">${emptyBox('Noch keine Bullen', 'Leg zuerst die Bullen an, die du einsetzt. Dann schlägt ZackHof für jede Kuh die passenden vor.', `<button class="btn btn-p" data-act="newBull">${svg('plus')} Bulle</button>`)}</div>`;
+  return `<div class="tools">${searchBox(q, 'Ohrmarke, Name …')}${chips('f', [['', 'Nicht tragend'], ['alle', 'Alle']], viewState.f || '')}<button class="btn" data-act="planDruck" style="margin-left:auto">${svg('print')} Plan drucken</button></div>` + (list.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Kuh</th><th class="hm">Soll besser werden</th><th>Bester Vorschlag</th><th>Geplant</th><th></th></tr></thead><tbody>${list.map(a => { const v = vorschlaege(a, net, false), t = v.find(x => !x.p.stop); return `<tr class="click" data-open="planen:${a.id}"><td><b>${esc(a.name || earShort(a.ear))}</b><span class="sub">${esc(a.ear)}</span></td><td class="hm">${(a.weak || []).map(k => pill(SCHWAECHEN.find(s => s[0] === k)?.[1] || k)).join(' ') || '<span class="muted small">nichts eingetragen</span>'}</td><td>${t ? `<b>${esc(t.b.name)}</b><span class="sub">Punkte ${t.score} · Inzucht ${pct(t.p.f)}</span>` : pill('kein passender Bulle', 'red')}</td><td>${bullById(a.plan) ? (bulleWeg(bullById(a.plan)) ? pill(bullById(a.plan).name + ' – nicht mehr da', 'red') : pill(bullById(a.plan).name, paarung(a, bullById(a.plan), net).stop ? 'red' : 'g')) : '–'}</td><td><div class="rowacts">${t && a.plan !== t.b.id ? `<button class="btn btn-sm" data-act="einplanen:${a.id}:${t.b.id}">Einplanen</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table></div><p class="small muted">Punkte: Gesamtzuchtwert über 100, dazu 1,5-fach die Werte, in denen die Kuh besser werden soll. Bullen mit Inzucht ab ${pct(F_ROT)}, gleichem Erbfehler oder schweren Kalbungen bei Färsen werden nicht vorgeschlagen.</p>` : `<div class="card">${emptyBox('Keine Tiere', 'Alle passenden Tiere sind tragend.')}</div>`);
+}
+ACTS.planen = id => { while (modalStack.length) closeModal(); const a = animalById(id), v = vorschlaege(a);
+  openModal({ title: `Bullen für ${esc(aLabel(a))}`, wide: true, body: `<p class="small muted" style="margin-top:0">Ziel: ${esc(ZIELE.find(z => z[0] === (a.goal || ''))[1])}${(a.weak || []).length ? ' · besser werden: ' + esc(a.weak.map(k => SCHWAECHEN.find(s => s[0] === k)?.[1]).join(', ')) : ''}</p>${v.length ? `<div class="list">${v.map((x, i) => `<div class="li"><div class="av ${x.p.stop ? 'red' : i ? '' : 'g'}">${x.p.stop ? svg('x') : i + 1}</div><div class="grow"><b>${esc(bLabel(x.b))}</b> ${pill('Punkte ' + x.score)} ${pill('Inzucht ' + pct(x.p.f), x.p.f >= F_ROT ? 'red' : x.p.f >= F_GELB ? 'gold' : 'g')}${x.rest !== null ? ' ' + pill(x.rest > 0 ? `${x.rest} Portionen da` : 'kein Samen im Container', x.rest > 0 ? '' : 'gold') : ''}${x.plus.length ? `<div class="small">Verbessert: ${esc(x.plus.join(', '))}</div>` : ''}${checkHTML(x.p.m.filter(y => !/verwandt:/.test(y.t)))}</div>${x.p.stop ? '' : `<button class="btn btn-sm${a.plan === x.b.id ? '' : ' btn-p'}" data-act="einplanen:${id}:${x.b.id}">${a.plan === x.b.id ? 'geplant' : 'Einplanen'}</button>`}</div>`).join('')}</div>` : emptyBox('Kein Bulle für dieses Ziel', 'Leg einen Bullen mit dem passenden Einsatz an (Zucht oder Fleisch).')}`,
+    foot: `<button class="btn l" data-act="editAnimal:${id}">${svg('edit')} Ziel und Schwächen ändern</button>${a.plan ? `<button class="btn" data-act="einplanen:${id}:">Planung löschen</button>` : ''}<button class="btn" data-close>Schließen</button>` }); };
+ACTS.einplanen = (id, b) => { const a = { ...animalById(id), plan: b || '' }; upsert('animals', a); while (modalStack.length) closeModal(); render(); toast(b ? `${bullById(b).name} für ${a.name || a.ear} eingeplant.` : 'Planung gelöscht.'); };
+ACTS.planDruck = () => { const net = zuchtNetz(), l = femalesActive().filter(a => bullById(a.plan)); if (!l.length) return toast('Noch nichts eingeplant.', { err: true }); printHTML('Anpaarungsplan', `${letterheadSmall()}<h1>Anpaarungsplan</h1><p>Stand ${fmtDate(today())}</p><table><thead><tr><th>Kuh</th><th>Ohrmarke</th><th>Bulle</th><th>Herdbuchnummer</th><th class="r">Inzucht</th></tr></thead><tbody>${l.map(a => { const b = bullById(a.plan); return `<tr><td>${esc(a.name || '')}</td><td>${esc(a.ear)}</td><td><b>${esc(b.name)}</b></td><td>${esc(b.hb || '')}</td><td class="r">${pct(paarung(a, b, net).f)}</td></tr>`; }).join('')}</tbody></table>`); };
+
+/* ---------- Bullen ---------- */
+function zuBullen() {
+  const l = data.bulls.slice().sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || a.name.localeCompare(b.name, 'de')), alt = altBullen();
+  return (alt.length ? `<div class="note" style="margin-bottom:12px">In deinen Besamungen stehen ${plural(alt.length, 'Bulle', 'Bullen')} ohne Kartei: ${esc(alt.slice(0, 4).join(', '))}. <button class="btn btn-sm" data-act="bullenHolen">Übernehmen</button></div>` : '') +
+    (l.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Bulle</th><th class="hm">Art</th><th>Zuchtwert</th><th class="hm">Horn</th><th class="r">Samen</th></tr></thead><tbody>${l.map(b => { const s = bullStock(b.id); return `<tr class="click" data-open="editBull:${b.id}"><td><b>${esc(b.name)}</b>${b.off ? ' ' + pill('inaktiv') : bulleWeg(b) ? ' ' + pill('Abgang', 'gold') : ''}<span class="sub">${esc([b.breed, b.hb].filter(Boolean).join(' · '))}</span></td><td class="hm">${esc(BULL_KINDS.find(k => k[0] === b.kind)?.[1] || '')}<span class="sub">${b.use === 'fleisch' ? 'Fleisch' : 'Zucht'}</span></td><td>${num(b.rzg) ? fmtNum(num(b.rzg)) : '–'}${(b.defects || []).length ? ' ' + pill('Erbfehler-Träger', 'gold') : ''}</td><td class="hm">${esc(b.horn || '–')}</td><td class="r">${b.kind === 'ki' ? pill(String(s), num(b.min) && s < num(b.min) ? 'gold' : s ? 'g' : '') : '–'}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="card">${emptyBox('Noch keine Bullen', 'Leg Besamungsbullen und deinen eigenen Deckbullen an. Die Angaben stehen auf der Tierzuchtbescheinigung und im Katalog der Station.', `<button class="btn btn-p" data-act="newBull">${svg('plus')} Bulle</button>`)}</div>`);
+}
+const altBullen = () => [...new Set(data.aevents.filter(e => istBelegung(e) && e.bull && !e.bullId).map(e => e.bull))];
+ACTS.bullenHolen = () => { const l = altBullen(); l.forEach(n => { let b = data.bulls.find(x => x.name === n); if (!b) b = upsert('bulls', { id: pid(), name: n, kind: data.aevents.some(e => e.bull === n && e.type === 'besamung') ? 'ki' : 'eigen', use: 'zucht', defects: [] }); data.aevents.filter(e => istBelegung(e) && e.bull === n && !e.bullId).forEach(e => upsert('aevents', { ...e, bullId: b.id })); }); render(); toast(`${plural(l.length, 'Bulle', 'Bullen')} übernommen. Bitte Herdbuchnummer und Rasse ergänzen.`); };
+function bullDef(b) { const isNew = !bullById(b.id), nur = o => o.id !== b.id; return { title: isNew ? 'Neuer Bulle' : b.name, wide: true,
+  fields: () => [{ k: 'name', label: 'Name', req: true }, { k: 'hb', label: 'Herdbuchnummer' }, { k: 'breed', label: 'Rasse', list: ['Holstein-Schwarzbunt', 'Holstein-Rotbunt', 'Fleckvieh', 'Braunvieh', 'Jersey', 'Angus', 'Limousin', 'Charolais', 'Weißblaue Belgier'] }, { k: 'kind', label: 'Art', type: 'select', opts: BULL_KINDS }, { k: 'use', label: 'Einsatz', type: 'select', opts: [['zucht', 'Zucht'], ['fleisch', 'Fleisch (Gebrauchskreuzung)']] }, { k: 'station', label: 'Station (Name oder Kennzeichnungsnummer)' },
+    { type: 'sec', label: 'Eigener oder fremder Deckbulle' }, { k: 'animal', label: 'Tier aus dem Bestand', type: 'select', opts: () => [['', '– keins –'], ...data.animals.filter(a => a.sex === 'm').map(a => [a.id, aLabel(a)])] }, { k: 'ear', label: 'Ohrmarke (wenn nicht im Bestand)' }, { k: 'born', label: 'Geburtsdatum', type: 'date' },
+    { type: 'sec', label: 'Abstammung' }, { k: 'sire', label: 'Vater', type: 'select', opts: () => bullOpts('– unbekannt –', nur), hint: 'Vater zuerst als Bullen anlegen (auch inaktiv).' }, { k: 'mgs', label: 'Vater der Mutter', type: 'select', opts: () => bullOpts('– unbekannt –', nur) },
+    { type: 'sec', label: 'Zuchtwerte (Durchschnitt 100)' }, ...ZW_WERTE.map(([k, l]) => ({ k, label: l, type: 'number', step: '1', min: '40', max: '180' })), { k: 'ease', label: 'Kalbeverlauf', type: 'select', opts: [['', 'unbekannt'], ['leicht', 'leicht – für Färsen geeignet'], ['mittel', 'mittel'], ['schwer', 'schwer – nicht für Färsen']] }, { k: 'gest', label: 'Tragezeit (Tage)', type: 'number', step: '1', min: '260', max: '300', ph: String(GEST), hint: `Leer = ${GEST}. Fleischrassen tragen oft länger.` },
+    { k: 'horn', label: 'Hornstatus', type: 'select', opts: HORN }, { k: 'defects', label: 'Anlageträger für Erbfehler', type: 'multi', opts: ERBFEHLER },
+    { type: 'sec', label: 'Samen' }, { k: 'min', label: 'Warnen, wenn weniger als … Portionen da sind', type: 'number', step: '1', min: '0' }, { k: 'off', label: 'Inaktiv (nicht mehr vorschlagen)', type: 'check' }, { k: 'cert', label: 'Tierzuchtbescheinigung (Scan)', type: 'file' }, { k: 'note', label: 'Notiz', type: 'textarea', full: true }],
+  validate: x => data.decks.some(d => d.bull === x.id) && (b => !b.ear || !b.breed || !b.born)(bullInfo(x)) ? 'Der Bulle steht im Deckregister. Ohrmarke, Rasse und Geburtsdatum müssen eingetragen bleiben.' : x.born && data.decks.some(d => d.bull === x.id && d.date < x.born) ? 'Laut Deckregister hat der Bulle schon vor diesem Geburtsdatum gedeckt.' : data.bulls.some(o => o.id !== x.id && o.hb && x.hb && earNorm(o.hb) === earNorm(x.hb)) ? 'Diese Herdbuchnummer gibt es schon.' : x.animal && data.bulls.some(o => o.id !== x.id && o.animal === x.animal) ? 'Dieses Tier ist schon als Bulle angelegt.' : '',
+  save: x => { if (!x.id) x.id = pid(); upsert('bulls', x); toast('Bulle gespeichert.'); },
+  del: isNew ? null : async x => { if (data.aevents.some(e => e.bullId === x.id || e.sire === x.id) || data.animals.some(a => a.sire === x.id || a.mgs === x.id) || data.semen.some(l => l.bull === x.id) || data.decks.some(d => d.bull === x.id) || data.bulls.some(o => o.sire === x.id || o.mgs === x.id)) { toast('Der Bulle wird noch gebraucht (Besamung, Nachkommen oder Samen). Setz ihn auf inaktiv.', { err: true, ms: 6000 }); return false; } if (!await confirmBox('Bullen löschen?', 'Löschen', true)) return false; removeFrom('bulls', x.id); return true; } }; }
+ACTS.newBull = () => openForm(bullDef({}), { kind: 'ki', use: 'zucht' });
+ACTS.editBull = id => { while (modalStack.length) closeModal(); const b = bullById(id); openForm(bullDef(b), b); };
+ACTS.alsBulle = id => { while (modalStack.length) closeModal(); const a = animalById(id); openForm(bullDef({}), { kind: 'eigen', use: 'zucht', animal: id, name: a.name || earShort(a.ear), hb: a.hb || '', breed: a.breed, born: a.born, ear: a.ear, sire: a.sire || '', mgs: a.mgs || '', horn: a.horn || '', defects: a.defects || [] }); };
+
+/* ---------- Samen und Nachweis ---------- */
+const SAMEN_HEAD = ['Datum', 'Ohrmarke Kuh', 'Bulle', 'Rasse', 'Herdbuchnummer', 'Gewinnungsdatum / Code', 'Gesext', 'Station', 'Portionen', 'Verwender', 'gemeldet am'];
+const SEX_SAMEN = { '': 'nein', w: 'weiblich', m: 'männlich' };
+const samenRow = e => { const b = bullById(e.bullId), l = lotById(e.lot); return [e.date, animalById(e.animal)?.ear || '', b?.name || e.bull || '', b?.breed || '', b?.hb || '', e.semCode || l?.code || '', SEX_SAMEN[(l ? l.sexed : e.semSex) || ''], [e.station || l?.station || b?.station || '', l?.proc ? 'verarbeitet: ' + l.proc : ''].filter(Boolean).join(' · '), num(e.portions) || 1, e.who || '', e.rep || '']; };
+function samenHTML() { return `${letterheadSmall()}<h1>Verwendung von Samen (§ 15 TierZG, § 15 TierZDV)</h1><p>Letzte 3 Jahre · Stand ${fmtDate(today())}</p><table style="font-size:8pt"><thead><tr>${SAMEN_HEAD.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${samenListe().reverse().map(e => `<tr>${samenRow(e).map((c, i) => `<td>${i === 0 || i === 10 ? fmtDate(c) : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`; }
+function zuSamen() {
+  const L = data.semen.slice().sort((a, b) => b.date.localeCompare(a.date)), E = samenListe(), nur = viewState.f === 'offen', offen = e => samenFehlt(e).length || (e.by === 'self' && !e.rep), S = E.filter(e => !nur || offen(e));
+  return `<div class="card pad" style="margin-bottom:16px"><div class="sec-t"><h3>${svg('box')} Samen im Container</h3><button class="btn btn-sm btn-p" data-act="newLot">${svg('plus')} Lieferung</button></div>${L.length ? `<div class="list">${L.map(l => { const s = lotStock(l); return `<div class="li" data-open="editLot:${l.id}" style="cursor:pointer"><div class="grow"><b>${esc(bullById(l.bull)?.name || '–')}</b><div class="small muted">${esc([l.code, l.sexed ? 'gesext ' + (l.sexed === 'w' ? 'weiblich' : 'männlich') : '', l.station, l.place, 'geliefert ' + fmtDate(l.date)].filter(Boolean).join(' · '))}</div></div>${pill(`${s} von ${num(l.qty)}`, s > 0 ? 'g' : '')}</div>`; }).join('')}</div>` : '<span class="muted small">Nur nötig, wenn du selbst besamst und Samen auf dem Hof lagerst.</span>'}</div>
+  <div class="tools">${chips('f', [['', 'Alle Besamungen', E.length], ['offen', 'Unvollständig', E.filter(offen).length]], viewState.f || '')}<button class="btn" data-act="samenCsv" style="margin-left:auto">${svg('download')} CSV</button><button class="btn" data-act="samenDruck">${svg('print')} Nachweis drucken</button></div>` +
+  (S.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Datum</th><th>Kuh</th><th>Bulle</th><th class="hm">Verwender</th><th>Nachweis</th></tr></thead><tbody>${S.map(e => { const f = samenFehlt(e); return `<tr class="click" data-open="editEvent:${e.id}"><td>${fmtDate(e.date)}</td><td><b>${esc(animalById(e.animal)?.name || earShort(animalById(e.animal)?.ear) || '–')}</b></td><td>${esc(bullById(e.bullId)?.name || e.bull || '–')}</td><td class="hm">${esc(e.who || '–')}</td><td>${f.length ? pill('fehlt: ' + f.join(', '), 'gold') : pill('vollständig', 'g')}${e.by === 'self' ? (e.rep ? '' : ` <button class="btn btn-sm" data-act="samenGemeldet:${e.id}">Gemeldet</button>`) : ''}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="card">${emptyBox('Keine Einträge', '')}</div>`) + '<p class="small muted">Wer selbst besamt, meldet die Verwendung der Station, dem Samendepot oder dem Zuchtverband. ZackHof meldet nicht selbst. Aufbewahrung: mindestens 3 Jahre.</p>';
+}
+ACTS.samenGemeldet = id => { upsert('aevents', { ...byId('aevents', id), rep: today() }); render(); toast('Als gemeldet markiert.'); };
+ACTS.samenDruck = () => printHTML('Verwendung von Samen', samenHTML());
+ACTS.samenCsv = () => downloadCSV(`Samenverwendung_${today()}.csv`, [SAMEN_HEAD, ...samenListe().reverse().map(samenRow)]);
+function lotDef(l) { const isNew = !lotById(l.id); return { title: isNew ? 'Samen-Lieferung' : 'Samen', fields: () => [{ k: 'bull', label: 'Bulle', type: 'select', opts: () => bullOpts('– wählen –', b => b.kind === 'ki' || b.id === l.bull), req: true }, { k: 'date', label: 'Geliefert am', type: 'date', req: true }, { k: 'qty', label: 'Portionen', type: 'number', step: '1', min: '1', req: true }, { k: 'code', label: 'Gewinnungsdatum oder Code (steht auf der Paillette)', req: true }, { k: 'station', label: 'Abgebende Station / Depot', hint: 'Leer = Station aus der Bullen-Kartei' }, { k: 'sexed', label: 'Gesext', type: 'select', opts: [['', 'nein'], ['w', 'weiblich'], ['m', 'männlich']] }, { k: 'proc', label: 'Verarbeitungsbetrieb (Zulassungsnummer)', hint: 'Nur, wenn sie auf der Paillette oder dem Lieferschein steht' }, { k: 'price', label: 'Preis je Portion (€)', type: 'money' }, { k: 'place', label: 'Lagerplatz (Kanister)' }, { k: 'lost', label: 'Davon verworfen', type: 'number', step: '1', min: '0' }],
+  validate: x => lotUsed(x.id) && lotById(x.id) && x.bull !== lotById(x.id).bull ? 'Aus dieser Lieferung wurde schon besamt. Der Bulle lässt sich nicht mehr ändern.' : x.date > today() ? 'Die Lieferung liegt in der Zukunft.' : lotStock(x) < 0 ? 'So viele Portionen waren nicht in der Lieferung – es sind schon mehr verbraucht oder verworfen.' : '', save: x => { if (!x.id) x.id = pid(); if (!x.station) x.station = bullById(x.bull)?.station || ''; upsert('semen', x); toast('Gespeichert.'); },
+  del: isNew ? null : async x => { if (lotUsed(x.id)) { toast('Aus dieser Lieferung wurde schon besamt.', { err: true }); return false; } if (!await confirmBox('Lieferung löschen?', 'Löschen', true)) return false; removeFrom('semen', x.id); return true; } }; }
+ACTS.newLot = () => { if (!data.bulls.some(b => b.kind === 'ki')) return toast('Bitte zuerst einen Besamungsbullen anlegen.', { err: true }); openForm(lotDef({}), { date: today() }); };
+ACTS.editLot = id => { const l = lotById(id); openForm(lotDef(l), l); };
+
+/* ---------- Deckregister (eigener Bulle deckt fremde Tiere) ---------- */
+const bullInfo = b => { const a = b?.animal ? animalById(b.animal) : null; return { name: b?.name || '', ear: b?.ear || a?.ear || '', breed: b?.breed || a?.breed || '', born: b?.born || a?.born || '', hb: b?.hb || a?.hb || '' }; };
+const alterAm = (born, on) => { if (!born) return ''; const m = Math.floor(daysBetween(born, on) / 30.44); return m < 24 ? `${m} Monate` : `${Math.floor(m / 12)} Jahre`; };
+const deckRow = (d, i) => { const b = bullInfo(bullById(d.bull)), o = data.owner; return [i + 1, d.date, [o.company || o.name, o.street, [o.zip, o.city].filter(Boolean).join(' ')].filter(Boolean).join(', '), ['Rind', b.breed, alterAm(b.born, d.date), b.ear, b.hb].filter(Boolean).join(', '), [d.owner, d.address].filter(Boolean).join(', '), [d.breed, d.age, d.ear].filter(Boolean).join(', ')]; };
+const DECK_HEAD = ['Nr.', 'Tag des Deckakts', 'Halter des Bullen', 'Bulle (Art, Rasse, Alter, Ohrmarke, Zuchtnr.)', 'Halter des gedeckten Tieres', 'Gedecktes Tier (Rasse, Alter, Ohrmarke)'];
+const deckSort = () => data.decks.slice().sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
+function deckHTML() { return `${letterheadSmall()}<h1>Deckregister (§ 24 ViehVerkV)</h1><p>Stand ${fmtDate(today())}</p><table style="font-size:8.5pt"><thead><tr>${DECK_HEAD.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${deckSort().map((d, i) => `<tr>${deckRow(d, i).map((c, j) => `<td>${j === 1 ? fmtDate(c) : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`; }
+function zuDeck() {
+  const l = deckSort().reverse();
+  return `<div class="note" style="margin-bottom:12px">Nur nötig, wenn dein Bulle <b>fremde Tiere</b> deckt. Dann ist das Deckregister Pflicht. Deckt er nur deine eigenen Kühe, trag „Deckung“ beim Tier ein.</div><div class="tools"><button class="btn btn-p" data-act="newDeck">${svg('plus')} Deckakt</button><button class="btn" data-act="deckDruck" style="margin-left:auto">${svg('print')} Deckregister drucken</button></div>` +
+    (l.length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Datum</th><th>Bulle</th><th>Gedecktes Tier</th><th class="hm">Halter</th><th class="r">Deckgeld</th><th></th></tr></thead><tbody>${l.map(d => `<tr class="click" data-open="editDeck:${d.id}"><td>${fmtDate(d.date)}</td><td><b>${esc(bullById(d.bull)?.name || '–')}</b></td><td>${esc(d.ear)}<span class="sub">${esc(d.breed || '')}</span></td><td class="hm">${esc(d.owner)}</td><td class="r">${num(d.price) ? fmtMoney(num(d.price)) + ' ' + pill(d.paid ? 'bezahlt' : 'offen', d.paid ? 'g' : 'gold') : '–'}</td><td><button class="btn btn-sm" data-act="deckschein:${d.id}">${svg('print')} Deckschein</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="card">${emptyBox('Noch keine Einträge', '')}</div>`) + '<p class="small muted">Aufbewahrung: 3 Jahre ab Ende des Jahres mit dem letzten Eintrag.</p>';
+}
+function deckDef(d) { const isNew = !byId('decks', d.id); return { title: isNew ? 'Deckakt eintragen' : 'Deckakt', fields: () => [{ k: 'bull', label: 'Bulle', type: 'select', opts: () => bullOpts('– wählen –', b => b.kind !== 'ki' || b.id === d.bull), req: true }, { k: 'date', label: 'Tag des Deckakts', type: 'date', req: true }, { type: 'sec', label: 'Gedecktes Tier' }, { k: 'ear', label: 'Ohrmarke', req: true }, { k: 'breed', label: 'Rasse', req: true }, { k: 'age', label: 'Alter', ph: 'z. B. 4 Jahre', req: true }, { type: 'sec', label: 'Halter' }, { k: 'owner', label: 'Name', req: true }, { k: 'address', label: 'Anschrift', req: true, full: true }, { type: 'sec', label: 'Deckgeld' }, { k: 'price', label: 'Betrag (€)', type: 'money' }, { k: 'paid', label: 'bezahlt', type: 'check' }],
+  validate: x => { if (x.date > today()) return 'Der Deckakt liegt in der Zukunft.'; const b = bullInfo(bullById(x.bull)); return !b.ear || !b.breed || !b.born ? 'Beim Bullen fehlen Ohrmarke, Rasse oder Geburtsdatum. Sie sind im Deckregister Pflicht – bitte in der Bullen-Kartei ergänzen.' : x.date <= b.born ? `Der Deckakt liegt vor der Geburt des Bullen (${fmtDate(b.born)}).` : ''; },
+  save: x => { if (!x.id) x.id = pid(); upsert('decks', x); toast('Im Deckregister gespeichert.'); }, del: isNew ? null : async x => { if (!await confirmBox('Eintrag löschen? Nur bei Fehleingabe – das Deckregister muss vollständig bleiben.', 'Löschen', true)) return false; removeFrom('decks', x.id); return true; } }; }
+ACTS.newDeck = () => { const b = activeBulls().filter(x => x.kind !== 'ki'); if (!data.bulls.some(x => x.kind !== 'ki')) return toast('Bitte zuerst deinen Deckbullen anlegen (Reiter „Bullen“).', { err: true }); openForm(deckDef({}), { date: today(), bull: b.length === 1 ? b[0].id : '' }); };
+ACTS.editDeck = id => { const d = byId('decks', id); openForm(deckDef(d), d); };
+ACTS.deckDruck = () => data.decks.length ? printHTML('Deckregister', deckHTML()) : toast('Noch keine Einträge.', { err: true });
+ACTS.deckschein = id => { const l = deckSort(), i = l.findIndex(d => d.id === id), r = deckRow(l[i], i); printHTML('Deckschein', `${letterheadSmall()}<h1>Deckschein</h1><table><tbody>${DECK_HEAD.slice(1).map((h, j) => `<tr><td style="width:62mm">${h}</td><td><b>${j === 0 ? fmtDate(r[1]) : esc(r[j + 1])}</b></td></tr>`).join('')}</tbody></table><p style="margin-top:20mm">${placeDate()}</p><p style="margin-top:14mm;border-top:1px solid #000;width:75mm">Unterschrift Halter des Bullen</p><p style="font-size:9pt">Bei reinrassigen Zuchttieren bekommt der Halter auf Verlangen auch eine Kopie der Tierzuchtbescheinigung des Bullen (§ 13 Abs. 6 TierZG).</p>`); };
+
+/* ---------- Auswertung und Vorschriften ---------- */
+function zuZahlen() {
+  const z = zuchtZahlen(), B = bullenZahlen(), t = (v, d, e) => v === null ? '–' : fmtNum(v, d) + e, r = [['Zwischenkalbezeit', t(z.zkz, 0, ' Tage'), `${plural(z.zkzN, 'Wert', 'Werte')} · oft angepeilt: rund 365 Tage, bei hoher Leistung mehr`], ['Erstkalbealter', t(z.eka, 1, ' Monate'), `${plural(z.ekaN, 'Färse', 'Färsen')}`], ['Rastzeit (Kalbung bis 1. Belegung)', t(z.rast, 0, ' Tage'), 'oft angepeilt: 80–90, bei hoher Leistung bis 110'], ['Kalbung bis Trächtigkeit', t(z.guest, 0, ' Tage'), 'nur Kühe, die tragend wurden'], ['Belegungen je Trächtigkeit', t(z.bi, 1, ''), `${plural(z.biN, 'Belegung', 'Belegungen')} mit bekanntem Ergebnis`], ['Erfolg der 1. Belegung', z.ebe === null ? '–' : fmtNum(z.ebe * 100) + ' %', 'oft angepeilt: rund 50 %'], ['Schwere Kalbungen', z.kalb ? `${z.schwer} von ${z.kalb}` : '–', 'schwer, Tierarzt oder Kaiserschnitt'], ['Totgeburten', z.kalb ? `${z.tot} von ${z.kalb}` : '–', '']];
+  return `<div class="grid g2"><div class="card pad"><div class="sec-t"><h3>${svg('chart')} Herde, letzte 12 Monate</h3></div><div class="list">${r.map(([l, v, h]) => `<div class="li"><div class="grow"><b>${l}</b><div class="small muted">${h}</div></div><b style="white-space:nowrap">${v}</b></div>`).join('')}</div></div>
+  <div class="card pad"><div class="sec-t"><h3>${svg('dna')} Bullen, gesamt</h3></div>${B.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Bulle</th><th class="r">Tragend</th><th class="r">Kälber</th><th class="r">Schwer</th></tr></thead><tbody>${B.map(b => `<tr><td><b>${esc(b.name)}</b><span class="sub">${b.offen ? b.offen + ' noch offen' : ''}</span></td><td class="r">${b.kn ? `${fmtNum(b.tr / b.kn * 100)} %` : '–'}<span class="sub">${b.tr} von ${b.kn}</span></td><td class="r">${b.kalb}${b.tot ? `<span class="sub">${b.tot} tot</span>` : ''}</td><td class="r">${b.kalb ? b.schwer : '–'}</td></tr>`).join('')}</tbody></table></div><p class="small muted">Unter etwa 20 Belegungen ist die Quote oft Zufall.</p>` : '<span class="muted small">Noch keine Belegungen mit Bulle erfasst.</span>'}</div></div>`;
+}
+const ZUCHTRECHT = [
+  ['Wer besamen darf', 'Tierärzte, Fachagrarwirte für Besamungswesen und Besamungsbeauftragte. Du selbst oder deine Mitarbeiter nur im eigenen Bestand und nur nach Kurzlehrgang mit bestandener Prüfung. Leg den Nachweis unter „Nachweise“ ab.', '§ 15 Abs. 1, 2 TierZG'],
+  ['Samen aufschreiben', 'Je Portion: Station, Rasse, Herdbuchnummer und Name des Bullen, Gewinnungsdatum oder Code, Datum, Verwender, Betrieb. Bei Zuchttieren auch die Nummer der Kuh. Bei gesextem Samen auch das Geschlecht. Mindestens 3 Jahre aufheben, Namen und andere persönliche Angaben spätestens nach 7 Jahren löschen. Lieferscheine mit allen Angaben gelten auch.', '§ 15 Abs. 3, 4 TierZG · §§ 13, 15 TierZDV'],
+  ['Besamung melden', 'Der Verwender meldet die Verwendung an Station, Samendepot oder Zuchtverband. Der Zuchtverband kann eigene Fristen haben.', '§ 15 Abs. 5 TierZDV'],
+  ['Samen nicht weitergeben', 'Samen dürfen nur zugelassene Stationen und Depots anbieten oder abgeben. Von Hof zu Hof ist das nicht erlaubt.', '§ 14 TierZG'],
+  ['Eigener Bulle deckt fremde Kühe', 'Deckregister führen, danach 3 Jahre ab Jahresende aufheben. Auf Verlangen Deckschein und Kopie der Tierzuchtbescheinigung mitgeben.', '§§ 24, 25 ViehVerkV · § 13 Abs. 6 TierZG'],
+  ['Verkauf als Zuchttier', 'Als reinrassiges Zuchttier nur mit gültiger Tierzuchtbescheinigung vom Zuchtverband.', '§ 13 Abs. 4 TierZG'],
+  ['Kalb geboren', 'Ohrmarken innerhalb von 7 Tagen, dann unverzüglich melden – mit Rasse, Geschlecht, Geburtstag und Ohrmarke der Mutter.', '§§ 27, 28 ViehVerkV'],
+  ['BVDV', 'Kälber im ersten Lebensmonat untersuchen lassen (meist über die Ohrstanze). Verkauf nur mit Nachweis. Geimpfte Tiere: vorher das Veterinäramt fragen, in BVD-freien Gebieten gelten zusätzliche Regeln.', '§§ 3, 4 BVDV-Verordnung'],
+  ['Keine Qualzucht', 'Verboten ist Zucht, bei der Schmerzen, Leiden oder Schäden beim Nachwuchs zu erwarten sind. Deshalb warnt ZackHof, wenn beide Eltern denselben Erbfehler tragen.', '§ 11b TierSchG'],
+  ['Tragende Kühe zum Schlachten', 'Im letzten Drittel der Trächtigkeit verboten. Ausnahme nur mit Bescheinigung vom Tierarzt, 3 Jahre aufheben.', '§ 4 TierErzHaVerbG'],
+  ['Transport', 'Nicht ab 90 % der Tragezeit und nicht in den ersten 7 Tagen nach der Kalbung. Kälber in Deutschland erst ab 28 Tagen.', 'VO (EG) 1/2005 Anhang I · § 10 Abs. 4 TierSchTrV']
+];
+function zuRecht() { return `<div class="grid g2">${ZUCHTRECHT.map(([t, x, q]) => `<div class="card pad"><b>${esc(t)}</b><p style="margin:6px 0">${esc(x)}</p><span class="small muted">${esc(q)}</span></div>`).join('')}</div><p class="small muted">Rechtsstand ${VERSION_DATE}, ohne Gewähr. Kurzfassung für Rinder. Nicht enthalten: Embryotransfer, Handel mit dem Ausland, eigene Regeln der Zuchtverbände und Sonderregeln einzelner Länder. Im Zweifel Veterinäramt oder Zuchtverband fragen.</p>`; }
+
+/* ---------- Beispieldaten ---------- */
+function zuchtDemo(d, D, now) {
+  const B = (id, name, x) => ({ id, name, kind: 'ki', use: 'zucht', station: 'Station Beispiel, NIBR0001', defects: [], updatedAt: now, ...x });
+  d.bulls = [B('bu1', 'Bulle Atlas (Beispiel)', { hb: 'BSP 100001', breed: 'Holstein-Schwarzbunt', rzg: 138, rzm: 131, rze: 118, rzf: 104, rzn: 120, rzr: 108, ease: 'leicht', horn: 'Pp', min: 5, sire: 'bu6' }), B('bu2', 'Bulle Brecht (Beispiel)', { hb: 'BSP 100002', breed: 'Holstein-Schwarzbunt', rzg: 132, rzm: 116, rze: 127, rzf: 121, rzn: 124, rzr: 112, ease: 'mittel', horn: 'pp', min: 5, defects: ['Brachyspina'] }), B('bu3', 'Bulle Cato (Beispiel)', { hb: 'BSP 100003', breed: 'Holstein-Rotbunt', rzg: 127, rzm: 122, rze: 109, rzf: 126, rzn: 113, rzr: 119, ease: 'leicht', horn: 'PP', min: 5 }), B('bu4', 'Bulle Dorus (Beispiel)', { hb: 'BSP 100004', breed: 'Angus', use: 'fleisch', rzg: 118, ease: 'leicht', horn: 'PP', gest: 283 }), B('bu5', 'Enno', { kind: 'eigen', station: '', animal: 'bz1', hb: 'BSP 100005', breed: 'Holstein-Schwarzbunt', rzg: 112, ease: 'leicht', horn: 'pp', born: D(-1100), ear: 'DE 03 526 77001' }), B('bu6', 'Bulle Urvater (Beispiel)', { hb: 'BSP 100006', breed: 'Holstein-Schwarzbunt', off: true })];
+  d.animals.push({ id: 'bz1', ear: 'DE 03 526 77001', name: 'Enno', sex: 'm', born: D(-1100), breed: 'Holstein-Schwarzbunt', group: 'Bullen', cat: 'sonst', sire: 'bu6', bvd: 'neg', hit: { birth: 'alt' }, updatedAt: now });
+  d.semen = [['bu1', 60, '2026-A-117'], ['bu2', 60, '2026-B-082'], ['bu3', 60, '2026-C-045'], ['bu4', 8, '2026-D-011']].map(([bull, qty, code], i) => ({ id: 'sl' + (i + 1), bull, qty, code, date: D(-400), station: 'Station Beispiel, NIBR0001', price: 18 + i * 3, place: 'Kanister ' + (i + 1), updatedAt: now }));
+  const W = ['rzm', 'rze', 'rzf', 'rzn', 'rzr'], S = ['bu1', 'bu2', 'bu3', 'bu6'];
+  d.animals.forEach((a, i) => { if (a.id === 'bz1') return; if (/^c/.test(a.id)) { a.sire = S[i % 4]; a.bvd = 'neg'; if (i % 3 === 0) a.weak = [W[i % 5]]; if (i % 10 === 4) a.goal = 'fleisch'; if (i % 11 === 5) a.defects = ['Brachyspina']; } else if (/^j/.test(a.id)) { a.sire = S[(i + 1) % 3]; a.bvd = 'neg'; } else if (/^k/.test(a.id)) { a.sire = S[i % 3]; a.bvd = a.id === 'k7' ? '' : 'neg'; } });
+  d.aevents.forEach(e => { if (e.type !== 'besamung') return; const b = d.bulls.find(x => x.name === e.bull); if (!b) return; e.bullId = b.id; e.lot = d.semen.find(l => l.bull === b.id).id; e.portions = 1; e.by = 'self'; e.who = 'Jan Tammen'; e.rep = daysBetween(e.date, today()) > 14 ? addDays(e.date, 7) : ''; });
+  [['c2', -2], ['c13', -19], ['c24', -11]].forEach(([id, t], i) => { const k = d.aevents.filter(e => e.animal === id).sort((x, y) => x.date.localeCompare(y.date)).pop(); if (k && k.type === 'kalbung' && k.date < D(t - 20)) d.aevents.push({ id: 'zb' + i, animal: id, type: 'brunst', date: D(t), updatedAt: now }); });
+  // Vorherige Kalbungen, damit die Auswertung etwas zeigt
+  d.animals.filter(a => /^c\d+$/.test(a.id)).forEach((a, i) => { const k = d.aevents.filter(e => e.animal === a.id && e.type === 'kalbung').sort((x, y) => x.date.localeCompare(y.date))[0]; if (!k) return; k.course = i % 9 === 0 ? 'schwer' : i % 4 === 0 ? 'mit Hilfe' : 'leicht'; k.alive = i % 17 !== 3; k.sire = S[i % 3]; const alt = addDays(k.date, -(368 + (i * 17) % 55)); if (daysBetween(a.born, alt) > 700) d.aevents.push({ id: 'zk' + i, animal: a.id, type: 'kalbung', date: alt, course: 'leicht', alive: true, updatedAt: now }); });
+  d.decks = [{ id: 'dk1', bull: 'bu5', date: D(-75), ear: 'DE 03 599 90001', breed: 'Holstein-Schwarzbunt', age: '5 Jahre', owner: 'Hof Beispiel, Eilert Muster', address: 'Deichweg 3, 26999 Fehnstedt', price: 40, paid: true, updatedAt: now }, { id: 'dk2', bull: 'bu5', date: D(-20), ear: 'DE 03 599 90002', breed: 'Angus', age: '4 Jahre', owner: 'Hof Beispiel, Eilert Muster', address: 'Deichweg 3, 26999 Fehnstedt', price: 40, paid: false, updatedAt: now }];
+}
 
 /* =========================================================
    Tierarzneimittel & Wartezeiten
