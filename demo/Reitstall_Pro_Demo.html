@@ -419,6 +419,7 @@ td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
     <button class="nav-btn" data-tab="horses"><i data-ic="shoe"></i>Pferdekartei<span class="nav-count hidden" id="cnt-horses"></span></button>
     <button class="nav-btn" data-tab="customers"><i data-ic="users"></i>Einsteller<span class="nav-count hidden" id="cnt-customers"></span></button>
     <button class="nav-btn" data-tab="health"><i data-ic="pulse"></i>Gesundheit<span class="nav-count hidden" id="cnt-health"></span></button>
+    <button class="nav-btn" data-tab="breeding"><i data-ic="leaf"></i>Pferdezucht<span class="nav-count hidden" id="cnt-breeding"></span></button>
     <button class="nav-btn" data-tab="pasture"><i data-ic="leaf"></i>Koppeln & Paddocks</button>
     <button class="nav-btn" data-tab="helper"><i data-ic="checklist"></i>Stalldienst heute</button>
     <div class="nav-label">Betrieb</div>
@@ -637,6 +638,23 @@ td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
     </section>
 
     <!-- KOPPELN -->
+    <section class="tab hidden" id="tab-breeding">
+      <div class="section-head">
+        <div><h3>Pferdezucht</h3><p>Bedeckungen, Trächtigkeit, Fohlen und alle Fristen an einem Ort.</p></div>
+        <div class="row wrap">
+          <div class="seg" id="breed-view"><button data-v="list">Bedeckungen</button><button data-v="tasks">Termine</button><button data-v="foals">Fohlen</button><button data-v="law">Recht &amp; Pflichten</button></div>
+          <button class="btn btn-primary" onclick="openBreedModal()"><i data-ic="plus"></i>Bedeckung eintragen</button>
+        </div>
+      </div>
+      <div class="card" id="br-tools" style="margin-bottom:14px"><div class="row wrap">
+        <select class="input" id="br-year" style="width:auto" onchange="breedYear = this.value; renderBreeding()"></select>
+        <span class="grow"></span>
+        <button class="btn" onclick="exportBreedCsv()"><i data-ic="save"></i>Deckliste CSV</button>
+        <button class="btn" onclick="printBreedList()"><i data-ic="printer"></i>Drucken</button>
+      </div></div>
+      <div id="br-body"></div>
+    </section>
+
     <section class="tab hidden" id="tab-pasture">
       <div class="section-head">
         <div><h3>Koppeln & Paddocks</h3><p>Weidegruppen einteilen – mit Prüfung von Kapazität, Sperrung, Boxenruhe und Hengsthaltung.</p></div>
@@ -831,6 +849,33 @@ td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 </div>
 
 <!-- ===================== MODALS ===================== -->
+
+<!-- Zucht -->
+<div class="modal hidden" id="modal-breed">
+  <div class="modal-box wide">
+    <div class="modal-head"><h3><i data-ic="leaf"></i><span id="br-modal-title">Bedeckung eintragen</span></h3><button class="btn btn-icon" onclick="closeModal('modal-breed')"><i data-ic="x"></i></button></div>
+    <form class="modal-body" id="form-breed" onsubmit="saveBreeding(event)">
+      <input type="hidden" id="br-id">
+      <div class="form-grid">
+        <div class="field full"><label>Stute *</label><select class="input" id="br-mareId" onchange="breedFormToggle()"></select></div>
+        <div class="full form-grid" id="br-mare-ext"><div class="field"><label>Name der Stute *</label><input class="input" type="text" id="br-mareName"></div><div class="field"><label>Besitzer der Stute</label><input class="input" type="text" id="br-mareOwner"></div></div>
+        <div class="field full"><label>Hengst *</label><select class="input" id="br-stallionId" onchange="breedFormToggle()"></select></div>
+        <div class="full" id="br-stallion-ext"><div class="field"><label>Name des Hengstes *</label><input class="input" type="text" id="br-stallionName"></div></div>
+        <div class="field"><label>UELN Hengst</label><input class="input" type="text" id="br-stallionUeln"></div><div class="field"><label>Zuchtverband / Körung</label><input class="input" type="text" id="br-stallionPapers"></div>
+        <div class="field"><label>Art</label><select class="input" id="br-method"></select></div>
+        <div class="field"><label>Deck- bzw. Besamungstag *</label><input class="input" type="date" id="br-coverDate" required></div><div class="field"><label>Station / Hengsthalter</label><input class="input" type="text" id="br-station"></div><div class="field"><label>Deckschein-Nr.</label><input class="input" type="text" id="br-certNo"></div><div class="field"><label>Deckgeld (€)</label><input class="input" type="number" id="br-fee" step="0.01" min="0"></div>
+        <div class="field"><label>Status</label><select class="input" id="br-status" onchange="breedFormToggle()"></select></div>
+        <div class="full" id="br-end"><div class="field"><label>Festgestellt am</label><input class="input" type="date" id="br-endDate"></div></div>
+        <div class="full form-grid" id="br-foal"><div class="field"><label>Geburtsdatum Fohlen *</label><input class="input" type="date" id="br-foalDate"></div><div class="field"><label>Name des Fohlens</label><input class="input" type="text" id="br-foalName"></div>
+          <div class="field"><label>Geschlecht</label><select class="input" id="br-foalSex"><option value="">–</option><option>Stutfohlen</option><option>Hengstfohlen</option></select></div>
+          <div class="field"><label>Farbe / Abzeichen</label><input class="input" type="text" id="br-foalColor"></div><div class="field"><label>UELN / Chip-Nr.</label><input class="input" type="text" id="br-foalUeln"></div></div>
+        <div class="field full"><label>Notizen (Tupferprobe, Gentests, Geburtsverlauf …)</label><textarea class="input" id="br-notes" rows="3"></textarea></div>
+      </div>
+      <div id="br-tasks"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" onclick="closeModal('modal-breed')">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    </form>
+  </div>
+</div>
 
 <!-- Pferd -->
 <div class="modal hidden" id="modal-horse">
@@ -1500,6 +1545,13 @@ function makeDemo() {
       {id:502, horseId:2, date:addMonths(t,-4), kind:'Wurmkur / Kotprobe', provider:'Labor', title:'Kotprobe – unauffällig, keine Wurmkur nötig', product:'', batch:'', cost:25, notes:''},
       {id:503, horseId:4, date:addDays(t,-4), kind:'Erkrankung / Verletzung', provider:'Tierarztpraxis Dr. Ihnen', title:'Hufgeschwür vorne links eröffnet', product:'', batch:'', cost:95, notes:'Angussverband, täglich wechseln, Kontrolle in 1 Woche'},
     ],
+    breedings: [
+      {id:701, mareId:2, mareName:'Bella', stallionName:'Nordstern', stallionPapers:'Haflinger, gekört', method:'Natursprung', coverDate:addDays(t,-215), station:'Hof Ubben, Aurich', fee:350, certNo:'DS-4711', status:'tragend',
+        done:{tu1:addDays(t,-200), rosse:addDays(t,-196), tu2:addDays(t,-183), tu3:addDays(t,-170), herpes5:addDays(t,-92)}},
+      {id:702, mareId:4, mareName:'Luna', stallionName:'Tjalling', stallionPapers:'Friese, gekört', method:'Besamung – Frischsamen', coverDate:addDays(t,-359), station:'Besamungsstation (Beispiel)', fee:600, certNo:'DS-3980', status:'gefohlt',
+        foalDate:addDays(t,-20), foalName:'Lotte', foalSex:'Stutfohlen', foalColor:'Rappe', done:{erst:addDays(t,-20), igg:addDays(t,-19)}},
+      {id:703, mareName:'Frieda', mareOwner:'Familie Ubben', stallionName:'Nordstern', method:'Natursprung', coverDate:addDays(t,-12), fee:350, status:'gedeckt', done:{}},
+    ],
     meds: [
       {id:601, horseId:4, horseName:'Luna', ueln:'', date:addDays(t,-4), drug:'Schmerzmittel-Pulver (Beispiel)', batch:'B-77812', amount:'1 Beutel morgens', route:'über das Futter', days:5, waitDays:0, vet:'Dr. Ihnen', receipt:'2026-0815', givenBy:'Margarete Becker', notes:'Hufgeschwür', createdAt:addDays(t,-4)},
       {id:602, horseId:1, horseName:'Donner', ueln:'', date:addMonths(t,-2), drug:'Wurmpaste (Beispiel)', batch:'W-20931', amount:'1 Tube (600 kg)', route:'Maul (Paste/Pulver)', days:1, waitDays:35, vet:'Dr. Ihnen', receipt:'2026-0601', givenBy:'Max Mustermann', notes:'', createdAt:addMonths(t,-2)},
@@ -1572,7 +1624,8 @@ function sanitize(st) {
   if (!Array.isArray(st.settings.cardTypes)) st.settings.cardTypes = SETTINGS_DEFAULTS.cardTypes.map(c => ({...c}));
   if (!Array.isArray(st.settings.guides)) st.settings.guides = [...SETTINGS_DEFAULTS.guides];
   if (!Array.isArray(st.settings.locations) || !st.settings.locations.length) st.settings.locations = [...SETTINGS_DEFAULTS.locations];
-  ['services','horses','pastures','appointments','rides','serviceDates','inventory','notices','invoices','charges','riders','cards','lessons','healthLog','meds','messages','msgTemplates'].forEach(k => { if (!Array.isArray(st[k])) st[k] = []; });
+  ['services','horses','pastures','appointments','rides','serviceDates','inventory','notices','invoices','charges','riders','cards','lessons','healthLog','meds','messages','msgTemplates','breedings'].forEach(k => { if (!Array.isArray(st[k])) st[k] = []; });
+  st.breedings = st.breedings.filter(b => b && typeof b === 'object').map(normalizeBreeding);
   if (!st.counters || typeof st.counters !== 'object') st.counters = {};
   st.invoices.forEach(i => { if (!Array.isArray(i.payments)) i.payments = []; if (!Array.isArray(i.dunning)) i.dunning = []; if (!Array.isArray(i.lines)) i.lines = []; i.customer = i.customer || {name:'?', address:'', email:''}; i.customer.address = i.customer.address || ''; });
   st.horses = st.horses.map(normalizeHorse);
@@ -1610,7 +1663,7 @@ let state;
 /* =========================================================
    Speicher: IndexedDB (großer Speicher), Fotos einzeln
    ========================================================= */
-const APP_VERSION = '8.0';
+const APP_VERSION = '8.1';
 const COPYRIGHT = '© 2026 Michael Gieser – Osteel';
 const IS_PWA = !!window.__RS_PWA__;
 const IS_DEMO = !!window.__RS_DEMO__;
@@ -2012,7 +2065,7 @@ let rideFilter = 'upcoming';
 const TITLES = {
   dashboard:'Stallübersicht', rides:'Ausritte', riders:'Reitschüler', calendar:'Hallen & Plätze', horses:'Pferdekartei', health:'Gesundheit',
   pasture:'Koppeln & Paddocks', helper:'Stalldienst heute', inventory:'Futterlager', board:'Schwarzes Brett', billing:'Abrechnung', settings:'Stammdaten',
-  customers:'Einsteller', data:'Daten & Backup', messages:'Nachrichten',
+  customers:'Einsteller', data:'Daten & Backup', messages:'Nachrichten', breeding:'Pferdezucht',
 };
 function switchTab(tab) {
   if (!TITLES[tab]) tab = 'dashboard';
@@ -2031,7 +2084,7 @@ function render() {
   $('sidebar-app-name').textContent = state.settings.companyName || 'Reitstall Pro';
   ({dashboard:renderDashboard, rides:renderRides, calendar:renderCalendar, horses:renderHorses, health:renderHealth, pasture:renderPastures,
     helper:renderHelper, inventory:renderInventory, board:renderBoard, billing:renderBilling, settings:renderSettings,
-    customers:renderCustomers, data:renderData, riders:renderRiders, messages:renderMessages})[currentTab]();
+    customers:renderCustomers, data:renderData, riders:renderRiders, messages:renderMessages, breeding:renderBreeding})[currentTab]();
   updateCounts();
   updateBackupPill();
 }
@@ -2045,6 +2098,7 @@ function updateCounts() {
   setCnt('cnt-inv', state.inventory.filter(i => i.qty <= i.min).length, true);
   setCnt('cnt-riders', state.riders.filter(r => r.active && state.lessons.some(l => l.riderId === r.id && !l.cardId)).length, true);
   setCnt('cnt-billing', state.invoices.filter(i => overdueOf(i) > 0.004).length, true);
+  setCnt('cnt-breeding', overdueBreedTasks().length, true);
   setCnt('cnt-customers', state.customers.filter(c => !c.address.trim() && state.horses.some(h => h.ownerId === c.id && activeHorse(h))).length, true);
 }
 function toggleSidebar(open) {
@@ -2098,6 +2152,7 @@ function renderDashboard() {
     ${missingPrev ? `<div class="alert-bar warn" onclick="switchTab('billing'); setTimeout(() => { $('bill-month').value = '${pm}'; renderBilling(); }, 0)">${icon('receipt','ic-sm')}<span>Für ${monthLabel(pm)} sind noch ${missingPrev} Rechnung(en) nicht erstellt.</span><span class="go">Jetzt erstellen →</span></div>` : ''}
     ${(() => { const open = state.rides.filter(r => r.status === 'geplant' && r.date < t && r.participants.some(p => p.riderId)); return open.length ? `<div class="alert-bar warn" onclick="rideFilter='past'; switchTab('rides'); document.querySelectorAll('#ride-filter button').forEach(b => b.classList.toggle('active', b.dataset.f === 'past'))">${icon('route','ic-sm')}<span>${open.length} vergangene(r) Ausritt(e) mit Reitschülern noch nicht als „durchgeführt“ markiert – erst dann wird von der Karte abgebucht.</span><span class="go">Abschließen →</span></div>` : ''; })()}
     ${(() => { const rs = state.riders.filter(r => r.active && state.lessons.some(l => l.riderId === r.id && !l.cardId)); return rs.length ? `<div class="alert-bar warn" onclick="switchTab('riders'); setTimeout(() => { $('rider-filter').value = 'attention'; renderRiders(); }, 0)">${icon('ticket','ic-sm')}<span>${rs.length} Reitschüler hat/haben Stunden ohne gültige Karte (${rs.slice(0, 3).map(r => esc(r.name)).join(', ')}).</span><span class="go">Karte verkaufen →</span></div>` : ''; })()}
+    ${(() => { const n = overdueBreedTasks().length; return n ? `<div class="alert-bar warn" onclick="breedView = 'tasks'; switchTab('breeding')">${icon('leaf','ic-sm')}<span>Pferdezucht: ${n} Termin${n === 1 ? ' ist' : 'e sind'} überfällig.</span><b>Ansehen →</b></div>` : ''; })()}
     ${custNoAddr.length ? `<div class="alert-bar warn" onclick="switchTab('customers')">${icon('users','ic-sm')}<span>${custNoAddr.length} Einsteller ohne Anschrift (${custNoAddr.slice(0, 3).map(c => esc(c.name)).join(', ')}${custNoAddr.length > 3 ? ' …' : ''}) – für die Rechnungen nachtragen.</span><span class="go">Ergänzen →</span></div>` : ''}
     <div class="hero">
       <svg class="hero-shoe" viewBox="0 0 64 64" aria-hidden="true"><use href="#horseshoe-plain"/></svg>
@@ -2462,7 +2517,7 @@ function renderHorses() {
         <div class="grow" style="min-width:0">
           <div class="row-between"><h4>${esc(h.name)}</h4><span class="badge b-muted">${esc(h.box || '–')}</span></div>
           <div class="horse-meta">${[h.breed, h.sex, ag !== null ? ag + ' J.' : '', h.height ? h.height + ' cm' : ''].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</div>
-          <div class="row wrap" style="gap:5px;margin-top:5px"><span class="badge ${STATUS[st].cls}">${STATUS[st].label}</span>${h.trailSafe ? '<span class="badge b-brand">Geländesicher</span>' : ''}${h.schoolHorse ? '<span class="badge b-violet">Schulpferd</span>' : ''}</div>
+          <div class="row wrap" style="gap:5px;margin-top:5px"><span class="badge ${STATUS[st].cls}">${STATUS[st].label}</span>${h.trailSafe ? '<span class="badge b-brand">Geländesicher</span>' : ''}${h.schoolHorse ? '<span class="badge b-violet">Schulpferd</span>' : ''}${mareBadge(h)}</div>
         </div>
       </div>
       <div class="horse-body">
@@ -2593,6 +2648,7 @@ function deleteHorse(id) {
   const h = horseById(id); if (!h) return;
   const future = state.rides.filter(r => r.status === 'geplant' && r.date >= today() && rideHorseIds(r).includes(id));
   if (!confirm(`${h.name} wirklich aus der Kartei löschen?\n\nDie Gesundheitsakte wird mit gelöscht. Einträge im Arzneimittelbuch bleiben erhalten (Aufbewahrungspflicht).${future.length ? `\n\nDas Pferd ist noch für ${future.length} geplante(n) Ausritt(e) eingeteilt – dort wird die Zuteilung entfernt.` : ''}`)) return;
+  state.breedings.forEach(b => { if (b.mareId === id) { b.mareName = h.name; b.mareOwner = h.owner; b.mareId = null; } if (b.stallionId === id) { b.stallionName = h.name; b.stallionId = null; } if (b.foalHorseId === id) b.foalHorseId = null; });
   state.horses = state.horses.filter(x => x.id !== id);
   state.healthLog = state.healthLog.filter(e => e.horseId !== id);
   state.charges.forEach(c => { if (c.horseId === id && !c.invoiceId) { c.text = `${c.text} – ${h.name}`; c.horseId = null; } });
@@ -4009,7 +4065,7 @@ async function resetAllData() {
    Jeder Datensatz bekommt beim Ändern einen Zeitstempel, gelöschte einen Löschvermerk.
    Beim Einlesen gewinnt je Datensatz die neuere Version; Zahlungen werden zusammengeführt.
    ========================================================= */
-const SYNC_COLS = ['customers', 'horses', 'services', 'pastures', 'appointments', 'rides', 'serviceDates', 'inventory', 'notices', 'invoices', 'charges',
+const SYNC_COLS = ['breedings', 'customers', 'horses', 'services', 'pastures', 'appointments', 'rides', 'serviceDates', 'inventory', 'notices', 'invoices', 'charges',
   'riders', 'cards', 'lessons', 'healthLog', 'meds', 'messages', 'msgTemplates'];
 const emptySync = () => ({ stamps: {}, tomb: {}, settingsTs: 0 });
 let sync = emptySync(), device = {}, syncPrev = null, syncSkipOnce = false, pendingSync = null;
@@ -4256,6 +4312,249 @@ function deleteService(id) {
 }
 
 /* =========================================================
+   Pferdezucht (Version 8.1)
+   Fristen und Rechtslage: Stand 27.12.2026
+   ========================================================= */
+const BREED_STATUS = {
+  gedeckt:  {label:'Gedeckt – noch offen', cls:'b-info'},
+  tragend:  {label:'Tragend',              cls:'b-brand'},
+  gefohlt:  {label:'Gefohlt',              cls:'b-ok'},
+  nicht:    {label:'Nicht tragend (güst)', cls:'b-muted'},
+  verfohlt: {label:'Verfohlt',             cls:'b-bad'},
+};
+const BREED_METHODS = ['Natursprung', 'Besamung – Frischsamen', 'Besamung – Tiefgefriersamen', 'Embryotransfer'];
+const GESTATION = 340;
+let breedView = 'list', breedYear = 'all';
+
+const breedDue = b => addDays(b.coverDate, GESTATION);
+const breedMare = b => { const h = b.mareId ? horseById(b.mareId) : null; return h ? h.name : (b.mareName || '(ohne Name)'); };
+const breedStallion = b => { const h = b.stallionId ? horseById(b.stallionId) : null; return h ? h.name : (b.stallionName || '(unbekannt)'); };
+const breedActive = b => b.status === 'gedeckt' || b.status === 'tragend';
+
+function normalizeBreeding(b) {
+  const n = { mareId:null, mareName:'', mareOwner:'', stallionId:null, stallionName:'', stallionUeln:'', stallionPapers:'', method:'Natursprung',
+    coverDate:'', station:'', fee:0, certNo:'', status:'gedeckt', endDate:'', foalDate:'', foalName:'', foalSex:'', foalColor:'', foalUeln:'', foalHorseId:null, notes:'', ...b };
+  n.id = Number(n.id) || uid();
+  n.mareId = n.mareId ? Number(n.mareId) : null;
+  n.stallionId = n.stallionId ? Number(n.stallionId) : null;
+  n.foalHorseId = n.foalHorseId ? Number(n.foalHorseId) : null;
+  n.fee = Number(n.fee) || 0;
+  if (!BREED_STATUS[n.status]) n.status = 'gedeckt';
+  if (!parseISO(n.coverDate)) n.coverDate = today();
+  if (!n.done || typeof n.done !== 'object' || Array.isArray(n.done)) n.done = {};
+  return n;
+}
+
+/* Alle Termine einer Bedeckung. Abgehakte bleiben mit Datum in b.done stehen. */
+function breedTasks(b) {
+  const c = b.coverDate, out = [];
+  const add = (key, date, title, hint) => out.push({ b, key, date, title, hint, done: b.done[key] || '' });
+  if (breedActive(b)) {
+    add('tu1', addDays(c, 15), '1. Trächtigkeitsuntersuchung (Tag 14–16)', 'Ultraschall, Zwillinge ausschließen');
+    add('rosse', addDays(c, 19), 'Rosse-Kontrolle', 'Rosst die Stute wieder?');
+    add('tu2', addDays(c, 32), '2. Untersuchung (Tag 28–35)', 'Herzschlag');
+    add('tu3', addDays(c, 45), '3. Untersuchung (ab Tag 45)', '');
+    add('herpes5', addMonths(c, 4), 'Herpes-Impfung 5. Monat', 'Impfplan mit dem Tierarzt festlegen');
+    add('herpes7', addMonths(c, 7), 'Herpes-Impfung 7. Monat', '');
+    add('herpes9', addMonths(c, 9), 'Herpes-Impfung 9. Monat', '');
+    add('booster', addDays(breedDue(b), -35), 'Tetanus/Influenza vor der Geburt auffrischen', '4–6 Wochen vor dem Termin, mit dem Tierarzt abstimmen');
+    add('box', addDays(breedDue(b), -21), 'Abfohlbox richten, Geburtsüberwachung', 'Normal sind etwa 320 bis 360 Tage');
+    add('geburt', breedDue(b), 'Errechneter Fohlentermin', 'Nach der Geburt Status auf „Gefohlt“ stellen');
+  } else if (b.status === 'gefohlt' && b.foalDate) {
+    const f = b.foalDate;
+    add('erst', f, 'Erstversorgung Fohlen und Stute', 'Trinkt in 2–4 Stunden, Nabel, Nachgeburt vollständig – sonst sofort Tierarzt');
+    add('igg', addDays(f, 1), 'Blutprobe Fohlen (Abwehrstoffe)', 'Mit dem Tierarzt, 12–24 Stunden nach der Geburt');
+    add('abfohl', addDays(f, 28), 'Abfohlmeldung an den Zuchtverband', 'Frist je Verband, oft 28 Tage');
+    add('pass', addMonths(f, 6), 'Chip und Equidenpass beantragen', 'Spätestens 6 Monate nach der Geburt (§ 44a ViehVerkV)');
+    add('absetzen', addMonths(f, 6), 'Absetzen planen', '');
+  } else if (b.status === 'nicht' || b.status === 'verfohlt') {
+    add('melden', addDays(b.endDate || c, 28), 'Zuchtverband informieren', 'Falls dein Verband „güst“ oder „verfohlt“ gemeldet haben will');
+  }
+  return out;
+}
+const openBreedTasks = () => state.breedings.flatMap(breedTasks).filter(x => !x.done).sort((a, b) => a.date.localeCompare(b.date));
+const overdueBreedTasks = () => { const t = today(); return openBreedTasks().filter(x => x.date < t); };
+function mareBadge(h) {
+  const b = state.breedings.find(x => x.mareId === h.id && x.status === 'tragend');
+  return b ? `<span class="badge b-violet">Tragend · Termin ${fmtDate(breedDue(b))}</span>` : '';
+}
+
+function setBreedView(v) { breedView = v; render(); }
+function breedFiltered() {
+  return [...state.breedings].filter(b => breedYear === 'all' || b.coverDate.startsWith(breedYear)).sort((a, b) => b.coverDate.localeCompare(a.coverDate));
+}
+function taskRow(x) {
+  const s = x.done ? {cls:'ok', text:'erledigt ' + fmtDate(x.done)} : dueState(x.date);
+  return `<div class="li"><input type="checkbox" ${x.done ? 'checked' : ''} onchange="toggleBreedTask(${x.b.id}, '${x.key}', this.checked)" aria-label="erledigt" style="width:18px;height:18px">
+    <div class="grow" style="min-width:0;cursor:pointer" onclick="openBreedModal(${x.b.id})"><b>${esc(x.title)}</b>
+    <div class="small muted">${esc(breedMare(x.b))} · ${fmtDate(x.date)}${x.hint ? ' · ' + esc(x.hint) : ''}</div></div>
+    <span class="badge b-${s.cls}">${s.text}</span></div>`;
+}
+function toggleBreedTask(id, key, on) {
+  const b = state.breedings.find(x => x.id === id); if (!b) return;
+  if (on) b.done[key] = today(); else delete b.done[key];
+  saveStorage(); render();
+}
+
+function breedCard(b) {
+  const t = today(), st = BREED_STATUS[b.status], tasks = breedTasks(b), next = tasks.filter(x => !x.done).sort((a, c) => a.date.localeCompare(c.date))[0];
+  const day = daysBetween(b.coverDate, t), pct = Math.max(0, Math.min(100, Math.round(day / GESTATION * 100)));
+  const mare = b.mareId ? horseById(b.mareId) : null;
+  return `<div class="card">
+    <div class="row-between"><h4 class="serif" style="margin:0;font-size:19px">${esc(breedMare(b))} × ${esc(breedStallion(b))}</h4><span class="badge ${st.cls}">${st.label}</span></div>
+    <div class="small muted" style="margin:4px 0 10px">${esc(b.method)} am ${fmtDate(b.coverDate)}${b.station ? ' · ' + esc(b.station) : ''}${!b.mareId && b.mareOwner ? ' · Stute von ' + esc(b.mareOwner) : ''}</div>
+    ${breedActive(b) ? `<div class="kv"><span>${day < 0 ? 'Geplant' : 'Tag ' + day + ' von ' + GESTATION}</span><b>Termin ${fmtDate(breedDue(b))}</b></div>
+      <div style="height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin:6px 0 10px"><div style="height:100%;width:${pct}%;background:var(--brand)"></div></div>` : ''}
+    ${b.status === 'gefohlt' ? `<div class="kv"><span>Fohlen</span><b>${esc(b.foalName || 'ohne Namen')}${b.foalSex ? ' (' + esc(b.foalSex) + ')' : ''}, ${fmtDate(b.foalDate)}</b></div>` : ''}
+    <div class="kv"><span>Deckschein</span><b>${esc(b.certNo || '–')}</b></div>
+    ${b.fee ? `<div class="kv"><span>Deckgeld</span><b>${money(b.fee)}</b></div>` : ''}
+    ${next ? `<div class="issue ${next.date < t ? 'error' : 'warn'}" style="margin-top:8px">${icon('clock','ic-sm')}<span>${esc(next.title)} · ${fmtDate(next.date)}</span></div>` : ''}
+    <div class="row wrap" style="gap:6px;margin-top:10px">
+      <button class="btn btn-sm" onclick="openBreedModal(${b.id})">${icon('edit','ic-sm')}Bearbeiten</button>
+      ${b.status === 'gefohlt' && mare && !(b.foalHorseId && horseById(b.foalHorseId)) ? `<button class="btn btn-sm btn-primary" onclick="foalToHorse(${b.id})">${icon('plus','ic-sm')}In Pferdekartei</button>` : ''}
+      ${b.fee && mare && customerById(mare.ownerId) ? `<button class="btn btn-sm" onclick="billStudFee(${b.id})">${icon('receipt','ic-sm')}Deckgeld abrechnen</button>` : ''}
+      <button class="btn btn-sm danger" onclick="deleteBreeding(${b.id})" title="Löschen">${icon('trash','ic-sm')}</button>
+    </div></div>`;
+}
+
+const BREED_LAW = [
+  ['Stall anmelden', 'Wer Pferde halten will, zeigt das <b>vor Beginn</b> beim Veterinäramt an und bekommt eine Registriernummer. Änderungen sofort melden. Die Meldung zur Tierseuchenkasse richtet sich nach dem Bundesland – beim Amt fragen.', 'https://www.gesetze-im-internet.de/viehverkv_2007/__26.html', '§ 26 ViehVerkV'],
+  ['Fohlen: Chip und Equidenpass', 'Der Antrag auf den Equidenpass muss <b>spätestens 6 Monate nach der Geburt</b> gestellt sein. Fohlen fürs Zuchtbuch: beim anerkannten Zuchtverband, sonst bei der zuständigen Stelle. Die Kennzeichnung ist sofort anzuzeigen, ein neuer Eigentümer auch.', 'https://www.gesetze-im-internet.de/viehverkv_2007/__44a.html', '§ 44a ViehVerkV'],
+  ['Gewerbsmäßige Zucht', 'Gewerbsmäßiges Züchten oder Halten von Wirbeltieren braucht eine <b>Erlaubnis</b>. Landwirtschaftliche Nutztiere sind ausgenommen. Ob das für deine Pferde gilt, sagt dir das Veterinäramt – am besten vorher fragen.', 'https://www.gesetze-im-internet.de/tierschg/__11.html', '§ 11 Tierschutzgesetz'],
+  ['Zuchtpapiere und Deckschein', 'Ein reinrassiges Zuchttier darf nur mit gültiger Tierzuchtbescheinigung angeboten oder abgegeben werden. Wer einen Zuchtbuchhengst für fremde Stuten einsetzt, gibt auf Verlangen eine Kopie der Bescheinigung und einen Deckschein heraus.', 'https://www.gesetze-im-internet.de/tierzg_2019/__13.html', '§ 13 Tierzuchtgesetz'],
+  ['Besamung und Embryotransfer', 'Besamungsstationen und Embryo-Einheiten brauchen eine amtliche Erlaubnis. Samen nur von zugelassenen Stationen beziehen.', 'https://www.gesetze-im-internet.de/tierzg_2019/BJNR001810019.html', 'Tierzuchtgesetz'],
+  ['Regeln deines Zuchtverbands', 'Deckschein, Deckliste, Abfohlmeldung, Körung und Gesundheitsnachweise stehen in der Zuchtbuchordnung. Die Fristen sind je Verband verschieden (Abfohlmeldung oft 28 Tage).', '', ''],
+  ['Arzneimittel und Steuer', 'Schlachtpferde: jede Arzneigabe ins Arzneimittelbuch (Menü Gesundheit). Ob deine Zucht für das Finanzamt ein Betrieb oder Hobby ist, klärt der Steuerberater.', '', ''],
+];
+
+function renderBreeding() {
+  const years = [...new Set(state.breedings.map(b => b.coverDate.slice(0, 4)))].sort().reverse();
+  if (breedYear !== 'all' && !years.includes(breedYear)) breedYear = 'all';
+  $('br-year').innerHTML = '<option value="all">Alle Jahre</option>' + years.map(y => `<option value="${y}">Decksaison ${y}</option>`).join('');
+  $('br-year').value = breedYear;
+  document.querySelectorAll('#breed-view button').forEach(b => b.classList.toggle('active', b.dataset.v === breedView));
+  $('br-tools').classList.toggle('hidden', breedView === 'law');
+  const list = breedFiltered(), box = $('br-body'), t = today();
+  if (breedView === 'law') {
+    box.innerHTML = `<div class="grid-2">${BREED_LAW.map(([h, text, url, name]) => `<div class="card"><div class="card-title">${icon('check')}${h}</div><div class="small">${text}</div>${url ? `<div class="tiny" style="margin-top:8px"><a href="${url}" target="_blank" rel="noopener">${name}</a></div>` : ''}</div>`).join('')}</div>
+      <p class="tiny muted" style="margin-top:12px">Stand 27.12.2026, Deutschland. Kurz zusammengefasst, keine Rechtsberatung. Gesetze und Verbandsregeln können sich ändern.</p>`;
+  } else if (breedView === 'tasks') {
+    const ids = new Set(list.map(b => b.id)), open = openBreedTasks().filter(x => ids.has(x.b.id));
+    const late = open.filter(x => x.date < t), soon = open.filter(x => x.date >= t && x.date <= addDays(t, 60)), later = open.filter(x => x.date > addDays(t, 60));
+    const block = (title, arr) => arr.length ? `<div class="card" style="margin-bottom:14px"><div class="card-title">${title}</div><div class="list">${arr.map(taskRow).join('')}</div></div>` : '';
+    box.innerHTML = block('Überfällig', late) + block('Nächste 60 Tage', soon) + block('Später', later) || emptyState('Keine offenen Zuchttermine.');
+  } else if (breedView === 'foals') {
+    const foals = list.filter(b => b.status === 'gefohlt');
+    box.innerHTML = foals.length ? `<div class="grid-auto">${foals.map(breedCard).join('')}</div>` : emptyState('Noch keine Fohlen eingetragen.');
+  } else {
+    const n = s => list.filter(b => b.status === s).length;
+    box.innerHTML = list.length ? `<div class="row wrap" style="gap:6px;margin-bottom:12px">${Object.entries(BREED_STATUS).filter(([k]) => n(k)).map(([k, v]) => `<span class="badge ${v.cls}">${v.label}: ${n(k)}</span>`).join('')}</div><div class="grid-auto">${list.map(breedCard).join('')}</div>`
+      : emptyState('Noch keine Bedeckung eingetragen. Oben auf „Bedeckung eintragen“ tippen.');
+  }
+}
+
+function openBreedModal(id = null) {
+  const b = id ? state.breedings.find(x => x.id === id) : normalizeBreeding({ id: 0, coverDate: today() });
+  if (!b) return;
+  const opts = (sex, sel, other) => `<option value="">${other}</option>` + state.horses.filter(h => h.id === sel || (h.sex === sex && activeHorse(h))).map(h => `<option value="${h.id}">${esc(h.name)}</option>`).join('');
+  $('br-modal-title').textContent = id ? 'Bedeckung bearbeiten' : 'Bedeckung eintragen';
+  $('br-id').value = id || '';
+  $('br-mareId').innerHTML = opts('Stute', b.mareId, '– fremde Stute (Name eintragen) –');
+  $('br-stallionId').innerHTML = opts('Hengst', b.stallionId, '– fremder Hengst (Name eintragen) –');
+  $('br-method').innerHTML = BREED_METHODS.map(m => `<option>${m}</option>`).join('');
+  $('br-status').innerHTML = Object.entries(BREED_STATUS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+  ['mareName','mareOwner','stallionName','stallionUeln','stallionPapers','method','coverDate','station','certNo','status','endDate','foalDate','foalName','foalSex','foalColor','foalUeln','notes'].forEach(k => { $('br-' + k).value = b[k] || ''; });
+  $('br-mareId').value = b.mareId || ''; $('br-stallionId').value = b.stallionId || '';
+  $('br-fee').value = b.fee || '';
+  breedFormToggle();
+  const tasks = id ? breedTasks(b) : [];
+  $('br-tasks').innerHTML = tasks.length ? `<div class="fieldset-title" style="margin:14px 0 8px">Termine</div><div class="list">${tasks.map(x => `<div class="li"><div class="grow"><b>${esc(x.title)}</b><div class="small muted">${fmtDate(x.date)}${x.hint ? ' · ' + esc(x.hint) : ''}</div></div>${x.done ? '<span class="badge b-ok">erledigt</span>' : ''}</div>`).join('')}</div>` : '';
+  openModal('modal-breed');
+}
+function breedFormToggle() {
+  const st = $('br-status').value;
+  $('br-mare-ext').classList.toggle('hidden', !!$('br-mareId').value);
+  $('br-stallion-ext').classList.toggle('hidden', !!$('br-stallionId').value);
+  $('br-foal').classList.toggle('hidden', st !== 'gefohlt');
+  $('br-end').classList.toggle('hidden', st !== 'nicht' && st !== 'verfohlt');
+}
+function saveBreeding(e) {
+  e.preventDefault();
+  const id = Number($('br-id').value) || null, v = k => $('br-' + k).value.trim();
+  const old = id ? state.breedings.find(x => x.id === id) : null;
+  const d = {};
+  ['mareName','mareOwner','stallionName','stallionUeln','stallionPapers','method','coverDate','station','certNo','status','endDate','foalDate','foalName','foalSex','foalColor','foalUeln','notes'].forEach(k => { d[k] = v(k); });
+  d.mareId = Number(v('mareId')) || null; d.stallionId = Number(v('stallionId')) || null;
+  d.fee = r2(parseFloat(v('fee')) || 0);
+  const mare = d.mareId ? horseById(d.mareId) : null, stallion = d.stallionId ? horseById(d.stallionId) : null;
+  if (mare) { d.mareName = mare.name; d.mareOwner = ''; }
+  if (stallion) { d.stallionName = stallion.name; d.stallionUeln = stallion.ueln || d.stallionUeln; }
+  if (!d.mareName || !d.stallionName || !parseISO(d.coverDate)) { toast('Bitte Stute, Hengst und Deckdatum angeben.', 'bad'); return; }
+  if (d.fee < 0) { toast('Das Deckgeld darf nicht negativ sein.', 'bad'); return; }
+  if (d.status !== 'gedeckt' && d.coverDate > today()) { toast('Das Deckdatum liegt in der Zukunft – Status bitte auf „Gedeckt“ lassen.', 'bad'); return; }
+  if (d.status === 'gefohlt') {
+    if (!parseISO(d.foalDate)) { toast('Bitte das Geburtsdatum des Fohlens angeben.', 'bad'); return; }
+    if (d.foalDate > today() || d.foalDate < d.coverDate) { toast('Das Geburtsdatum passt nicht (vor der Bedeckung oder in der Zukunft).', 'bad'); return; }
+    const days = daysBetween(d.coverDate, d.foalDate);
+    if ((days < 300 || days > 400) && !confirm(`Zwischen Bedeckung und Geburt liegen ${days} Tage. Normal sind etwa 320 bis 360.\n\nTrotzdem speichern?`)) return;
+  }
+  if ((d.status === 'nicht' || d.status === 'verfohlt') && !d.endDate) d.endDate = today();
+  if (mare && mare.birthYear && Number(d.coverDate.slice(0, 4)) - Number(mare.birthYear) < 3 && !confirm(`${mare.name} ist noch keine 3 Jahre alt. Trotzdem speichern?`)) return;
+  if (old && old.coverDate !== d.coverDate) d.done = {};
+  if (old) Object.assign(old, d); else state.breedings.push(normalizeBreeding({ ...d, id: uid() }));
+  saveStorage(); closeModal('modal-breed'); render(); toast('Gespeichert');
+}
+function deleteBreeding(id) {
+  const b = state.breedings.find(x => x.id === id); if (!b) return;
+  if (!confirm(`Bedeckung ${breedMare(b)} × ${breedStallion(b)} vom ${fmtDate(b.coverDate)} wirklich löschen?\n\nEin Fohlen in der Pferdekartei bleibt erhalten.`)) return;
+  state.breedings = state.breedings.filter(x => x.id !== id);
+  saveStorage(); render();
+}
+function foalToHorse(id) {
+  const b = state.breedings.find(x => x.id === id), mare = b && horseById(b.mareId);
+  if (!mare || (b.foalHorseId && horseById(b.foalHorseId))) return;
+  const name = b.foalName || `Fohlen von ${mare.name}`;
+  if (!confirm(`„${name}“ in die Pferdekartei aufnehmen? Besitzer wird ${mare.owner}.`)) return;
+  const h = normalizeHorse({ id: uid(), name, breed: mare.breed, sex: b.foalSex === 'Hengstfohlen' ? 'Hengst' : 'Stute', birthYear: Number(b.foalDate.slice(0, 4)), color: b.foalColor, ueln: b.foalUeln,
+    owner: mare.owner, ownerId: mare.ownerId, trailSafe: false, suitability: 'Für sichere Reiter', maxRidesPerDay: 1, services: [] });
+  state.horses.push(h); b.foalHorseId = h.id;
+  saveStorage(); render(); toast(`${name} steht jetzt in der Pferdekartei`);
+}
+function billStudFee(id) {
+  const b = state.breedings.find(x => x.id === id), mare = b && horseById(b.mareId);
+  if (!mare) return;
+  const exists = [...state.charges, ...state.invoices.filter(i => !i.cancelled).flatMap(i => i.lines)].some(x => String(x.text || '').includes(`Deckgeld ${breedStallion(b)} (${fmtDate(b.coverDate)})`));
+  if (exists && !confirm('Für dieses Deckgeld gibt es schon einen Posten. Noch einen anlegen?')) return;
+  openChargeModal(null, mare.ownerId);
+  $('ch-horse').value = mare.id;
+  $('ch-text').value = `Deckgeld ${breedStallion(b)} (${fmtDate(b.coverDate)})`;
+  $('ch-amount').value = b.fee;
+}
+
+const breedRows = () => [...breedFiltered()].reverse().map(b => {
+  const m = b.mareId ? horseById(b.mareId) : null;
+  return [fmtDate(b.coverDate), breedMare(b), m ? m.ueln : '', m ? m.owner : b.mareOwner, breedStallion(b), b.stallionUeln, b.method, b.certNo, BREED_STATUS[b.status].label,
+    b.status === 'gefohlt' ? fmtDate(b.foalDate) : '', b.status === 'gefohlt' ? b.foalName : '', b.status === 'gefohlt' ? b.foalSex : ''];
+});
+const BREED_HEAD = ['Deckdatum', 'Stute', 'UELN Stute', 'Besitzer', 'Hengst', 'UELN Hengst', 'Art', 'Deckschein', 'Ergebnis', 'Geburt', 'Fohlen', 'Geschlecht'];
+function exportBreedCsv() {
+  if (!breedFiltered().length) { toast('Nichts zu exportieren.', 'bad'); return; }
+  const cell = v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  downloadBlob(`Deckliste_${breedYear === 'all' ? today() : breedYear}.csv`, new Blob(['﻿' + [BREED_HEAD, ...breedRows()].map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  toast('CSV erstellt');
+}
+function printBreedList() {
+  const rows = breedRows();
+  if (!rows.length) { toast('Nichts zu drucken.', 'bad'); return; }
+  const pick = r => [r[0], r[1] + (r[3] ? ' (' + r[3] + ')' : ''), r[4], r[6], r[7], r[8] + (r[9] ? ' ' + r[9] : '')];
+  printDocs(`Deckliste_${breedYear === 'all' ? today() : breedYear}`, `<div class="doc"><div class="d-title" style="margin-top:0">Deckliste ${breedYear === 'all' ? '(alle Jahre)' : breedYear}</div>
+    <div>${esc(state.settings.companyName)} · Stand ${fmtDate(today())}</div>
+    <table style="margin-top:12px"><tr>${['Datum', 'Stute (Besitzer)', 'Hengst', 'Art', 'Deckschein', 'Ergebnis'].map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${pick(r).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`);
+}
+
+document.querySelectorAll('#breed-view button').forEach(b => b.addEventListener('click', () => setBreedView(b.dataset.v)));
+
+/* =========================================================
    Modals, Import/Export, Start
    ========================================================= */
 function openModal(id) { $(id).classList.remove('hidden'); setTimeout(() => { const f = $(id).querySelector('input:not([type=hidden]):not([type=file]),select,textarea'); if (f && window.innerWidth > 900) f.focus(); }, 30); }
@@ -4493,7 +4792,7 @@ function sicherungFehler(data, listen, version) {
     for (const x of data[k]) {
       if (!x || typeof x !== 'object' || Array.isArray(x)) return `Im Bereich „${k}“ ist ein Eintrag beschädigt.`;
       if (x.id !== undefined && x.id !== '') { if (ids.has(String(x.id))) return `Doppelte Kennung im Bereich „${k}“.`; ids.add(String(x.id)); }
-      for (const f of ['date', 'checkIn', 'checkOut', 'due']) if (typeof x[f] === 'string' && /^\d{4}-\d\d-\d\d/.test(x[f]) && !istDatum(x[f].slice(0, 10))) return `Ungültiges Datum (${x[f]}) im Bereich „${k}“.`;
+      for (const f of ['date', 'checkIn', 'checkOut', 'due', 'coverDate', 'foalDate']) if (typeof x[f] === 'string' && /^\d{4}-\d\d-\d\d/.test(x[f]) && !istDatum(x[f].slice(0, 10))) return `Ungültiges Datum (${x[f]}) im Bereich „${k}“.`;
       for (const f of ['rate', 'total', 'amount', 'price', 'cleaning', 'deposit']) if (typeof x[f] === 'string' && x[f].trim() && !/^-?\d+([.,]\d+)?$/.test(x[f].trim())) return `Im Bereich „${k}“ ist „${f}“ keine Zahl.`;
     }
   }
@@ -4508,7 +4807,7 @@ function importData(event) {
       const file = await sicherungLesen(zwQuelle);
       const data = file && file.state && Array.isArray(file.state.horses) ? file.state : file; // v7: { state, photos }
       if (!data || typeof data !== 'object' || !Array.isArray(data.horses)) throw new Error('Keine Reitstall-Sicherung');
-      const fehler = sicherungFehler(data, ['horses', 'customers', 'invoices', 'appointments', 'charges', 'cards', 'lessons', 'services'], file.app === 'Reitstall Pro' ? file.version : 0);
+      const fehler = sicherungFehler(data, ['horses', 'customers', 'invoices', 'appointments', 'charges', 'cards', 'lessons', 'services', 'breedings'], file.app === 'Reitstall Pro' ? file.version : 0);
       if (fehler) { toast(`Nicht geladen: ${fehler} Es wurde nichts geändert.`, 'bad'); return; }
       if (!confirm(`Sicherung mit ${data.horses.length} Pferden laden? Die aktuellen Daten auf diesem Gerät werden ersetzt.`)) return;
       alterStand = state;
