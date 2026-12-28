@@ -811,3 +811,6 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .f-zf .btn[href*="demo/"]{background:#155E6B;box-shadow:0 5px 0 #0C3B44}
 /* App-Name nie mitten im Wort umbrechen: Schrift passt sich der Spalte an */
 .ah.big>div{flex:1;min-width:0;container-type:inline-size}.ah.big h1{font-size:min(clamp(34px,5.2vw,78px),12.5cqi)}.ff .ah.big h1{font-size:min(clamp(34px,3.9vw,56px),12.5cqi)}
+/* Firma & Handwerk: Schachteln passen sich an, damit man nicht seitlich scrollen muss (--n = Schachteln je Boden) */
+@media (min-width:901px){#welt-firma .shelf-body{container-type:inline-size}#welt-firma .row{--g:clamp(14px,2.2cqw,30px);gap:var(--g)}
+#welt-firma .row .box{--w:min(166px,calc((100cqw - 54px - var(--n) * var(--g)) / var(--n)));--h:calc(var(--w) * 1.33);--d:calc(var(--w) * .253)}}
