@@ -59,7 +59,7 @@ P = {
  'monitor': '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  'code': '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'cart': '<path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>', 'euro': '<path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/>', 'spark': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
 }
-CSSV = 69  # nach Stil-Änderungen hochzählen
+CSSV = 71  # nach Stil-Änderungen hochzählen
 I = lambda n, c='i': f'<svg viewBox="0 0 24 24" class="{c}" aria-hidden="true">{P[n]}</svg>'
 LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#E2541B"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
 LOGO_BOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#F26B1D"/><path d="M9.6 8.8H30.4V13.6L20.8 20H24.8L13.6 26.4H30.4V31.2H9.6V26.4L19.2 20H15.2L26.4 13.6H9.6Z" fill="#fff"/></svg>'
@@ -327,12 +327,14 @@ def index():
           f'<span class="sig">Michael</span></div></div></section>')
     faq = (f'<section class="sec alt" id="fragen"><div class="wrap"><div class="kicker-c rv"><span class="over">Gut zu wissen</span><h2>Das werde ich oft gefragt.</h2>'
            f'<p class="lead">Die Antworten stehen in meinem Karteikasten. Zieh einfach eine Karte.</p></div>{kartei()}</div></section>')
-    kontakt = (f'<section class="sec contact" id="kontakt"><div class="wrap"><div class="rv"><span class="over">Kontakt</span><h2>Erst testen,<br>dann entscheiden.</h2>'
-               f'<p class="lead">Schreib mir per WhatsApp oder E-Mail.</p>'
+    kontakt = (f'<section class="sec contact" id="kontakt"><div class="wrap"><div class="rv"><span class="over">Testen &amp; Kontakt</span><h2>Erst testen,<br>dann entscheiden.</h2>'
+               f'<p class="lead">14 Tage alles ausprobieren, mit deinen eigenen Daten. Fragen? Schreib mir per WhatsApp oder E-Mail.</p>'
                f'<div class="cta"><a class="btn" href="bestellen.html">{I("cart")} Testen &amp; bestellen</a><a class="btn dk" href="mailto:service@zackware.de">{I("mail")} E-Mail schreiben</a></div></div>'
-               f'<div class="vk-stage"><div class="vk" data-tilt="big"><div class="vk-top">{LOGO}<b>Zack<i>Ware</i></b></div>'
-               f'<div class="vk-n">Michael Gieser</div><div class="vk-r">Software ohne Abo · Kleiner Weg 5 · 26529 Osteel</div>'
-               f'<div class="vk-c"><span>{I("wa")} WhatsApp @zacksoftware</span><a href="mailto:service@zackware.de">{I("mail")} service@zackware.de</a></div></div></div></div></section>')
+               f'<div class="vk-stage"><div class="tp14" data-tilt="big"><div class="tp14-top">{LOGO}<b>Zack<i>Ware</i></b><em>Testpass</em></div>'
+               f'<div class="tp14-zahl"><strong>14</strong><span>Tage<br>kostenlos</span></div>'
+               f'<p class="tp14-kern">Volle Funktion.<br>Ohne Einschränkung.</p>'
+               f'<ul><li>Alle Funktionen freigeschaltet</li><li>Keine Zahlungsdaten nötig</li><li>Endet von selbst, nichts zu kündigen</li></ul>'
+               f'<div class="tp14-fuss"><span>{I("wa")} WhatsApp @zacksoftware</span><a href="mailto:service@zackware.de">{I("mail")} service@zackware.de</a></div></div></div></div></section>')
     body = '<main>' + hero + kennst + regal + rueck + me + abo + preise + faq + kontakt + '</main>'
     wr('index.html', head + '</head><body class="home">\n' + INKF + header('') + body + footer('') + SCRIPT + f'<script src="suche.js?v={CSSV}" defer></script>\n</body></html>\n')
 
