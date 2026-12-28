@@ -829,3 +829,6 @@ h1{font-size:clamp(46px,6.6vw,96px);line-height:.96}.hero h1 .l2{font-size:.4em}
 .tp14-fuss{display:flex;flex-wrap:wrap;gap:8px 22px;padding:18px 30px;border-top:3px dashed #AEB7BF;font-size:14px;font-weight:600}
 .tp14-fuss a,.tp14-fuss span{display:flex;gap:8px;align-items:center;color:var(--ink);text-decoration:none}.tp14-fuss .i{color:var(--or)}
 @media (max-width:1000px){.contact .wrap{grid-template-columns:minmax(0,1fr);gap:20px}.tp14{rotate:none}}
+/* Kontakt: Wellen-Hintergrund, links etwas abgedunkelt, damit die weisse Schrift gut lesbar bleibt */
+.sec.contact{background:linear-gradient(90deg,rgba(70,20,0,.38),rgba(70,20,0,.16) 50%,rgba(70,20,0,0) 75%),url(img/kontakt-wellen.webp) center/cover no-repeat,#B4470F}
+@media (max-width:1000px){.sec.contact{background:linear-gradient(rgba(70,20,0,.3),rgba(70,20,0,.3)),url(img/kontakt-wellen.webp) center/cover no-repeat,#B4470F}}
