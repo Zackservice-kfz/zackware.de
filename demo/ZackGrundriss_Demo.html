@@ -138,7 +138,7 @@ svg.bauz{display:block;max-width:100%;height:auto;border-radius:6px}
 /* ZackGrundriss – eine Datei, offline, ohne Abo. © 2026 Michael Gieser – Osteel */
 const IS_DEMO = !!window.__ZG_DEMO__;
 const APPNAME = 'ZackGrundriss';
-const VERSION = '1.10';
+const VERSION = '1.11';
 const DB_NAME = 'zackgrundriss' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -1871,18 +1871,47 @@ async function savePhoto(url) { const ref = 'ph_' + uid(); await store.set(ref, 
 const photoRefs = d => d.projects.flatMap(p => [...p.floors.map(f => f.bg && f.bg.ref), ...p.xray.flatMap(x => x.photos.map(ph => ph.ref)), ...(p.defects || []).map(x => x.photo)]).filter(Boolean);
 
 /* ---------- Plan in echten Maßen (Meter) als Grundformen ---------- */
+/** Gemeinsamer Umriss aller Wandstücke: was in einer anderen Wand liegt, wird weggeschnitten */
+function outline(quads) {
+  const E = 1e-4, Q = quads.map(P => {
+    const c = { x: (P[0].x + P[2].x) / 2, y: (P[0].y + P[2].y) / 2 }, xs = P.map(p => p.x), ys = P.map(p => p.y);
+    const sides = P.map((a, i) => { const b = P[(i + 1) % 4], l = dist(a, b) || 1; let nx = (a.y - b.y) / l, ny = (b.x - a.x) / l; if (nx * (c.x - a.x) + ny * (c.y - a.y) < 0) { nx = -nx; ny = -ny; } return [a, nx, ny]; });
+    return { P, sides, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  });
+  const out = [];
+  Q.forEach((q, i) => {
+    const near = Q.filter((o, j) => j !== i && o.x0 < q.x1 && o.x1 > q.x0 && o.y0 < q.y1 && o.y1 > q.y0);
+    q.P.forEach((a, k) => {
+      const b = q.P[(k + 1) % 4]; let rest = [[0, 1]];
+      for (const o of near) {
+        let von = 0, bis = 1;   // Teil der Kante, der echt im anderen Wandstück liegt
+        for (const [p, nx, ny] of o.sides) {
+          const da = nx * (a.x - p.x) + ny * (a.y - p.y) - E, db = nx * (b.x - p.x) + ny * (b.y - p.y) - E;
+          if (da <= 0 && db <= 0) { bis = -1; break; }
+          if (da <= 0) von = Math.max(von, da / (da - db)); else if (db <= 0) bis = Math.min(bis, da / (da - db));
+        }
+        if (bis > von) rest = rest.flatMap(([s, e]) => [[s, Math.min(e, von)], [Math.max(s, bis), e]]).filter(([s, e]) => e > s);
+      }
+      const len = dist(a, b), at = t => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+      for (const [s, e] of rest) if ((e - s) * len > 0.003) out.push([at(s), at(e)]);
+    });
+  });
+  return out;
+}
 function planShapes(f, o = {}) {
   const lines = [], texts = [];
   const poly = (P, layer) => P.forEach((p, i) => lines.push({ a: p, b: P[(i + 1) % P.length], layer }));
-  const walls = visibleWalls(f);
+  const walls = visibleWalls(f), quads = [];
   for (const w of walls) {
     const d = wallDir(w), L = wallLen(w), ops = f.openings.filter(x => x.wall === w.id).sort((a, b) => a.pos - b.pos);
-    const ext = e => walls.some(v => v !== w && wallProj(e, v).d < 0.03) ? w.t / 2 : 0;
+    /* am Stoß bis zur Außenkante der anderen Wand (nicht um die eigene Stärke, sonst steht dickes Mauerwerk über) */
+    const ext = e => walls.reduce((m, v) => { if (v === w || wallProj(e, v).d >= 0.03) return m; const q = wallDir(v), gerade = Math.abs(d.x * q.y - d.y * q.x) < 0.1; return Math.max(m, (gerade ? Math.min(v.t, w.t) : v.t) / 2); }, 0);
     let s = -ext({ x: w.x1, y: w.y1 }); const end = L + ext({ x: w.x2, y: w.y2 });
-    const seg = (a, b) => { if (b - a < 0.001) return; const p = wallPoint(w, a), q = wallPoint(w, b), n = { x: -d.y * w.t / 2, y: d.x * w.t / 2 }; poly([{ x: p.x + n.x, y: p.y + n.y }, { x: q.x + n.x, y: q.y + n.y }, { x: q.x - n.x, y: q.y - n.y }, { x: p.x - n.x, y: p.y - n.y }], 'WAENDE'); };
+    const seg = (a, b) => { if (b - a < 0.001) return; const p = wallPoint(w, a), q = wallPoint(w, b), n = { x: -d.y * w.t / 2, y: d.x * w.t / 2 }; quads.push([{ x: p.x + n.x, y: p.y + n.y }, { x: q.x + n.x, y: q.y + n.y }, { x: q.x - n.x, y: q.y - n.y }, { x: p.x - n.x, y: p.y - n.y }]); };
     for (const op of ops) { seg(s, op.pos - op.w / 2); s = op.pos + op.w / 2; }
     seg(s, end);
   }
+  outline(quads).forEach(([a, b]) => lines.push({ a, b, layer: 'WAENDE' }));
   for (const op of f.openings) {
     const w = walls.find(w => w.id === op.wall); if (!w) continue;
     const d = wallDir(w), a = wallPoint(w, op.pos - op.w / 2), b = wallPoint(w, op.pos + op.w / 2), n = { x: -d.y * w.t / 2, y: d.x * w.t / 2 };
@@ -1891,7 +1920,12 @@ function planShapes(f, o = {}) {
   }
   if (o.items !== false) for (const it of f.items) { poly(itemPts(it), 'MOEBEL'); if (it.type === 'stair') { const P = itemPts(it); for (let k = 0.27; k < it.d; k += 0.27) { const t = k / it.d, l = (p, q) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }); lines.push({ a: l(P[0], P[3]), b: l(P[1], P[2]), layer: 'MOEBEL' }); } } texts.push({ x: it.x, y: it.y, text: it.name, size: 0.12, layer: 'MOEBEL' }); }
   if (o.elec) for (const e of f.elec) { poly(rectPts(e.x, e.y, 0.12, 0.12, 45), 'ELEKTRO'); texts.push({ x: e.x, y: e.y - 0.14, text: { socket: 'St', sw: 'Sch', light: 'L', data: 'N', power3: '3~' }[e.type], size: 0.1, layer: 'ELEKTRO' }); }
-  for (const r of findRooms(f)) { texts.push({ x: r.center.x, y: r.center.y - 0.12, text: r.name, size: 0.22, layer: 'TEXT' }, { x: r.center.x, y: r.center.y + 0.18, text: fmt(r.area) + ' m2', size: 0.16, layer: 'TEXT' }); }
+  /* Beschriftung so weit nach oben oder unten schieben, dass sie auf keiner Wand liegt (L-förmige Flure) */
+  const mitte = new Map(findRooms(f).map(r => {
+    const w = Math.max(r.name.length * 0.22, 2) * 0.27, frei = y => [-0.3, 0, 0.25, 0.5].every(dy => [-w, 0, w].every(dx => !walls.some(v => inPoly({ x: r.center.x + dx, y: y + dy }, wallPoly(v)))));
+    return [r, [0, -0.3, -0.6, -0.9, 0.3, 0.6, 0.9].map(d => r.center.y + d).find(y => inRoom({ x: r.center.x, y }, r) && frei(y)) ?? r.center.y];
+  }));
+  for (const r of findRooms(f)) { texts.push({ x: r.center.x, y: mitte.get(r) - 0.12, text: r.name, size: 0.22, layer: 'TEXT' }, { x: r.center.x, y: mitte.get(r) + 0.18, text: fmt(r.area) + ' m2', size: 0.16, layer: 'TEXT' }); }
   const site = o.site && f === proj().floors[0] && proj().site;
   if (site) { poly(site.poly, 'GRUND'); for (const ob of site.objects) { poly(rectPts(ob.x + ob.w / 2, ob.y + ob.d / 2, ob.w, ob.d, 0), 'GRUND'); texts.push({ x: ob.x + ob.w / 2, y: ob.y + ob.d / 2, text: ob.name, size: 0.22, layer: 'GRUND' }); } }
   /* Maßketten außen und lichte Raummaße */
@@ -1899,8 +1933,11 @@ function planShapes(f, o = {}) {
   if (dimmed) {
     const D = dimShapes(f);
     lines.push(...D.lines.map(l => ({ ...l, layer: 'MASSE' }))); texts.push(...D.texts.map(t => ({ ...t, layer: 'MASSE' })));
-    for (const r of findRooms(f)) texts.push({ x: r.center.x, y: r.center.y + 0.42, text: roomSize(r), size: 0.14, layer: 'MASSE' });
+    for (const r of findRooms(f)) texts.push({ x: r.center.x, y: mitte.get(r) + 0.42, text: roomSize(r), size: 0.14, layer: 'MASSE' });
   }
+  /* Möbelnamen weglassen, die in den Raumnamen oder die Flächenangabe hineinlaufen */
+  const halb = t => t.text.length * t.size * 0.28, raum = texts.filter(t => t.layer === 'TEXT' || (t.layer === 'MASSE' && !t.angle));
+  for (let i = texts.length - 1; i >= 0; i--) { const t = texts[i]; if (t.layer === 'MOEBEL' && raum.some(r => Math.abs(r.x - t.x) < halb(r) + halb(t) && Math.abs(r.y - t.y) < (r.size + t.size) * 0.6)) texts.splice(i, 1); }
   const m = dimmed ? DIM_OFF[2] + 0.45 : 0.6;
   const xs = site ? site.poly.map(p => p.x) : [], ys = site ? site.poly.map(p => p.y) : [];
   return { lines, texts, box: { x0: Math.min(b.x0 - m, ...xs), y0: Math.min(b.y0 - m, ...ys), x1: Math.max(b.x1 + m, ...xs), y1: Math.max(b.y1 + m, ...ys) } };
@@ -4432,14 +4469,55 @@ function sheetHead(p, x, y, what, nr, scale) {
   return cell(x, y, 200, 14, 'Verfasser', [data.settings.company, data.settings.name].filter(Boolean).join(' · ') || 'ZackGrundriss', 6) + cell(x, y + 14, 140, 13, 'Bauvorhaben', p.name, 5) + cell(x + 140, y + 14, 60, 13, 'Blatt', nr, 5) +
     cell(x, y + 27, 140, 13, 'Planinhalt', what) + cell(x + 140, y + 27, 60, 13, 'Maßstab', '1:' + scale) + cell(x, y + 40, 70, 13, 'Einheit', 'Meter') + cell(x + 70, y + 40, 70, 13, 'Datum', deDate(today())) + cell(x + 140, y + 40, 60, 13, 'Stand', 'Vorentwurf');
 }
+/** Wohnungen eines Stockwerks: Räume, die durch Türen zusammenhängen (ohne Treppenhaus). Benannt nach „W1 · Wohnen“. */
+function wohnungen(f) {
+  const rooms = findRooms(f).filter(r => !/^Treppenhaus/.test(r.name)), tueren = f.openings.filter(o => o.type !== 'window').map(o => rooms.filter(r => nearRoom(f, o, r)));
+  const gruppe = new Map(rooms.map(r => [r, r])), kopf = r => { while (gruppe.get(r) !== r) r = gruppe.get(r); return r; };
+  for (const [a, ...rest] of tueren) if (a) for (const b of rest) gruppe.set(kopf(b), kopf(a));
+  const G = new Map(); for (const r of rooms) { const k = kopf(r); G.set(k, [...(G.get(k) || []), r]); }
+  return [...G.values()].map(R => ({ nr: +(R.map(r => r.name.match(/^W(\d+) ·/)).find(Boolean) || [0, 0])[1], rooms: R })).filter(w => w.nr).sort((a, b) => a.nr - b.nr);
+}
+/** Ausschnitt eines Stockwerks mit genau einer Wohnung (lange Wände werden an der Wohnung gekappt) */
+function wohnungsPlan(f, W) {
+  const P = W.rooms.flatMap(r => r.poly), x0 = Math.min(...P.map(q => q.x)), x1 = Math.max(...P.map(q => q.x)), y0 = Math.min(...P.map(q => q.y)), y1 = Math.max(...P.map(q => q.y));
+  const H = Math.max(...f.walls.map(w => w.t)) / 2;   // bis zur Achse der dicksten Wand, sonst reichen Innenwände nicht an die Außenwand
+  const walls = [], openings = [], innen = q => W.rooms.some(r => inRoom(q, r));
+  for (const w of f.walls) {
+    const d = wallDir(w), L = wallLen(w), rand = H + 0.05;
+    let a = 0, b = L;
+    for (const [p, v, lo, hi] of [[w.x1, d.x, x0, x1], [w.y1, d.y, y0, y1]]) {
+      if (Math.abs(v) < 1e-6) { if (p < lo - rand || p > hi + rand) b = -1; continue; }
+      const t1 = (lo - H - p) / v, t2 = (hi + H - p) / v; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2));
+    }
+    if (b - a < w.t + 0.02) continue;
+    const q = wallPoint(w, a), z = wallPoint(w, b); walls.push({ ...w, x1: q.x, y1: q.y, x2: z.x, y2: z.y });
+    for (const o of f.openings) if (o.wall === w.id && o.pos - o.w / 2 >= a - 0.01 && o.pos + o.w / 2 <= b + 0.01) openings.push({ ...o, pos: o.pos - a });
+  }
+  return { ...f, id: f.id + '_w' + W.nr, name: 'Wohnung ' + W.nr + ' (' + f.name + ')', walls, openings, items: f.items.filter(innen), elec: [], labels: f.labels.filter(innen), bg: null };
+}
+/** Ein ganzes Blatt für eine Zeichnung: größtmöglicher Maßstab, ohne Maßstab (3D) randvoll */
+function einzelBlatt(open, p, svg, titel, nr, masstab = true) {
+  const v = viewSize(svg), m = masstab && ([20, 25, 50, 75, ...MASSSTAB].find(x => v.w * 1000 / x <= 800 && v.h * 1000 / x <= 490) || 500), k = masstab ? 1000 / m : Math.min(800 / v.w, 490 / v.h);
+  return open + place(svg, 418 - v.w * k / 2, 16 + (490 - v.h * k) / 2, k) + sheetTitle(418, 514, titel, masstab ? 'Maßstab 1:' + m : 'ohne Maßstab') + sheetHead(p, 628, 528, titel, nr, masstab ? m : '–') + '</svg>';
+}
+/** Grundriss-Blatt: ein Stockwerk oder eine Wohnung formatfüllend, mit Raumliste im Titel */
+function grundrissBlatt(open, p, f, nr, sub = '') {
+  roomCache.clear();
+  const m = vollMassstab(f), q = planPart(f, 1000 / m), svg = open + q.draw(418 - q.w / 2, 16 + (490 - q.h) / 2) + sheetTitle(418, 514, 'Grundriss ' + f.name, 'Maßstab 1:' + m + ' · Maße in Metern' + sub) + sheetHead(p, 628, 528, 'Grundriss ' + f.name, nr, m) + '</svg>';
+  roomCache.clear(); return svg;
+}
+const blattNr = (n, von) => 'A-' + (100 + n) + ' (' + n + '/' + von + ')';
 const SHEET_NOTES = ['Alle Maße in Metern, Höhen bezogen auf Oberkante Erdgeschoss (±0,00).', 'Außenwandmaße bis Außenkante Wand, Raummaße im Licht.', 'Maße vor der Ausführung am Bau prüfen.', 'Wandaufbau, Dämmung und Statik legt der Fachplaner fest.', 'Vorentwurf – ersetzt keinen Bauantrag und keine Genehmigungsplanung.'];
+const MASSSTAB = [100, 125, 150, 200, 250, 500];
+/** größter Maßstab, bei dem der Grundriss ein ganzes Blatt (800 × 490 mm) füllt */
+const vollMassstab = f => [20, 25, 30, 40, 50, 75, ...MASSSTAB].find(m => { const q = planPart(f, 1000 / m); return q.w <= 800 && q.h <= 490; }) || 500;
 /** Alle Planblätter (A1 quer) als SVG */
 function planSheets(p = proj()) {
   const E = levels(p); if (!E.L.length) return [];
   const floors = E.L.map(l => l.f), b = bounds(p), wide = Math.max(b.x1 - b.x0, b.y1 - b.y0);
   const sec = [sectionSVG('x', 0, p, 0.47, true), sectionSVG('y', 0, p, 0.47, true), sectionSVG('x', 0, p, 0.22, true)], names = ['Schnitt A–A', 'Schnitt B–B', 'Schnitt C–C'];
   /* größter Maßstab, bei dem Schnitte und Grundrisse in ihre Felder passen */
-  const scale = [100, 200, 500].find(m => { const k = 1000 / m; return sec.every(s => { const v = viewSize(s); return v.w * k <= 250 && v.h * k <= 172; }) && floors.every(f => { const q = planPart(f, k); return q.w <= 250 && q.h <= (floors.length > 1 ? 235 : 300); }); }) || 500, k = 1000 / scale;
+  const scale = MASSSTAB.find(m => { const k = 1000 / m; return sec.every(s => { const v = viewSize(s); return v.w * k <= 250 && v.h * k <= 172; }) && floors.every(f => { const q = planPart(f, k); return q.w <= 250 && q.h <= (floors.length > 1 ? 235 : 300); }); }) || 500, k = 1000 / scale;
   const open = '<svg xmlns="http://www.w3.org/2000/svg" width="841mm" height="594mm" viewBox="0 0 841 594" font-family="Arial, sans-serif" style="background:#fff"><rect x="0" y="0" width="841" height="594" fill="#fff"/><rect x="8" y="8" width="825" height="578" fill="none" stroke="#000" stroke-width="0.5"/>';
   let s = open;
   sec.forEach((d, i) => { const v = viewSize(d), top = 14 + i * 190; s += place(d, 143 - v.w * k / 2, top + (172 - v.h * k) / 2, k) + sheetTitle(143, top + 178, names[i], 'Maßstab 1:' + scale); });
@@ -4460,20 +4538,19 @@ function planSheets(p = proj()) {
   s += `<text x="570" y="${y}" font-size="5" font-weight="bold">ALLGEMEINE HINWEISE</text>` + SHEET_NOTES.map((t, i) => `<text x="570" y="${y + 8 + i * 5.5}" font-size="3">${i + 1}. ${esc(t)}</text>`).join('');
   /* Nordpfeil */
   s += `<g transform="translate(805 505) rotate(${p.north || 0})"><path d="M0 -14L5 8L0 4L-5 8Z" fill="#000"/><text y="-17" font-size="6" font-weight="bold" text-anchor="middle">N</text></g>`;
-  s += sheetHead(p, 628, 528, 'Grundrisse, Schnitte, 3D-Ansichten', 'A-101 (1/' + (floors.length > 2 ? 4 : 3) + ')', scale);
-  const sheets = [s + '</svg>'], count = floors.length > 2 ? 4 : 3;
-  /* Blatt 2: die vier Ansichten */
-  const views = drawingList(p).slice(0, 4).map(d => ({ d, svg: d.svg(0) })), ks = [100, 200, 500].find(m => views.every(v => { const z = viewSize(v.svg); return z.w * 1000 / m <= 390 && z.h * 1000 / m <= 225; })) || 500;
-  let a = open;
-  views.forEach((v, i) => { const z = viewSize(v.svg), cx = 215 + (i % 2) * 410, top = 20 + Math.floor(i / 2) * 255; a += place(v.svg, cx - z.w * 500 / ks, top + (225 - z.h * 1000 / ks) / 2, 1000 / ks) + sheetTitle(cx, top + 232, v.d.title, 'Maßstab 1:' + ks); });
-  sheets.push(a + sheetHead(p, 628, 528, 'Ansichten', 'A-102 (2/' + count + ')', ks) + '</svg>');
-  /* Blatt 3: weitere Stockwerke */
-  if (floors.length > 2) {
-    let c = open; const rest = floors.slice(2, 6);
-    rest.forEach((f, i) => { c += plan(f, 215 + (i % 2) * 410, 20 + Math.floor(i / 2) * 250, 225); });
-    sheets.push(c + sheetHead(p, 628, 528, 'Weitere Stockwerke', 'A-103 (3/' + count + ')', scale) + '</svg>');
-  }
-  sheets.push(siteSheet(p, open, 'A-10' + count + ' (' + count + '/' + count + ')'));
+  /* ab Blatt 2: alles noch einmal einzeln und groß – Stockwerke, Wohnungen (bis 24), Ansichten, Schnitte, 3D, Lageplan */
+  const flats = floors.flatMap(f => wohnungen(f).map(w => ({ f, w }))), W = flats.length <= 24 ? flats : [];
+  const seiten = [
+    ...floors.map(f => nr => grundrissBlatt(open, p, f, nr)),
+    ...W.map(x => nr => grundrissBlatt(open, p, wohnungsPlan(x.f, x.w), nr, ' · Wohnfläche ' + fmt(x.w.rooms.reduce((a, r) => a + wofl(r), 0)) + ' m²')),
+    ...drawingList(p).slice(0, 4).map(d => nr => einzelBlatt(open, p, d.svg(0), d.title, nr)),
+    ...sec.map((d, i) => nr => einzelBlatt(open, p, d, names[i], nr)),
+    ...[[false, '3D-Ansicht – Axonometrie'], [true, '3D-Ansicht – Perspektive']].map(([persp, name]) => nr => einzelBlatt(open, p, modelSVG(persp, p), name, nr, false)),
+    nr => siteSheet(p, open, nr)
+  ];
+  const count = seiten.length + 1;
+  s += sheetHead(p, 628, 528, 'Übersicht: Grundrisse, Schnitte, 3D', blattNr(1, count), scale);
+  const sheets = [s + '</svg>', ...seiten.map((blatt, i) => blatt(blattNr(i + 2, count)))];
   return sheets;
 }
 Object.assign(ACTS, {
