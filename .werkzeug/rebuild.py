@@ -627,7 +627,7 @@ def bestellen():
 <div class="otools"><label class="osrch">{I("search")}<input id="oq" type="search" placeholder="Suchen, z. B. Rechnung, Pferd, Verein …" aria-label="Apps suchen"></label><div class="owcs">{wsel}</div></div>
 <div class="picks">{picks}</div><p class="dim" id="onone" hidden>Keine App gefunden. Deine Branche fehlt? Schreib es unten in die Nachricht – ich baue dir die passende App.</p></section>
 <section class="ost" id="s3"><h2><i>3</i> <span class="only-k">Wie willst du sie bekommen?</span><span class="only-t">Wo willst du testen?</span></h2>
-<div class="only-k opts"><label class="opt"><input type="checkbox" checked disabled><span><b>Download per E-Mail</b><small>App, Windows-Programm (außer ZackGast), Handy-App, Anleitung und Schlüssel – immer dabei</small></span></label>
+<div class="only-k opts"><label class="opt"><input type="checkbox" checked disabled><span><b>Download per E-Mail</b><small>App, Windows-Programm (außer ZackGast), Handy-App (nicht bei ZackGrundriss), Anleitung und Schlüssel – immer dabei</small></span></label>
 <label class="opt"><input type="checkbox" id="ostick"><span><b>Zusätzlich auf USB-Stick per Post</b><small>Alles fertig drauf, auch zum Arbeiten direkt vom Stick</small></span></label>
 <label class="opt"><input type="checkbox" id="oupd"><span><b>Update-Paket dazu</b><small>Neue Funktionen und Anpassungen an neue Vorschriften – freiwillig</small></span></label></div>
 <div class="only-t opts chipsel">{"".join(f'<label class="opt sm"><input type="checkbox" name="geraet" value="{x}"><span><b>{x}</b></span></label>' for x in ["Windows-PC", "Mac", "Tablet", "Handy"])}</div></section>
