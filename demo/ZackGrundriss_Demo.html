@@ -100,7 +100,7 @@ main{padding:12px}.work{flex-direction:column}#side{width:100%;max-height:34vh;b
 /* ZackGrundriss – eine Datei, offline, ohne Abo. © 2026 Michael Gieser – Osteel */
 const IS_DEMO = !!window.__ZG_DEMO__;
 const APPNAME = 'ZackGrundriss';
-const VERSION = '1.6';
+const VERSION = '1.7';
 const DB_NAME = 'zackgrundriss' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -108,7 +108,8 @@ const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+let uidNo = 0;   /* laufende Nummer: keine doppelten Kennungen, auch bei sehr großen Häusern */
+const uid = () => Date.now().toString(36) + (uidNo = (uidNo + 1) % 1679616).toString(36).padStart(4, '0') + Math.random().toString(36).slice(2, 5);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const num = v => { if (typeof v === 'number') return isFinite(v) ? v : 0; let s = String(v == null ? '' : v).trim().replace(/[€%\s]/g, ''); if (/,/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); const n = parseFloat(s); return isFinite(n) ? n : 0; };
 const fmt = (n, d = 2) => (isFinite(n) ? n : 0).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -285,7 +286,8 @@ function guessType(f, r) {
   return r.area < 6 ? 'flur' : 'wohnen';
 }
 /** Wohnfläche nach WoFlV (vereinfacht): Balkon/Terrasse 25 %, Keller/Garage 0 % */
-function wofl(r) { const a = r.type === 'balkon' ? r.area * 0.25 : r.type === 'keller' ? 0 : r.type === 'winter' ? r.area * 0.5 : r.area; return r.floor && r.floor.attic ? a * 0.85 : a; }
+function wofl(r) { if (/^(Treppenhaus|Gemeinschaft)/.test(r.name || '')) return 0;   /* Gemeinschaftsflächen zählen nicht */
+  const a = r.type === 'balkon' ? r.area * 0.25 : r.type === 'keller' ? 0 : r.type === 'winter' ? r.area * 0.5 : r.area; return r.floor && r.floor.attic ? a * 0.85 : a; }
 const allRooms = (p = proj(), st = stage) => p.floors.flatMap(f => findRooms(f, st));
 /** Liegt die Wand außen? (nur eine Seite hat einen Raum) */
 function isOuter(f, w, st = stage) {
@@ -909,7 +911,7 @@ function wohnCheck(p = proj(), access = false) {
   const types = allRooms(p).map(r => r.type), f0 = p.floors[0], here = { x: 0, y: 0 };
   if (types.length > 3 && !types.includes('abstell') && !types.includes('keller')) add('gelb', f0, here, 'Kein Abstellraum im ganzen Haus.', 'Stauraum wird fast immer unterschätzt.');
   if (access && types.length && !findRooms(f0).some(r => r.type === 'bad')) add('rot', f0, here, 'Kein Bad im Erdgeschoss.', 'Für das Alter ein Bad unten vorsehen.');
-  return out.sort((a, b) => (a.level === 'rot' ? 0 : 1) - (b.level === 'rot' ? 0 : 1));
+  return Object.assign(out.sort((a, b) => (a.level === 'rot' ? 0 : 1) - (b.level === 'rot' ? 0 : 1)), { units: p.units || 1 });
 }
 /** Liegt die Öffnung an diesem Raum? */
 function nearRoom(f, o, r) {
@@ -917,7 +919,8 @@ function nearRoom(f, o, r) {
   const d = wallDir(w), m = wallPoint(w, o.pos), k = w.t / 2 + 0.08;
   return inPoly({ x: m.x - d.y * k, y: m.y + d.x * k }, r.poly) || inPoly({ x: m.x + d.y * k, y: m.y - d.x * k }, r.poly);
 }
-const checkScore = list => Math.max(0, 100 - list.reduce((s, x) => s + (x.level === 'rot' ? 8 : 3), 0));
+/* bei mehreren Häusern oder Wohnungen zählt der Schnitt je Einheit */
+const checkScore = list => Math.max(0, Math.round(100 - list.reduce((s, x) => s + (x.level === 'rot' ? 8 : 3), 0) / (list.units || 1)));
 
 /* ---------- Strom automatisch ---------- */
 /** nächster Punkt auf der Innenseite einer Raumkante */
@@ -1184,8 +1187,10 @@ function costs(p = proj()) {
   if (!umbau && sum > 0 && num(data.prices.planning) > 0) { const s = sum * num(data.prices.planning) / 100; rows.push({ group: 'Planung', key: 'planning', name: 'Architekt, Statik, Genehmigung (%)', unit: '%', n: num(data.prices.planning), price: num(data.prices.planning), sum: s }); sum += s; }
   return { rows, sum, q };
 }
+/** Heizung: je Haus eine eigene Anlage, im Mehrfamilienhaus eine gemeinsame, die mit den Wohnungen wächst */
+const heatUnits = p => p.units > 1 ? (p.btype === 'mfh' ? 1 + 0.25 * (p.units - 1) : 0.9 * p.units) : 1;
 /** Gesamte Bausumme: Plan + Heizung + 10 % Reserve – für Kosten, Darlehen und Bericht */
-function buildTotal(p = proj()) { const c = costs(p), tech = c.sum > 0 ? HEATS[energyCfg(p).heat].invest : 0, reserve = (c.sum + tech) * 0.1; return { c, tech, reserve, total: c.sum + tech + reserve }; }
+function buildTotal(p = proj()) { const c = costs(p), tech = c.sum > 0 ? Math.round(HEATS[energyCfg(p).heat].invest * heatUnits(p)) : 0, reserve = (c.sum + tech) * 0.1; return { c, tech, reserve, total: c.sum + tech + reserve }; }
 /* ---------- Darlehen ---------- */
 const GREST = { 'Baden-Württemberg': 5, 'Bayern': 3.5, 'Berlin': 6, 'Brandenburg': 6.5, 'Bremen': 5.5, 'Hamburg': 5.5, 'Hessen': 6, 'Mecklenburg-Vorpommern': 6, 'Niedersachsen': 5, 'Nordrhein-Westfalen': 6.5, 'Rheinland-Pfalz': 5, 'Saarland': 6.5, 'Sachsen': 5.5, 'Sachsen-Anhalt': 5, 'Schleswig-Holstein': 6.5, 'Thüringen': 5 };
 /** Kaufnebenkosten: Grunderwerbsteuer auf Kaufpreis bzw. Grundstück, Notar/Grundbuch ca. 2 %, Makler */
@@ -1664,7 +1669,7 @@ PAGES.xrayAfter = () => {
 PAGES.costs = () => {
   const p = proj(), { c, tech, reserve, total } = buildTotal(p), groups = [...new Set(c.rows.map(r => r.group))], sumG = g => c.rows.filter(r => r.group === g).reduce((s, r) => s + r.sum, 0), heat = energyCfg(p);
   return title('Kosten', (p.kind === 'umbau' ? 'Nur das, was neu gemacht wird.' : 'Läuft bei jeder Änderung am Plan mit.') + ' Preise kannst du anpassen.') +
-    `<div class="kpis">${kpi('Bau laut Plan', eur(c.sum))}${kpi('Heizung', eur(tech), HEATS[heat.heat].name)}${kpi('Reserve 10 %', eur(reserve))}${kpi('Zusammen ca.', eur(total), c.q.living ? eur(total / c.q.living) + ' je m²' : '')}</div>` +
+    `<div class="kpis">${kpi('Bau laut Plan', eur(c.sum))}${kpi('Heizung', eur(tech), HEATS[heat.heat].name)}${kpi('Reserve 10 %', eur(reserve))}${kpi('Zusammen ca.', eur(total), c.q.living ? eur(total / c.q.living) + ' je m²' : '')}${p.units > 1 ? kpi(p.btype === 'mfh' ? 'je Wohnung' : 'je Haus', eur(total / p.units), p.units + (p.btype === 'mfh' ? ' Wohnungen' : ' Häuser')) : ''}</div>` +
     (c.q.loadDemolish ? '<p class="warn">Du reißt eine tragende Wand ab: Statiker und Stahlträger kommen dazu!</p>' : '') +
     (groups.length ? card('', `<div class="bars">${groups.map(g => `<div><span>${g}</span><i style="width:${sumG(g) / c.sum * 100}%"></i><b>${eur(sumG(g))}</b></div>`).join('')}</div>`) : '') +
     card('', table(['Bereich', 'Posten', 'Menge', 'Preis je Einheit (€)', 'Summe'], c.rows.map(r => [r.group, r.name, r.unit === '%' ? 'auf alles' : r.unit === 'fest' ? '1 ×' : fmt(r.n, r.unit === 'm²' ? 1 : 0) + ' ' + r.unit, r.unit === 'fest' ? eur(r.price) : `<input class="price" data-ch="price" data-k="${r.key}" inputmode="decimal" value="${r.price}">${r.unit === '%' ? ' %' : ''}`, eur(r.sum)]), 'Noch nichts gezeichnet.')) +
@@ -2119,7 +2124,8 @@ const EXTRAS = {
   garage: ['Garage', 24000], carport: ['Carport', 8000], sauna: ['Sauna', 8000], pool: ['Pool', 35000], ankleide: ['Ankleide', 0], speise: ['Speisekammer', 0], vordach: ['Vordach am Eingang', 3500], giebel: ['Friesengiebel über dem Eingang', 7500], dachterrasse: ['Dachterrasse auf dem Wintergarten', 18000], pergola: ['Pergola auf der Terrasse', 6000], aufzug: ['Aufzug', 28000], doppelgarage: ['Doppelgarage', 42000], garderobe: ['Garderobe', 0], hundedusche: ['Hundedusche', 2500]
 };
 const WISH_DEFAULT = { shape: 'rechteck', pw: 20, pd: 30, pw2: 18, cw: 6, cd: 8, free: '0,0; 22,0; 20,30; 0,28', front: 5, side: 3, grz: 0.4, south: 'garten',
-  persons: 4, kids: 2, office: 1, guest: 0, floors: 2, area: 150, open: true, cellar: false, access: false, budget: 0, style: 'ostfriesen', wall: 'zwei', extras: { terrasse: true, giebel: true } };
+  persons: 4, kids: 2, office: 1, guest: 0, floors: 2, area: 150, open: true, cellar: false, access: false, budget: 0, style: 'ostfriesen', wall: 'zwei', extras: { terrasse: true, giebel: true },
+  btype: 'efh', units: 6, mfloors: 3, rooms: 3, flatArea: 75 };
 const wish = () => (data.wish = Object.assign({}, WISH_DEFAULT, data.wish, { extras: Object.assign({}, (data.wish || WISH_DEFAULT).extras) }));
 
 /** Grundstück als Vieleck in Metern. Straße ist unten (großes y). */
@@ -2178,6 +2184,8 @@ function program(w) {
     else { ground.front.push(...offices.slice(0, 1)); upper.front.push(...offices.slice(1), ...visitors); }
     if (upper.back.length < 2) upper.back.push(R_('galerie', 'Studio', 'buero', 16, 3));
   }
+  /* Etagenwohnung: eigenes WC erst ab vier Zimmern, statt Hauswirtschaft ein Abstellraum */
+  if (w.flat) { if (kids < 2) ground.front = ground.front.filter(r => r.key !== 'wc'); ground.front = ground.front.map(r => r.key === 'hwr' ? { ...r, name: 'Abstellraum', area: 5, min: 1.8 } : r); }
   if (ex.garderobe) ground.front.push(R_('garderobe', 'Garderobe', 'abstell', 8, 1.8));
   if ((STYLES[w.style] || {}).villa) {
     /* Villa: größere Räume, Gast mit eigenem Bad, zweites Bad oben */
@@ -2286,6 +2294,7 @@ function placeHouse(w, B, fp) {
 }
 /** Mehrere verschiedene Vorschläge */
 function proposals(w) {
+  if (isMulti(w)) return multiProposals(w);
   const B = buildable(w), list = [];
   for (let W = 8; W <= ((STYLES[w.style] || {}).villa ? 26.01 : 22.01); W += 0.5) for (let order = 0; order < 4; order++) for (const mirror of [false, true]) {
     const L = layout(w, { W, order, mirror }); if (!L) continue;
@@ -2365,7 +2374,7 @@ function furnish(f, r, w) {
     case 'ankleide': p('wardrobe', { sides: ['left', 'right'], w: 1.8 }) || p('wardrobe', { w: 1.2 }); p('wardrobe', { sides: ['right', 'left', 'top'], w: 1.2 }); break;
     case 'bad': p('shower', { sides: ['top', 'bottom', 'left', 'right'], end: true, front: acc ? 1.0 : 0.6 }); p('wc', { sides: ['left', 'right', 'bottom', 'top'], front: acc ? 1.0 : 0.6 }); p('basin', { sides: ['right', 'left', 'top', 'bottom'] }); p('tub', { sides: ['bottom', 'top', 'right', 'left'] }); break;
     case 'wc': p('wc', { sides: ['left', 'right', 'bottom', 'top'], front: acc ? 1.0 : 0.6 }); p('basin', { sides: ['right', 'left', 'bottom'], w: 0.5, d: 0.4 }) || p('basin', { w: 0.45, d: 0.35, front: 0.5 }); if (r.key === 'wc') p('shower', { sides: ['bottom', 'top'], front: 0.6 }); break;
-    case 'hwr': p('heating', { sides: ['bottom', 'left', 'right'] }); p('washer', { sides: ['left', 'right', 'bottom'] }); p('dryer', { sides: ['left', 'right', 'bottom'] }); p('shelf', { w: 0.8 }); if (w.extras.sauna && r.x1 - r.x0 > 3.4) p('box', { w: 1.8, d: 1.6, front: 0.6 }); if (w.extras.hundedusche) { const h = p('box', { w: 0.9, d: 0.8, front: 0.5 }); if (h) { h.name = 'Hundedusche'; h.h = 0.3; h.color = '#7fb6c9'; } } break;
+    case 'hwr': if (!w.flat) p('heating', { sides: ['bottom', 'left', 'right'] }); p('washer', { sides: ['left', 'right', 'bottom'] }); p('dryer', { sides: ['left', 'right', 'bottom'] }); p('shelf', { w: 0.8 }); if (w.extras.sauna && r.x1 - r.x0 > 3.4) p('box', { w: 1.8, d: 1.6, front: 0.6 }); if (w.extras.hundedusche) { const h = p('box', { w: 0.9, d: 0.8, front: 0.5 }); if (h) { h.name = 'Hundedusche'; h.h = 0.3; h.color = '#7fb6c9'; } } break;
     case 'gbad': case 'bad2': p('shower', { sides: ['top', 'bottom', 'left', 'right'], end: true, front: 0.6 }); p('wc', { sides: ['left', 'right', 'bottom', 'top'], front: 0.6 }); p('basin', { sides: ['right', 'left', 'top', 'bottom'] }); break;
     case 'garderobe': p('wardrobe', { sides: ['left', 'right'], w: 1.6, front: 0.6 }) || p('wardrobe', { w: 1.0, front: 0.5 }); p('shelf', { w: 0.8, front: 0.5 }); break;
     case 'speise': case 'abst': p('shelf', { sides: ['left', 'right'], front: 0.5 }); break;
@@ -2373,6 +2382,7 @@ function furnish(f, r, w) {
   const s = f.items.find(i => i.type === 'box' && i.w === 1.8); if (s) { s.name = 'Sauna'; s.h = 2.1; s.color = '#b9844f'; }
 }
 function buildProject(w, L, name) {
+  if (L.multi) return multiProject(w, L, name);
   const st = STYLES[w.style] || STYLES.klassik, p = newProject(name || st.name + ' ' + fmt(L.W, 1) + ' × ' + fmt(L.D, 1) + ' m');
   const B = buildable(w), fp = L.fp || footprint(w, L), pos = L.pos || placeHouse(w, B, fp);
   p.floors = []; useWall(w); w = withDeps(w);
@@ -2487,9 +2497,11 @@ function siteFor(w, L, pos, fp) {
 /** Kennzahlen eines Entwurfs */
 function proposalFacts(w, L) {
   const noGable = p => w.extras.giebel && !(p.extras || []).includes('giebel');
+  if (L.multi) w = { ...w, extras: { terrasse: L.t !== 'mfh' && !!w.extras.terrasse } };
   const p = buildProject(w, L), cost = buildTotal(p).total, rooms = allRooms(p, 'nachher'), issues = wohnCheck(p);
   const plot = Math.abs(polyArea(plotPoly(w))), built = L.fp.W * L.fp.D + (p.site ? p.site.objects.filter(o => o.type === 'garage' || o.type === 'carport').reduce((s, o) => s + o.w * o.d, 0) : 0);
   const notes = [];
+  if (L.multi) notes.push(multiNotes({ ...L, flatArea: rooms.reduce((s, r) => s + wofl(r), 0) / L.n }));
   if (!L.pos) notes.push('Passt so nicht aufs Grundstück (Grenzabstände).');
   if (built / plot > num(w.grz) + 0.001) notes.push(`Überbaut ${fmt(built / plot * 100, 0)} % – erlaubt sind ${fmt(num(w.grz) * 100, 0)} %.`);
   if (num(w.budget) > 0 && cost > num(w.budget)) notes.push(`${eur(cost - num(w.budget))} über dem Budget.`);
@@ -2515,9 +2527,9 @@ PAGES.gen = () => {
   const ck = (label, k) => `<label class="ck"><input type="checkbox" data-ch="gw" data-k="${k}"${w[k] ? ' checked' : ''}> ${label}</label>`;
   let body = '';
   if (genStep === 0) body = card('Dein Grundstück', `<div class="form">${sel_('Form', 'shape', [['rechteck', 'Rechteck'], ['trapez', 'Trapez (hinten schmaler/breiter)'], ['ecke', 'Mit fehlender Ecke (L-Form)'], ['frei', 'Freie Form (Eckpunkte)']])}${w.shape === 'frei' ? `<label>Eckpunkte in Metern (x,y; x,y …), Straße unten<input data-ch="gw" data-k="free" value="${esc(w.free)}"></label>` : f('Breite an der Straße (m)', 'pw') + f('Tiefe (m)', 'pd')}${w.shape === 'trapez' ? f('Breite hinten (m)', 'pw2') : ''}${w.shape === 'ecke' ? f('Ecke hinten rechts: Breite (m)', 'cw') + f('Ecke hinten rechts: Tiefe (m)', 'cd') : ''}${f('Abstand zur Straße (m)', 'front')}${f('Grenzabstand zu Nachbarn (m)', 'side')}${f('Erlaubte Bebauung (GRZ)', 'grz')}${sel_('Wo ist Süden?', 'south', [['garten', 'hinten im Garten'], ['strasse', 'zur Straße'], ['links', 'links'], ['rechts', 'rechts']])}</div><div class="mini"><canvas id="mPlot"></canvas></div><p class="muted small">Für eine Villa braucht es meist 1.000 m² und mehr.</p><p class="muted small">Abstände und GRZ stehen im Bebauungsplan deiner Gemeinde.</p>`);
-  if (genStep === 1) body = card('Wer zieht ein?', `<div class="form">${f('Personen', 'persons')}${count('Kinderzimmer', 'kids')}${count('Arbeitszimmer', 'office')}${count('Gästezimmer', 'guest')}${sel_('Stockwerke', 'floors', [[1, '1 (alles unten)'], [1.5, '1½ (ausgebautes Dach)'], [2, '2 volle Geschosse']])}${f('Wunsch-Wohnfläche (m²)', 'area')}${f('Budget € (0 = egal)', 'budget')}</div>${ck('Offene Küche zum Wohnen', 'open')}${ck('Altersgerecht (breite Türen, Zimmer unten)', 'access')}${ck('Mit Keller', 'cellar')}`);
+  if (genStep === 1) body = card('Wer zieht ein?', `<div class="form">${sel_('Was wird gebaut?', 'btype', Object.entries(BTYPES))}${btypeOf(w) === 'reihen' ? f('Anzahl Häuser', 'units', 'number') : ''}${btypeOf(w) === 'mfh' ? f('Anzahl Wohnungen', 'units', 'number') + f('Geschosse (1–8)', 'mfloors', 'number') + f('Zimmer je Wohnung (2–6)', 'rooms', 'number') + f('Wohnfläche je Wohnung (m²)', 'flatArea') : `${f(isMulti(w) ? 'Personen je Haus' : 'Personen', 'persons')}${count('Kinderzimmer', 'kids')}${count('Arbeitszimmer', 'office')}${count('Gästezimmer', 'guest')}${sel_('Stockwerke', 'floors', [[1, '1 (alles unten)'], [1.5, '1½ (ausgebautes Dach)'], [2, '2 volle Geschosse']])}${f(isMulti(w) ? 'Wunsch-Wohnfläche je Haus (m²)' : 'Wunsch-Wohnfläche (m²)', 'area')}`}${f('Budget € (0 = egal)', 'budget')}</div>${btypeOf(w) === 'mfh' ? '' : ck('Offene Küche zum Wohnen', 'open')}${ck('Altersgerecht (breite Türen, Zimmer unten)', 'access')}${ck('Mit Keller', 'cellar')}`);
   if (genStep === 2) body = `<div class="styles">${Object.entries(STYLES).map(([k, s]) => `<button class="stylecard${w.style === k ? ' on' : ''}" data-act="gStyle" data-k="${k}">${facade(s)}<b>${s.name}</b><small>${s.desc}</small></button>`).join('')}</div>` + card('Wie soll die Außenwand gebaut werden?', `<div class="form">${sel_('Bauweise', 'wall', Object.entries(WALLS).map(([k, v]) => [k, v.name]))}</div>`);
-  if (genStep === 3) body = card('Darf es etwas mehr sein?', `<div class="form">${Object.entries(EXTRAS).map(([k, e]) => `<label class="ck"><input type="checkbox" data-ch="gx" data-k="${k}"${w.extras[k] ? ' checked' : ''}> ${e[0]}${e[1] ? ` <small class="muted">ca. ${eur(e[1])}</small>` : ''}</label>`).join('')}</div>`);
+  if (genStep === 3) body = card('Darf es etwas mehr sein?', (isMulti(w) ? `<p class="muted">Beim ${BTYPES[w.btype]} zählen ${btypeOf(w) === 'mfh' ? 'nur Aufzug' : 'nur Terrasse'}.</p>` : '') + `<div class="form">${Object.entries(EXTRAS).filter(([k]) => !isMulti(w) || k === (btypeOf(w) === 'mfh' ? 'aufzug' : 'terrasse')).map(([k, e]) => `<label class="ck"><input type="checkbox" data-ch="gx" data-k="${k}"${w.extras[k] ? ' checked' : ''}> ${e[0]}${e[1] ? ` <small class="muted">ca. ${eur(e[1])}</small>` : ''}</label>`).join('')}</div>`);
   if (genStep === 4) {
     genList = proposals(w).map(L => ({ L, f: proposalFacts(w, L) }));
     body = genList.length ? `<div class="props">${genList.map((x, i) => card(`Vorschlag ${i + 1} · ${fmt(x.L.W, 1)} × ${fmt(x.L.D, 1)} m`, `<div class="two">${x.f.p.floors.map((fl, k) => `<div><small class="muted">${fl.name}</small><div class="mini"><canvas id="g${i}_${k}"></canvas></div></div>`).join('')}</div><p><b>${fmt(x.f.living, 0)} m² Wohnfläche</b> · ca. ${eur(x.f.cost)} · Wohn-Note ${x.f.score}</p>${x.f.notes.map(n => `<p class="warn">${esc(n)}</p>`).join('')}<button class="btn primary" data-act="gTake" data-i="${i}">✔ Diesen Plan erstellen</button>`)).join('')}</div>` : card('', '<p>Mit diesen Wünschen finde ich keinen Grundriss. Weniger Zimmer, mehr Stockwerke oder keine Extras probieren.</p>');
@@ -2568,7 +2580,7 @@ Object.assign(ACTS, {
   }
 });
 Object.assign(CHG, {
-  gw: el => { const w = wish(), k = el.dataset.k; w[k] = el.type === 'checkbox' ? el.checked : ['shape', 'free', 'south', 'style', 'wall'].includes(k) ? el.value : k === 'grz' || k === 'floors' ? num(el.value.replace('.', ',')) : ['kids', 'office', 'guest'].includes(k) ? roomCount(el.value) : Math.max(0, num(el.value)); save(true); render(); },
+  gw: el => { const w = wish(), k = el.dataset.k; w[k] = el.type === 'checkbox' ? el.checked : ['shape', 'free', 'south', 'style', 'wall', 'btype'].includes(k) ? el.value : k === 'grz' || k === 'floors' ? num(el.value.replace('.', ',')) : ['kids', 'office', 'guest'].includes(k) ? roomCount(el.value) : Math.max(0, num(el.value)); save(true); render(); },
   gx: el => { const w = wish(); w.extras[el.dataset.k] = el.checked; save(true); render(); }
 });
 
@@ -2910,7 +2922,7 @@ function randomDesign(w, rnd = Math.random, last = '') {
 function buildRandom(d) {
   const p = buildProject(d.w, d.L);
   p.look = d.look; p.roof = Object.assign({}, d.roof);
-  p.name = STYLES[p.style].name + ' · ' + roofName(p.roof.type);
+  p.name = d.L.multi ? p.name : STYLES[p.style].name + ' · ' + roofName(p.roof.type);
   return p;
 }
 /** Kennzahlen mit dem tatsächlichen Dach des Entwurfs */
@@ -3314,6 +3326,184 @@ function paintDims(g, f, S, s, color) {
 }
 const dimsOn = () => data.settings.dims !== false;
 Object.assign(ACTS, { dims: () => { data.settings.dims = !dimsOn(); save(); render(); if (page === 'plan') fitView(); } });
+
+/* =========================================================
+   Doppelhaus, Reihenhaus, Mehrfamilienhaus
+   Ein Haus bzw. eine Wohnung wird wie gewohnt geplant und dann aneinandergesetzt.
+   ========================================================= */
+const BTYPES = { efh: 'Einfamilienhaus', doppel: 'Doppelhaus', reihen: 'Reihenhäuser', mfh: 'Mehrfamilienhaus (Wohnungen)' };
+const btypeOf = w => BTYPES[w.btype] ? w.btype : 'efh';
+const isMulti = w => btypeOf(w) !== 'efh';
+/** Zahl der Häuser bzw. Wohnungen: frei wählbar (bis 200) */
+const unitCount = w => btypeOf(w) === 'doppel' ? 2 : clamp(Math.round(num(w.units)) || 0, btypeOf(w) === 'reihen' ? 3 : 2, 200);
+const mfhFloors = w => clamp(Math.round(num(w.mfloors)) || 3, 1, 8);
+const flatRooms = w => clamp(Math.round(num(w.rooms)) || 3, 2, 6);
+const STAIRHALL = 2.8, STAIRHALL_LIFT = 4.6;
+
+/** Wünsche für eine einzelne Einheit */
+function unitWish(w) {
+  const terr = { terrasse: !!w.extras.terrasse };
+  if (btypeOf(w) === 'mfh') return { ...w, btype: 'efh', flat: true, floors: 1, kids: flatRooms(w) - 2, office: 0, guest: 0, open: true, cellar: false, villa: false, area: clamp(num(w.flatArea) || 75, 35, 200), extras: {}, style: STYLES[w.style] && STYLES[w.style].villa ? 'bauhaus' : w.style };
+  return { ...w, btype: 'efh', extras: terr, style: STYLES[w.style] && STYLES[w.style].villa ? 'bauhaus' : w.style };
+}
+
+/* ---------- Geschosse kopieren, spiegeln, zusammensetzen ---------- */
+/** Kopie eines Geschosses: an der Stelle dx, auf Wunsch gespiegelt (Breite W), mit neuen Kennungen */
+function copyFloor(src, W, dx, mirror) {
+  const X = x => Math.round(((mirror ? W - x : x) + dx) * 1000) / 1000, ids = {};
+  return {
+    walls: src.walls.map(q => { const id = uid(); ids[q.id] = id; return { ...q, id, x1: X(q.x1), x2: X(q.x2) }; }),
+    openings: src.openings.map(o => ({ ...o, id: uid(), wall: ids[o.wall], swing: mirror ? -(o.swing || 1) : o.swing })),
+    items: src.items.map(i => ({ ...i, id: uid(), x: X(i.x), rot: mirror ? (360 - (i.rot || 0)) % 360 : i.rot })),
+    labels: src.labels.map(l => ({ ...l, id: uid(), x: X(l.x) }))
+  };
+}
+const addPart = (f, part) => { for (const k of ['walls', 'openings', 'items', 'labels']) f[k].push(...part[k]); };
+/** Wände, die doppelt aufeinander liegen (Trennwände), nur einmal behalten; Türen wandern mit */
+function mergeWalls(f) {
+  const key = q => [[q.x1, q.y1], [q.x2, q.y2]].map(p => p[0].toFixed(2) + '/' + p[1].toFixed(2)).sort().join('|'), seen = new Map(), drop = new Set();
+  for (const q of f.walls) {
+    const k = key(q), first = seen.get(k);
+    if (!first) { seen.set(k, q); continue; }
+    drop.add(q.id);
+    for (const o of f.openings.filter(o => o.wall === q.id)) {
+      const pos = Math.hypot(q.x1 - first.x1, q.y1 - first.y1) < 0.05 ? o.pos : wallLen(first) - o.pos;
+      if (f.openings.some(x => x.wall === first.id && Math.abs(x.pos - pos) < (x.w + o.w) / 2)) f.openings.splice(f.openings.indexOf(o), 1);
+      else Object.assign(o, { wall: first.id, pos, swing: Math.hypot(q.x1 - first.x1, q.y1 - first.y1) < 0.05 ? o.swing : -(o.swing || 1) });
+    }
+  }
+  f.walls = f.walls.filter(q => !drop.has(q.id));
+}
+/** Fenster in Seitenwänden entfernen, hinter denen das Nachbarhaus steht */
+function closeSide(f, x) {
+  const ids = new Set(f.walls.filter(q => Math.abs(q.x1 - x) < 0.02 && Math.abs(q.x2 - x) < 0.02).map(q => q.id));
+  f.openings = f.openings.filter(o => !ids.has(o.wall));
+}
+
+/* ---------- Vorschläge ---------- */
+/** Breite und Raumaufteilung einer Einheit suchen */
+function unitLayouts(w) {
+  const u = unitWish(w), t = btypeOf(w), list = [];
+  /* alles auf einer Ebene braucht deutlich breitere Häuser */
+  const flach = num(u.floors) === 1, [from, to] = t === 'mfh' ? [8, 16] : t === 'reihen' ? [6.5, flach ? 18 : 10] : [6.5, flach ? 20 : 13];
+  useWall(u);
+  for (let W = from; W <= to + 0.01; W += 0.5) for (let order = 0; order < 4; order++) for (const mirror of [false, true]) { const L = layout(u, { W, order, mirror }); if (L) list.push(L); }
+  /* Reihenhäuser sind schmal und tief */
+  if (t === 'reihen') for (const L of list) L.penalty += Math.max(0, L.W - 7.5) * 8 - Math.abs(L.W / L.D - 1.3) * 6 + Math.abs(L.W / L.D - 0.7) * 4;
+  return list.sort((a, b) => a.penalty - b.penalty);
+}
+function multiShape(w, U) {
+  useWall(w);
+  const t = btypeOf(w), n = unitCount(w);
+  if (t !== 'mfh') return { t, n, U, W: Math.round(U.W * n * 100) / 100, D: U.D, levels: U.floors.length };
+  const g = mfhFloors(w), stairs = Math.ceil(n / (2 * g)), T = w.extras.aufzug ? STAIRHALL_LIFT : STAIRHALL;
+  return { t, n, U, g, stairs, T, W: Math.round(stairs * (2 * U.W + T) * 100) / 100, D: U.D, levels: g };
+}
+function multiProposals(w) {
+  const B = buildable(w), out = [];
+  for (const U of unitLayouts(w)) {
+    if (out.some(x => Math.abs(x.U.W - U.W) < 1)) continue;
+    const s = multiShape(w, U), fp = { W: s.W + TO, D: s.D + TO, up: 0, sideW: 0 }, pos = placeRect(B, fp.W, fp.D);
+    out.push({ ...s, multi: true, fp, pos, floors: Array.from({ length: s.levels }, () => U.floors[0]), opts: U.opts, penalty: U.penalty + (pos ? 0 : 1000) });
+    if (out.length === 8) break;
+  }
+  return out.sort((a, b) => a.penalty - b.penalty).slice(0, 4);
+}
+
+/* ---------- Plan bauen ---------- */
+function multiProject(w, L, name) {
+  const t = L.t, n = L.n, U = L.U, u = unitWish(w), st = STYLES[u.style] || STYLES.klassik;
+  const unit = buildProject(u, { ...U, fp: { W: U.W, D: U.D, up: 0, sideW: 0 }, pos: { x: 0, y: 0 } });
+  useWall(w);
+  const p = newProject(name || (t === 'mfh' ? `${st.name}: ${n} Wohnungen` : t === 'doppel' ? `Doppelhaus ${st.name}` : `${n} Reihenhäuser ${st.name}`));
+  p.floors = [];
+  const D = U.D, floorName = (i, attic) => i === 0 ? 'Erdgeschoss' : attic ? 'Dachgeschoss' : L.levels > 2 ? i + '. Obergeschoss' : 'Obergeschoss';
+  for (let i = 0; i < L.levels; i++) { const attic = t !== 'mfh' && i > 0 && num(w.floors) === 1.5, f = newFloor(floorName(i, attic)); if (attic) f.attic = true; p.floors.push(f); }
+  if (t !== 'mfh') {
+    p.floors.forEach((f, ix) => {
+      for (let k = 0; k < n; k++) {
+        const part = copyFloor(unit.floors[ix], U.W, k * U.W, k % 2 === 1);
+        if (k > 0) closeSide(part, k * U.W);
+        if (k < n - 1) closeSide(part, (k + 1) * U.W);
+        if (ix === 0) for (const l of part.labels) if (l.type === 'wohnen') l.name = `Haus ${k + 1} · ${l.name}`;
+        addPart(f, part);
+      }
+      mergeWalls(f);
+    });
+  } else buildFlats(p, w, L, unit);
+  p.roof = { type: st.roof, pitch: st.pitch, over: st.roof === 'flach' ? 0.15 : 0.5, show: true };
+  p.style = u.style; p.cellar = !!w.cellar; p.north = { garten: 180, strasse: 0, links: 90, rechts: 270 }[w.south] ?? 180;
+  p.extras = [...(w.extras.terrasse && t !== 'mfh' ? ['terrasse'] : [])];
+  p.btype = t; p.units = n;
+  p.build = Object.assign(buildCfg(), { wall: w.wall });
+  p.energy = { persons: clamp(n * (t === 'mfh' ? 2 : Math.max(1, Math.round(num(w.persons)))), 1, 400) };
+  const pos = L.pos || placeRect(buildable(w), L.fp.W, L.fp.D);
+  if (pos) p.site = multiSite(w, L, pos);
+  return p;
+}
+/** Wohnungen je Treppenhaus zwei pro Geschoss; ein freier Platz wird Gemeinschafts- und Technikraum */
+function buildFlats(p, w, L, unit) {
+  const U = L.U, Wf = U.W, D = U.D, T = L.T, block = 2 * Wf + T, yMid = U.db + HALL / 2, flat = unit.floors[0];
+  const slots = L.stairs * 2 * L.g, free = slots - L.n;
+  let no = 0, slot = 0;
+  const wall = (f, x1, y1, x2, y2, t) => { const q = { id: uid(), x1, y1, x2, y2, t, status: 'bestand', load: true }; f.walls.push(q); return q; };
+  const open = (f, preset, q, pos, extra) => { const o = Object.assign(newOpening(preset, q, pos), extra); f.openings.push(o); return o; };
+  p.floors.forEach((f, ix) => {
+    for (let s = 0; s < L.stairs; s++) {
+      const x0 = s * block;
+      for (const side of [0, 1]) {
+        const fx = x0 + (side ? Wf + T : 0), inner = side ? fx : fx + Wf, outer = side ? fx + Wf : fx;
+        const empty = slot++ < free;   /* freie Plätze zuerst, also unten */
+        if (empty) {
+          const q = [wall(f, fx, 0, fx + Wf, 0, TO), wall(f, fx + Wf, 0, fx + Wf, D, TO), wall(f, fx + Wf, D, fx, D, TO), wall(f, fx, D, fx, 0, TO)];
+          open(f, 'fenster', q[0], Wf / 2); open(f, 'fenster', q[2], Wf / 2);
+          const iw = side ? q[3] : q[1]; open(f, 'tuer', iw, side ? D - yMid : yMid, { swing: side ? 1 : -1 });
+          f.labels.push({ id: uid(), x: fx + Wf / 2, y: D / 2, name: 'Gemeinschaft & Technik', type: 'abstell', mat: 'Fliese' });
+        } else {
+          no++;
+          const part = copyFloor(flat, Wf, fx, !!side);
+          /* Haustür der Einheit wird ein Fenster, die Wohnungstür sitzt am Treppenhaus */
+          for (const o of part.openings) if (o.preset === 'haustuer') Object.assign(o, newOpening('fenster', { id: o.wall }, o.pos), { id: o.id });
+          closeSide(part, inner);
+          if (s > 0 && !side) closeSide(part, outer);
+          if (s < L.stairs - 1 && side) closeSide(part, outer);
+          const iw = part.walls.find(q => Math.abs(q.x1 - inner) < 0.02 && Math.abs(q.x2 - inner) < 0.02 && Math.min(q.y1, q.y2) < yMid && Math.max(q.y1, q.y2) > yMid);
+          open(part, 'tuer', iw, Math.abs(yMid - iw.y1), { w: 1.01, swing: (iw.y2 > iw.y1) === !side ? 1 : -1 });
+          for (const l of part.labels) { if (l.type === 'wohnen') l.name = `W${no} · Wohnen`; else l.name = l.name.replace(/^Kind (\d+)$/, 'Zimmer $1'); }
+          addPart(f, part);
+        }
+      }
+      /* Treppenhaus zwischen den beiden Wohnungen */
+      const a = x0 + Wf, b = a + T;
+      const top = wall(f, a, 0, b, 0, TO), bot = wall(f, b, D, a, D, TO);
+      open(f, 'fenster', top, T / 2);
+      open(f, ix === 0 ? 'haustuer' : 'fenster', bot, T / 2, ix === 0 ? { w: 1.1, swing: -1 } : {});
+      if (L.levels > 1) { const it = newItem('stair', a + TO / 2 + 0.64, 0); it.rot = 180; it.w = 1.2; it.d = Math.round(clamp(U.db - 1.4, 2.4, 3.2) * 100) / 100; it.y = U.db - it.d / 2 - 0.2; if (ix < L.levels - 1) f.items.push(it); }
+      if (w.extras.aufzug && L.levels > 1) { const it = newItem('box', b - 1.0, U.db - 1.2); it.w = 1.6; it.d = 1.7; it.h = 2.3; it.name = 'Aufzug'; it.color = '#8d949b'; f.items.push(it); }
+      f.labels.push({ id: uid(), x: a + T / 2, y: yMid, name: L.stairs > 1 ? 'Treppenhaus ' + (s + 1) : 'Treppenhaus', type: 'flur', mat: 'Fliese' });
+    }
+    mergeWalls(f);
+  });
+}
+/** Grundstück, Wege, Terrassen und Stellplätze in Haus-Koordinaten */
+function multiSite(w, L, pos) {
+  useWall(w);
+  const ox = pos.x + TO / 2, oy = pos.y + TO / 2, mv = q => ({ x: Math.round((q.x - ox) * 100) / 100, y: Math.round((q.y - oy) * 100) / 100 });
+  const site = { poly: plotPoly(w).map(mv), build: buildable(w).map(mv), objects: [], garden: true };
+  const streetY = Math.max(...site.poly.map(q => q.y)), from = L.D + TO / 2, U = L.U, hall = U.floors[0].rects.find(r => r.row === 'hall');
+  const doors = [];
+  if (L.t === 'mfh') for (let s = 0; s < L.stairs; s++) doors.push(s * (2 * U.W + L.T) + U.W + L.T / 2);
+  else for (let k = 0; k < L.n; k++) { const x = (hall.x0 + hall.x1) / 2 < U.W / 2 ? hall.x1 - 0.7 : hall.x0 + 0.7; doors.push(k * U.W + (k % 2 ? U.W - x : x)); }
+  if (streetY - from > 0.5) for (const x of doors) site.objects.push({ type: 'path', name: '', x: x - 0.7, y: from, w: 1.4, d: streetY - from });
+  if (w.extras.terrasse && L.t !== 'mfh') for (let k = 0; k < L.n; k++) site.objects.push({ type: 'terrace', name: 'Terrasse', x: k * U.W + 0.3, y: -3.3 - TO / 2, w: U.W - 0.6, d: 3.3 });
+  return site;
+}
+/** Kurzbeschreibung für die Vorschlagskarte */
+function multiNotes(L) {
+  if (L.t !== 'mfh') return `${L.n} Häuser · je ${fmt(L.U.W, 1)} m breit`;
+  const free = L.stairs * 2 * L.g - L.n;
+  return `${L.n} Wohnungen mit je ca. ${fmt(L.flatArea, 0)} m² · ${L.g} Geschosse · ${L.stairs} ${L.stairs > 1 ? 'Treppenhäuser' : 'Treppenhaus'}` + (free ? ` · ${free} × Gemeinschaftsraum` : '');
+}
 
 </script>
 <script>boot();</script>
