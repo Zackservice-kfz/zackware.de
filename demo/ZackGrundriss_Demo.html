@@ -138,7 +138,7 @@ svg.bauz{display:block;max-width:100%;height:auto;border-radius:6px}
 /* ZackGrundriss – eine Datei, offline, ohne Abo. © 2026 Michael Gieser – Osteel */
 const IS_DEMO = !!window.__ZG_DEMO__;
 const APPNAME = 'ZackGrundriss';
-const VERSION = '1.13';
+const VERSION = '1.14';
 const DB_NAME = 'zackgrundriss' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -4508,12 +4508,12 @@ function modelSVG(persp, p = proj()) {
   for (const { o } of aussen) {
     const E4 = [[o.x, o.y], [o.x + o.w, o.y], [o.x + o.w, o.y + o.d], [o.x, o.y + o.d]], an = h => E4.map(([x, z]) => [x, h, z]);
     if (o.type === 'terrace') { flach += face(an(0.02), '#eee8df', 0.02); continue; }
-    const h = aussenHoehe(p, Math.min(aussenLevel(o), p.floors.length)), nah = [-n.y, n.x, n.y, -n.x].map(v => v > 0);
-    const seite = (i, y0, y1, fill) => { const [ax, az] = E4[i], [bx, bz] = E4[(i + 1) % 4]; return face([[ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az]], fill, 0.02); };
+    const level = Math.min(aussenLevel(o), p.floors.length), h = aussenHoehe(p, level), frei = E4.map((a, i) => freieStuecke(p, level, ...a, ...E4[(i + 1) % 4])), nah = [-n.y, n.x, n.y, -n.x].map(v => v > 0);
+    const seite = (i, y0, y1, fill, [ax, az, bx, bz] = [...E4[i], ...E4[(i + 1) % 4]]) => { return face([[ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az]], fill, 0.02); };
     let g = '';
-    for (let i = 0; i < 4; i++) if (!nah[i]) g += seite(i, h + 0.12, h + 1.1, '#f4f7f9');
+    for (let i = 0; i < 4; i++) if (!nah[i]) for (const k of frei[i]) g += seite(i, h + 0.12, h + 1.1, 'rgba(160,195,215,.12)', k);
     g += face(an(h + 0.12), '#fff', 0.025);
-    for (let i = 0; i < 4; i++) if (nah[i]) g += seite(i, h - 0.06, h + 0.12, '#d9dbde') + seite(i, h + 0.12, h + 1.1, '#e3edf3');
+    for (let i = 0; i < 4; i++) if (nah[i]) g += seite(i, h - 0.06, h + 0.12, '#d9dbde') + frei[i].map(k => seite(i, h + 0.12, h + 1.1, 'rgba(160,195,215,.22)', k)).join('');
     const m = { x: o.x + o.w / 2 - cx0, y: o.y + o.d / 2 - cz0 }, aus = Math.abs(m.x) / ((b.x1 - b.x0) / 2) > Math.abs(m.y) / ((b.y1 - b.y0) / 2) ? Math.sign(m.x) * n.x : Math.sign(m.y) * n.y;
     if (aus > 0 || h > E.ridge - 1) vorn += g; else hinten += g;
   }
@@ -4860,6 +4860,22 @@ function aussenSeite(o) {
     <div class="row"><button class="btn" data-act="rot">⟳ 90°</button><button class="btn danger" data-act="del">Löschen</button></div>`;
 }
 
+/** Liegt diese Balkonkante an der Hauswand? Dann kommt dort kein Geländer hin. */
+function amHaus(p, level, x, y) { const f = p.floors[level]; return !!f && visibleWalls(f).some(w => wallProj({ x, y }, w).d < w.t / 2 + 0.25); }
+
+/** Die Stücke einer Balkonkante, die nicht an der Hauswand liegen – nur dort steht ein Geländer */
+function freieStuecke(p, level, ax, ay, bx, by) {
+  const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 0.1)), P = k => [ax + (bx - ax) * k / n, ay + (by - ay) * k / n], out = [];
+  let von = null;
+  for (let k = 0; k < n; k++) {
+    const frei = !amHaus(p, level, ...P(k + 0.5));
+    if (frei && von === null) von = k;
+    if (!frei && von !== null) { out.push([...P(von), ...P(k)]); von = null; }
+  }
+  if (von !== null) out.push([...P(von), ...P(n)]);
+  return out;
+}
+
 /* ---------- 3D: Platte, Geländer, Stützen ---------- */
 function aussenMesh(p, solid, glass, tri, prism) {
   const n = p.floors.length;
@@ -4870,10 +4886,10 @@ function aussenMesh(p, solid, glass, tri, prism) {
     if (cam.cut || !(cam.all || cam.walk || (level <= floorIx && level < n))) continue;
     const h = aussenHoehe(p, level), rail = rgb('#7d848b');
     prism(solid, P, h - 0.06, h + 0.12, rgb(o.type === 'balcony' ? '#b9bdc2' : '#e4e2dd'));
-    const oben = p.floors[level], kanten = [[o.x + o.w / 2, o.y, o.w, 0.05], [o.x + o.w / 2, o.y + o.d, o.w, 0.05], [o.x, o.y + o.d / 2, 0.05, o.d], [o.x + o.w, o.y + o.d / 2, 0.05, o.d]];
-    for (const [x, y, bw, bd] of kanten) {
-      if (oben && visibleWalls(oben).some(w => wallProj({ x, y }, w).d < w.t / 2 + 0.25)) continue;   /* Hauswand statt Geländer */
-      prism(solid, rectPts(x, y, bw, bd, 0), h + 1.07, h + 1.12, rail); prism(glass, rectPts(x, y, bw, bd, 0), h + 0.2, h + 1.02, rgb('#8fc4e0'));
+    const E4 = [[o.x, o.y], [o.x + o.w, o.y], [o.x + o.w, o.y + o.d], [o.x, o.y + o.d]];
+    for (let i = 0; i < 4; i++) for (const [ax, ay, bx, by] of freieStuecke(p, level, ...E4[i], ...E4[(i + 1) % 4])) {
+      const G = rectPts((ax + bx) / 2, (ay + by) / 2, Math.abs(bx - ax) || 0.05, Math.abs(by - ay) || 0.05, 0);
+      prism(solid, G, h + 1.07, h + 1.12, rail); prism(glass, G, h + 0.2, h + 1.02, rgb('#8fc4e0'));
     }
     if (o.type === 'roofterrace') {
       const b = bounds({ floors: [p.floors[level - 1]] });
