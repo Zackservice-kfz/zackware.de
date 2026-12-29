@@ -138,7 +138,7 @@ svg.bauz{display:block;max-width:100%;height:auto;border-radius:6px}
 /* ZackGrundriss – eine Datei, offline, ohne Abo. © 2026 Michael Gieser – Osteel */
 const IS_DEMO = !!window.__ZG_DEMO__;
 const APPNAME = 'ZackGrundriss';
-const VERSION = '1.9';
+const VERSION = '1.10';
 const DB_NAME = 'zackgrundriss' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -155,7 +155,7 @@ const eur = n => fmt(n, 0) + ' €';
 const pad = n => String(n).padStart(2, '0');
 const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const today = () => isoOf(new Date());
-const deDate = s => s ? s.split('-').reverse().join('.') : '';
+const deDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.split('-').reverse().join('.') : ''; // alles andere (auch Fremdtext) wird leer
 function addMonths(iso, m) { const [y, mo, d] = iso.split('-').map(Number); const t = new Date(y, mo - 1 + m, 1); const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); t.setDate(Math.min(d, last)); return isoOf(t); }
 const J = x => JSON.parse(JSON.stringify(x));
 
@@ -187,11 +187,22 @@ const newProject = (name) => ({ id: uid(), name, kind: 'neubau', floors: [newFlo
 const PRICES_DEFAULT = { wallOut: 320, wallIn: 110, demolish: 70, window: 650, door: 450, entry: 2200, floorParkett: 85, floorLaminat: 40, floorFliese: 95, floorVinyl: 50, floorTeppich: 35, floorEstrich: 30, paint: 12, ceiling: 25, roof: 280, stair: 6500, socket: 65, sw: 55, light: 90, data: 120, power3: 220, wc: 700, basin: 800, shower: 2500, tub: 2200, slab: 260, earth: 150, deck: 220, facade: 160, klinker: 240, render: 55, plaster: 30, elInst: 110, sanInst: 130, fbh: 90, vent: 60, site: 8000, planning: 12 };
 function normalize(d) {
   d = d && typeof d === 'object' ? d : {};
-  if (!Array.isArray(d.projects) || !d.projects.length) d.projects = [newProject('Mein Haus')];
+  // beschädigte Stände (Datei, anderer PC im Netz) aufräumen, damit keine Seite abstürzt
+  const isObj = x => x && typeof x === 'object', objs = a => Array.isArray(a) ? (a.every(isObj) ? a : a.filter(isObj)) : []; // gleiche Liste behalten, wenn nichts zu tun ist
+  d.projects = objs(d.projects);
+  if (!d.projects.length) d.projects = [newProject('Mein Haus')];
   for (const p of d.projects) {
+    p.name = typeof p.name === 'string' ? p.name : 'Haus';
+    if (p.site != null && !(p.site.poly && p.site.poly.length > 2 && Array.isArray(p.site.objects))) delete p.site;
+    p.floors = objs(p.floors); if (!p.floors.length) p.floors = [newFloor('Erdgeschoss')];
+    for (const k of ['xray', 'defects', 'offers']) if (p[k] != null) p[k] = objs(p[k]);
+    if (p.extra != null) p.extra = Array.isArray(p.extra) ? p.extra.filter(x => x != null) : [];
+    if (p.energy != null && p.energy.heat != null && !Object.prototype.hasOwnProperty.call(HEATS, p.energy.heat)) delete p.energy.heat;
     p.roof = Object.assign({ type: 'sattel', pitch: 38, over: 0.5, show: true }, p.roof);
+    if (!ROOF_TYPES.some(t => t[0] === p.roof.type)) p.roof.type = 'sattel';
+    p.roof.pitch = isFinite(parseFloat(p.roof.pitch)) ? clamp(num(p.roof.pitch), 0, 75) : 38; p.roof.over = isFinite(parseFloat(p.roof.over)) ? clamp(num(p.roof.over), 0, 3) : 0.5;
     p.xray = p.xray || []; p.north = num(p.north); p.lat = p.lat == null ? 53.54 : num(p.lat); p.lon = p.lon == null ? 7.19 : num(p.lon); p.kind = p.kind || 'neubau';
-    for (const f of p.floors) { for (const k of ['walls', 'openings', 'items', 'elec', 'labels']) f[k] = f[k] || []; f.height = num(f.height) || 2.5; }
+    p.floors.forEach((f, i) => { for (const k of ['walls', 'openings', 'items', 'elec', 'labels']) f[k] = objs(f[k]); f.name = typeof f.name === 'string' && f.name ? f.name : 'Stockwerk ' + (i + 1); f.height = num(f.height) || 2.5; });
   }
   if (!d.projects.some(p => p.id === d.active)) d.active = d.projects[0].id;
   d.prices = Object.assign({}, PRICES_DEFAULT, d.prices);
@@ -205,6 +216,7 @@ let floorIx = 0;
 const floor = () => { const p = proj(); floorIx = clamp(floorIx, 0, p.floors.length - 1); return p.floors[floorIx]; };
 
 /* ---------- Speichern & Rückgängig ---------- */
+const NOTFALL = DB_NAME + '_notfall';
 let saveTimer = null, saveChain = Promise.resolve(), undoStack = [], redoStack = [], lastSnap = '';
 function save(noUndo) {
   if (!noUndo) { const s = JSON.stringify(data.projects); if (s !== lastSnap) { if (lastSnap) { undoStack.push(lastSnap); if (undoStack.length > 60) undoStack.shift(); redoStack = []; } lastSnap = s; } }
@@ -213,7 +225,7 @@ function save(noUndo) {
 }
 function flushSave() {
   clearTimeout(saveTimer); saveTimer = null;
-  saveChain = saveChain.then(() => store.set('data', J(data))).catch(e => { toast('Speichern nicht möglich: ' + e.message + ' – bitte Sicherung als Datei ablegen.'); });
+  saveChain = saveChain.then(() => store.set('data', J(data))).then(() => { if (!saveTimer) try { localStorage.removeItem(NOTFALL); } catch (e) {} }).catch(e => { toast('Speichern nicht möglich: ' + e.message + ' – bitte Sicherung als Datei ablegen.'); });
   return saveChain;
 }
 function undo(back = true) {
@@ -327,11 +339,18 @@ function guessType(f, r) {
 function wofl(r) { if (/^(Treppenhaus|Gemeinschaft)/.test(r.name || '')) return 0;   /* Gemeinschaftsflächen zählen nicht */
   const a = r.type === 'balkon' ? r.area * 0.25 : r.type === 'keller' ? 0 : r.type === 'winter' ? r.area * 0.5 : r.area; return r.floor && r.floor.attic ? a * 0.85 : a; }
 const allRooms = (p = proj(), st = stage) => p.floors.flatMap(f => findRooms(f, st));
+/** Punkt im Raum – erst grob über das umgebende Rechteck (bei großen Häusern viel schneller) */
+const roomBox = new WeakMap();
+function inRoom(p, r) {
+  let b = roomBox.get(r);
+  if (!b) { const x = r.poly.map(q => q.x), y = r.poly.map(q => q.y); roomBox.set(r, b = [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]); }
+  return p.x >= b[0] && p.x <= b[1] && p.y >= b[2] && p.y <= b[3] && inPoly(p, r.poly);
+}
 /** Liegt die Wand außen? (nur eine Seite hat einen Raum) */
 function isOuter(f, w, st = stage) {
   const rooms = findRooms(f, st), d = wallDir(w), o = w.t / 2 + 0.08;
   let hits = 0, n = 0;
-  for (const k of [0.25, 0.5, 0.75]) { const m = wallPoint(w, wallLen(w) * k); const a = { x: m.x - d.y * o, y: m.y + d.x * o }, b = { x: m.x + d.y * o, y: m.y - d.x * o }; const ra = rooms.some(r => r.type !== 'balkon' && inPoly(a, r.poly)), rb = rooms.some(r => r.type !== 'balkon' && inPoly(b, r.poly)); if (ra !== rb) hits++; n++; }
+  for (const k of [0.25, 0.5, 0.75]) { const m = wallPoint(w, wallLen(w) * k); const a = { x: m.x - d.y * o, y: m.y + d.x * o }, b = { x: m.x + d.y * o, y: m.y - d.x * o }; const ra = rooms.some(r => r.type !== 'balkon' && inRoom(a, r)), rb = rooms.some(r => r.type !== 'balkon' && inRoom(b, r)); if (ra !== rb) hits++; n++; }
   return rooms.length ? hits > n / 2 : w.t >= 0.25;
 }
 
@@ -916,13 +935,17 @@ function wohnCheck(p = proj(), access = false) {
   const add = (level, f, where, text, fix) => out.push({ level, floor: f.name, floorId: f.id, x: where.x, y: where.y, text, fix });
   for (const f of p.floors) {
     const rooms = findRooms(f), walls = visibleWalls(f);
-    const wallById = id => walls.find(w => w.id === id);
+    const wallMap = new Map(walls.map(w => [w.id, w])), wallById = id => wallMap.get(id);
     const items = f.items;
+    /* grobe Vorauswahl nach Abstand – bei großen Häusern sonst sekundenlang */
+    const rad = it => Math.hypot(it.w, it.d) / 2, fern = (a, b, r) => Math.abs(a.x - b.x) > r || Math.abs(a.y - b.y) > r;
+    const wallsNear = (c, r) => walls.filter(w => !(Math.min(w.x1, w.x2) - c.x > r + w.t || c.x - Math.max(w.x1, w.x2) > r + w.t || Math.min(w.y1, w.y2) - c.y > r + w.t || c.y - Math.max(w.y1, w.y2) > r + w.t));
+    const itemsNear = (c, r) => items.filter(x => !fern(c, x, r + rad(x)));
     for (const o of f.openings) {
       const w = wallById(o.wall); if (!w) continue; const at = wallPoint(w, o.pos);
       if (o.type === 'door') {
         const G = doorGeo(f, o), S = doorSector(G, o.w - 0.02);
-        for (const it of items) if (it.type !== 'stair' && convexHit(S, itemPts(it), 0.03)) add('rot', f, at, `Die Tür schlägt gegen: ${it.name}.`, 'Möbel verrücken oder Tür-Anschlag drehen (Tür antippen).');
+        for (const it of itemsNear(at, o.w + 0.5)) if (it.type !== 'stair' && convexHit(S, itemPts(it), 0.03)) add('rot', f, at, `Die Tür schlägt gegen: ${it.name}.`, 'Möbel verrücken oder Tür-Anschlag drehen (Tür antippen).');
         const need = access ? 0.9 : 0.8;
         if (o.w < need) add(access ? 'rot' : 'gelb', f, at, `Tür nur ${fmt(o.w * 100, 0)} cm breit.`, `Mindestens ${need * 100} cm einplanen.`);
       }
@@ -932,8 +955,8 @@ function wohnCheck(p = proj(), access = false) {
     }
     for (let i = 0; i < items.length; i++) {
       const a = items[i];
-      for (let j = i + 1; j < items.length; j++) { const b = items[j]; if ((a.type === 'chair' && b.type === 'table') || (b.type === 'chair' && a.type === 'table')) continue; if (convexHit(itemPts(a), itemPts(b), 0.03)) add('rot', f, a, `${a.name} und ${b.name} stehen ineinander.`, 'Eins davon verschieben.'); }
-      for (const w of walls) {
+      for (let j = i + 1; j < items.length; j++) { const b = items[j]; if ((a.type === 'chair' && b.type === 'table') || (b.type === 'chair' && a.type === 'table')) continue; if (!fern(a, b, rad(a) + rad(b) + 0.05) && convexHit(itemPts(a), itemPts(b), 0.03)) add('rot', f, a, `${a.name} und ${b.name} stehen ineinander.`, 'Eins davon verschieben.'); }
+      for (const w of wallsNear(a, rad(a) + 0.1)) {
         if (!convexHit(itemPts(a), wallPoly(w), 0.04)) continue;
         if (a.type === 'stair' || a.type === 'column' || a.type === 'chimney') continue;
         add('rot', f, a, `${a.name} steckt in der Wand.`, 'Möbel etwas abrücken.'); break;
@@ -942,18 +965,19 @@ function wohnCheck(p = proj(), access = false) {
     for (const it of items) {
       const c = CATALOG[it.type]; if (!c || !c[5]) continue;
       let need = c[5], width = it.w;
+      const nahW = wallsNear(it, rad(it) + 2.5), nahI = itemsNear(it, rad(it) + 2.5);
       if (access && ['wc', 'basin', 'shower'].includes(it.type)) { need = 1.2; width = 1.2; }
       else if (access) need = Math.max(need, 0.9);
       if (it.type === 'bed1' || it.type === 'bed2') {
         const side = access ? 0.9 : 0.6, a = (it.rot || 0) * Math.PI / 180;
-        const free = [-1, 1].filter(k => { const o = k * (it.w / 2 + side / 2), R2 = rectPts(it.x + Math.cos(a) * o, it.y + Math.sin(a) * o, side, it.d * 0.6, it.rot || 0); return !walls.some(w => convexHit(R2, wallPoly(w), 0.04)) && !items.some(x => x !== it && !soft.includes(x.type) && convexHit(R2, itemPts(x), 0.04)); }).length;
+        const free = [-1, 1].filter(k => { const o = k * (it.w / 2 + side / 2), R2 = rectPts(it.x + Math.cos(a) * o, it.y + Math.sin(a) * o, side, it.d * 0.6, it.rot || 0); return !nahW.some(w => convexHit(R2, wallPoly(w), 0.04)) && !nahI.some(x => x !== it && !soft.includes(x.type) && convexHit(R2, itemPts(x), 0.04)); }).length;
         const want = it.type === 'bed2' ? 2 : 1;
         if (free < want) add('gelb', f, it, `${it.name}: ${free ? 'nur eine Seite' : 'keine Seite'} mit ${side * 100} cm Platz.`, 'Bett zur Raummitte schieben.');
         continue;
       }
       const F = frontRect(it, need - 0.02, width);
-      const block = walls.find(w => convexHit(F, wallPoly(w), 0.04));
-      const block2 = items.find(x => x !== it && !soft.includes(x.type) && x.type !== 'shower' && convexHit(F, itemPts(x), 0.04));
+      const block = nahW.find(w => convexHit(F, wallPoly(w), 0.04));
+      const block2 = nahI.find(x => x !== it && !soft.includes(x.type) && x.type !== 'shower' && convexHit(F, itemPts(x), 0.04));
       if (block || block2) add(access ? 'rot' : 'gelb', f, it, `Vor ${it.name} sind keine ${fmt(need * 100, 0)} cm frei${block2 ? ' (' + block2.name + ' im Weg)' : ''}.`, 'Mehr Abstand lassen.');
     }
     for (const r of rooms) {
@@ -982,10 +1006,16 @@ function wohnCheck(p = proj(), access = false) {
   return Object.assign(out.sort((a, b) => (a.level === 'rot' ? 0 : 1) - (b.level === 'rot' ? 0 : 1)), { units: p.units || 1 });
 }
 /** Liegt die Öffnung an diesem Raum? */
+const wallIx = new WeakMap();
+function wallById(f, id) {
+  let m = wallIx.get(f.walls), w = m && m.get(id);
+  if (!w || w.id !== id) { wallIx.set(f.walls, m = new Map(f.walls.map(w => [w.id, w]))); w = m.get(id); }
+  return w;
+}
 function nearRoom(f, o, r) {
-  const w = f.walls.find(w => w.id === o.wall); if (!w) return false;
+  const w = wallById(f, o.wall); if (!w) return false;
   const d = wallDir(w), m = wallPoint(w, o.pos), k = w.t / 2 + 0.08;
-  return inPoly({ x: m.x - d.y * k, y: m.y + d.x * k }, r.poly) || inPoly({ x: m.x + d.y * k, y: m.y - d.x * k }, r.poly);
+  return inRoom({ x: m.x - d.y * k, y: m.y + d.x * k }, r) || inRoom({ x: m.x + d.y * k, y: m.y - d.x * k }, r);
 }
 /* bei mehreren Häusern oder Wohnungen zählt der Schnitt je Einheit */
 const checkScore = list => Math.max(0, Math.round(100 - list.reduce((s, x) => s + (x.level === 'rot' ? 8 : 3), 0) / (list.units || 1)));
@@ -1396,8 +1426,8 @@ function waterPlan(p = proj()) {
   p.floors.forEach((f, ix) => {
     for (const it of f.items) if (NEED[it.type]) {
       const r = roomOf(f, it); list.push({ floor: f.name, room: r ? r.name : '–', name: it.name, need: NEED[it.type].join(', ') });
-      if (heat && NEED[it.type].includes('warm') && dist(heat, it) + Math.abs(heat.ix - ix) * 3 > 10) tips.push(`${it.name} (${f.name}): langer Warmwasser-Weg zur Heizung – Zirkulation oder kleinen Durchlauferhitzer einplanen.`);
-      if (it.type === 'wc' && ix > 0) { const below = p.floors[ix - 1].items.some(o => ['wc', 'basin', 'shower', 'tub'].includes(o.type) && dist(o, it) < 2.5); if (!below) tips.push(`WC im ${f.name}: Darunter liegt kein Bad – Platz für das Fallrohr (Schacht) einplanen.`); }
+      if (heat && NEED[it.type].includes('warm') && dist(heat, it) + Math.abs(heat.ix - ix) * 3 > 10) tips.push(`${it.name} (${esc(f.name)}): langer Warmwasser-Weg zur Heizung – Zirkulation oder kleinen Durchlauferhitzer einplanen.`);
+      if (it.type === 'wc' && ix > 0) { const below = p.floors[ix - 1].items.some(o => ['wc', 'basin', 'shower', 'tub'].includes(o.type) && dist(o, it) < 2.5); if (!below) tips.push(`WC im ${esc(f.name)}: Darunter liegt kein Bad – Platz für das Fallrohr (Schacht) einplanen.`); }
     }
   });
   if (!heat && list.length) tips.push('Noch keine Heizung eingezeichnet. Stell „Heizung/Wärmepumpe“ in den Technikraum, dann prüfe ich die Warmwasser-Wege.');
@@ -2072,6 +2102,9 @@ Object.assign(ACTS, {
   backup: async () => { download(JSON.stringify(await snapshot()), APPNAME + '_Sicherung_' + today() + '.json', 'application/json'); toast('Sicherung gespeichert.'); },
   restore: async () => { const s = await readJsonFile(); if (s) await restore(s); }
 });
+/* Eingaben begrenzen: außerhalb des Bereichs wird gekappt und gemeldet */
+const LOAN_MAX = { rate: 20, repay: 50, broker: 20, fix: 40 };
+function limit(v, a, b) { const x = clamp(v, a, b); if (x !== v) toast(`Wert angepasst: möglich sind ${a.toLocaleString('de-DE')} bis ${b.toLocaleString('de-DE')}.`); return x; }
 Object.assign(CHG, {
   sunDay: el => { if (el.value) { sunDay = el.value; render(); } },
   sunHour: el => { sunHour = num(el.value); const p = proj(), s = sunPos(deTime(sunDay, sunHour), p.lat, p.lon); $('#sunLbl').textContent = hm(sunHour); $('#sunNow').textContent = s.el > 0 ? `Sonne steht ${fmt(s.el, 0)}° hoch, Richtung ${fmt(s.az, 0)}°.` : 'Die Sonne ist unter dem Horizont.'; const v = sunVec(s.az, p.north), h = Math.max(0.05, Math.sin(s.el * Math.PI / 180)); sunLight = [v.x, h, v.y]; sunStrength = s.el > 0 ? 1 : 0.2; PAGES.sunAfter(); },
@@ -2081,9 +2114,9 @@ Object.assign(CHG, {
   fit0: el => { fitDims[0] = num(el.value); render(); }, fit1: el => { fitDims[1] = num(el.value); render(); }, fit2: el => { fitDims[2] = num(el.value); render(); },
   en: el => { const p = proj(), k = el.dataset.k; p.energy = Object.assign({}, p.energy); p.energy[k] = el.type === 'checkbox' ? el.checked : k === 'dist' || k === 'heat' ? el.value : num(el.tagName === 'SELECT' ? el.value.replace('.', ',') : el.value); save(); render(); },
   xWall: el => { xrayWall = el.value; xrayDraw = []; xrayProbe = null; render(); },
-  price: el => { data.prices[el.dataset.k] = Math.max(0, num(el.value)); save(); render(); },
-  loan: el => { const k = el.dataset.k; data.loan[k] = k === 'buy' ? !!el.value : k === 'state' ? el.value : Math.max(0, num(el.value)); save(); render(); },
-  fund: el => { const k = el.dataset.k; data.funding[k] = el.type === 'checkbox' ? el.checked : k === 'date' ? el.value : k === 'zve' && !el.value.trim() ? '' : Math.max(0, num(el.value)); save(); render(); },
+  price: el => { data.prices[el.dataset.k] = limit(num(el.value), 0, 1e7); save(); render(); },
+  loan: el => { const k = el.dataset.k; data.loan[k] = k === 'buy' ? !!el.value : k === 'state' ? el.value : LOAN_MAX[k] ? limit(num(String(el.value).replace('.', ',')), 0, LOAN_MAX[k]) : limit(num(el.value), 0, 1e9); save(); render(); },
+  fund: el => { const k = el.dataset.k; data.funding[k] = el.type === 'checkbox' ? el.checked : k === 'date' ? el.value : k === 'zve' && !el.value.trim() ? '' : limit(num(el.value), 0, 1e9); save(); render(); },
   todo: el => { const p = proj(); p.done = p.done || {}; if (el.checked) p.done[el.dataset.k] = true; else delete p.done[el.dataset.k]; save(); render(); },
   notes: el => { proj().notes = el.value; save(); },
   handover: el => { proj().handover = el.value; save(); render(); },
@@ -2097,10 +2130,12 @@ async function boot() {
   document.body.insertAdjacentHTML('beforeend', `<div id="app"><nav><div class="brand"><b>${APPNAME}</b><small id="pname"></small></div><div id="nav"></div><p class="foot">© 2026 Michael Gieser – Osteel</p></nav><main id="main"></main></div>`);
   if (IS_DEMO) document.body.insertAdjacentHTML('afterbegin', '<div class="demo">Demo mit erfundenen Daten – probier alles aus.</div>');
   let saved = null; try { saved = await store.get('data'); } catch (e) {}
-  data = normalize(saved || (IS_DEMO ? demoData() : null));
+  // beim letzten Schließen noch nicht fertig gespeichert? Dann gilt der Merker.
+  let notfall = null; try { notfall = JSON.parse(localStorage.getItem(NOTFALL)); } catch (e) {}
+  data = normalize(notfall || saved || (IS_DEMO ? demoData() : null));
   for (const ref of photoRefs(data)) { const v = await store.get(ref); if (v) photoCache.set(ref, v); }
-  resetUndo(); winBase = winCanon(data);
-  if (!saved) await flushSave();
+  resetUndo(); winBase = winCanon(notfall && saved ? saved : data); // mit Merker gilt der gespeicherte Stand als alt
+  if (!saved || notfall) await flushSave();
   document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const [n, arg] = el.dataset.act.split(/:(.*)/s); if (ACTS[n]) ACTS[n](arg === undefined ? el : arg, e); });
   document.addEventListener('change', e => { const el = e.target.closest('[data-ch]'); if (el && CHG[el.dataset.ch]) CHG[el.dataset.ch](el); });
   document.addEventListener('input', e => { const el = e.target.closest('[data-ch][data-live]'); if (el) CHG[el.dataset.ch](el); });
@@ -2116,7 +2151,7 @@ async function boot() {
     if (e.key === 'Escape') { draft = null; sel = null; tool = 'select'; render(); }
   });
   let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (page === 'plan') draw(); else if (page === 'd3') draw3d(); else if (PAGES[page + 'After']) PAGES[page + 'After'](); }, 100); });
-  window.addEventListener('pagehide', () => { if (saveTimer) flushSave(); });
+  window.addEventListener('pagehide', () => { if (!saveTimer) return; try { localStorage.setItem(NOTFALL, JSON.stringify(data)); } catch (e) {} flushSave(); });
   if (SECOND) { NZ = {}; page = (() => { try { return localStorage.getItem(LS_PREFIX + 'fensterSicht') || 'd3'; } catch (e) { return 'd3'; } })(); document.title += ' – Fenster 2'; }
   render(); fitView(); fit3d();
   if (page === 'd3') draw3d();
@@ -2610,7 +2645,7 @@ PAGES.gen = () => {
   if (genStep === 3) body = card('Darf es etwas mehr sein?', (isMulti(w) ? `<p class="muted">Beim ${BTYPES[w.btype]} zählen ${btypeOf(w) === 'mfh' ? 'nur Aufzug' : 'nur Terrasse'}.</p>` : '') + `<div class="form">${Object.entries(EXTRAS).filter(([k]) => !isMulti(w) || k === (btypeOf(w) === 'mfh' ? 'aufzug' : 'terrasse')).map(([k, e]) => `<label class="ck"><input type="checkbox" data-ch="gx" data-k="${k}"${w.extras[k] ? ' checked' : ''}> ${e[0]}${e[1] ? ` <small class="muted">ca. ${eur(e[1])}</small>` : ''}</label>`).join('')}</div>`);
   if (genStep === 4) {
     genList = proposals(w).map(L => ({ L, f: proposalFacts(w, L) }));
-    body = genList.length ? `<div class="props">${genList.map((x, i) => card(`Vorschlag ${i + 1} · ${fmt(x.L.W, 1)} × ${fmt(x.L.D, 1)} m`, `<div class="two">${x.f.p.floors.map((fl, k) => `<div><small class="muted">${fl.name}</small><div class="mini"><canvas id="g${i}_${k}"></canvas></div></div>`).join('')}</div><p><b>${fmt(x.f.living, 0)} m² Wohnfläche</b> · ca. ${eur(x.f.cost)} · Wohn-Note ${x.f.score}</p>${x.f.notes.map(n => `<p class="warn">${esc(n)}</p>`).join('')}<button class="btn primary" data-act="gTake" data-i="${i}">✔ Diesen Plan erstellen</button>`)).join('')}</div>` : card('', '<p>Mit diesen Wünschen finde ich keinen Grundriss. Weniger Zimmer, mehr Stockwerke oder keine Extras probieren.</p>');
+    body = genList.length ? `<div class="props">${genList.map((x, i) => card(`Vorschlag ${i + 1} · ${fmt(x.L.W, 1)} × ${fmt(x.L.D, 1)} m`, `<div class="two">${x.f.p.floors.map((fl, k) => `<div><small class="muted">${esc(fl.name)}</small><div class="mini"><canvas id="g${i}_${k}"></canvas></div></div>`).join('')}</div><p><b>${fmt(x.f.living, 0)} m² Wohnfläche</b> · ca. ${eur(x.f.cost)} · Wohn-Note ${x.f.score}</p>${x.f.notes.map(n => `<p class="warn">${esc(n)}</p>`).join('')}<button class="btn primary" data-act="gTake" data-i="${i}">✔ Diesen Plan erstellen</button>`)).join('')}</div>` : card('', '<p>Mit diesen Wünschen finde ich keinen Grundriss. Weniger Zimmer, mehr Stockwerke oder keine Extras probieren.</p>');
   }
   return title('Bauplan-Automat', 'Grundstück und Wünsche rein – fertiger Plan raus.') +
     `<div class="row">${GSTEPS.map((s, i) => `<button class="chip${genStep === i ? ' on' : ''}" data-act="gStep" data-i="${i}">${i + 1}. ${s}</button>`).join('')}<button class="chip dice${genStep === 5 ? ' on' : ''}" data-act="roll">🎲 Zufallshaus</button></div>` + (genStep === 5 ? diceView() : body) +
@@ -2658,7 +2693,7 @@ Object.assign(ACTS, {
   }
 });
 Object.assign(CHG, {
-  gw: el => { const w = wish(), k = el.dataset.k; w[k] = el.type === 'checkbox' ? el.checked : ['shape', 'free', 'south', 'style', 'wall', 'btype'].includes(k) ? el.value : k === 'grz' || k === 'floors' ? num(el.value.replace('.', ',')) : ['kids', 'office', 'guest'].includes(k) ? roomCount(el.value) : Math.max(0, num(el.value)); save(true); render(); },
+  gw: el => { const w = wish(), k = el.dataset.k; w[k] = el.type === 'checkbox' ? el.checked : ['shape', 'free', 'south', 'style', 'wall', 'btype'].includes(k) ? el.value : k === 'grz' || k === 'floors' ? num(el.value.replace('.', ',')) : ['kids', 'office', 'guest'].includes(k) ? roomCount(el.value) : k === 'pw' || k === 'pd' ? limit(num(el.value), 8, 200) : k === 'pw2' ? limit(num(el.value), 6, 200) : Math.max(0, num(el.value)); save(true); render(); },
   gx: el => { const w = wish(); w.extras[el.dataset.k] = el.checked; save(true); render(); }
 });
 
@@ -2740,7 +2775,7 @@ PAGES.statik = () => {
   const roof = card('Dach', r ? table(['Was', 'Ergebnis'], [['Schnee auf dem Dach', fmt(r.s, 2) + ' kN/m²'], ['Wind auf die Fläche', fmt(r.w, 2) + ' kN/m²'], ['Sparrenabstand', '75 cm'], ['Freie Sparrenlänge', fmt(r.l, 2) + ' m' + (r.purlin ? ' (mit Mittelpfette)' : '')], ['Sparren (Nadelholz C24)', r.section ? `<b>${r.section.b} × ${r.section.h} cm</b> (${fmt(r.section.use * 100, 0)} % ausgenutzt)` : 'zu groß – Statiker']]) : '<p>Flachdach: die oberste Decke trägt das Dach (siehe Decke). Schneesack an Aufbauten prüft der Statiker.</p>');
   const s = st.slab;
   const deck = card('Geschossdecke (Stahlbeton)', (s.l > 6 ? '<p class="warn">Über 6 m Spannweite: Unterzug oder Stütze mit dem Statiker klären.</p>' : '') + table(['Was', 'Ergebnis'], [['Größte Spannweite', fmt(s.l, 2) + ' m'], ['Deckendicke', `<b>${fmt(s.h * 100, 0)} cm</b>`], ['Last mit Sicherheiten', fmt(s.qd, 1) + ' kN/m²'], ['Stahl unten mindestens', `${fmt(s.as, 2)} cm²/m → <b>${s.mat}</b>`]]));
-  const lin = card('Stürze (größte Öffnung je Geschoss)', table(['Geschoss', 'Öffnung', 'Last', 'Vorschlag'], st.lintels.map(x => [x.floor, fmt(x.width, 2) + ' m', fmt(x.line, 1) + ' kN/m', x.type])) + (c.wall === 'zwei' ? '<p class="muted small">Verblendschale: Klinker-Fertigsturz oder Abfangung aus Edelstahl über jeder breiten Öffnung.</p>' : ''));
+  const lin = card('Stürze (größte Öffnung je Geschoss)', table(['Geschoss', 'Öffnung', 'Last', 'Vorschlag'], st.lintels.map(x => [esc(x.floor), fmt(x.width, 2) + ' m', fmt(x.line, 1) + ' kN/m', x.type])) + (c.wall === 'zwei' ? '<p class="muted small">Verblendschale: Klinker-Fertigsturz oder Abfangung aus Edelstahl über jeder breiten Öffnung.</p>' : ''));
   const wall = card('Tragende Außenwand (unten)', table(['Was', 'Ergebnis'], [['Last je Meter Wand', fmt(st.NEd, 0) + ' kN/m'], ['Wand kann etwa tragen', fmt(st.NRd, 0) + ' kN/m'], ['Ausnutzung', `<b>${fmt(st.NEd / st.NRd * 100, 0)} %</b>${st.NEd > st.NRd ? ' – zu viel!' : ''}`]]) + '<p class="muted small">Porenbeton Festigkeitsklasse 4 mit Dünnbettmörtel angenommen.</p>');
   const found = card('Fundament', st.width ? table(['Was', 'Ergebnis'], [['Baugrund', SOILS[c.soil][0] + ' (' + st.sigma + ' kN/m² angenommen)'], ['Streifenfundament mindestens', `<b>${fmt(st.width * 100, 0)} cm breit</b>`], ['Frostfrei bis', '80 cm Tiefe']]) : '<p class="warn">Moor oder Torf: hier reicht kein normales Fundament. Baugrundgutachten holen – oft sind Pfähle nötig.</p>') +
     (c.soil === 'klei' ? '<p class="warn">Klei und Marsch setzen sich. Vor dem Bauen unbedingt ein Baugrundgutachten.</p>' : '');
@@ -2844,7 +2879,7 @@ PAGES.beton = () => {
   const quick = card('Schnellrechner', `<div class="form"><label>Was?<select data-ch="bq" data-k="art">${opt([['platte', 'Platte / Fundament (L × B × D)'], ['rund', 'Rundes Punktfundament (Tiefe × Durchmesser)']], betonCalc.art)}</select></label>${betonCalc.art === 'rund' ? field('Tiefe (m)', 'bq', betonCalc.l, 'text', 'data-k="l"') + field('Durchmesser (m)', 'bq', betonCalc.b, 'text', 'data-k="b"') : field('Länge (m)', 'bq', betonCalc.l, 'text', 'data-k="l"') + field('Breite (m)', 'bq', betonCalc.b, 'text', 'data-k="b"') + field('Dicke (m)', 'bq', betonCalc.d, 'text', 'data-k="d"')}${field('Anzahl', 'bq', betonCalc.n, 'text', 'data-k="n"')}</div><div class="kpis">${kpi('Rauminhalt', fmt(q.net, 2) + ' m³')}${kpi('Bestellen', fmt(q.order, 2) + ' m³', 'mit 7 % Zuschlag')}${kpi('Fahrmischer', q.mischer, 'je 8 m³')}${kpi('Oder Säcke 25 kg', fmt(q.sack, 0), 'ca. 12,5 l je Sack')}</div>`);
   if (!b || !b.rows.length) return head + quick;
   const kp = `<div class="kpis">${kpi('Beton', fmt(b.sum.m3, 1) + ' m³', Math.ceil(b.sum.m3 / 8) + ' Fahrmischer')}${kpi('Betonstahl', fmt(b.sum.kg / 1000, 1) + ' t')}${kpi('Schalung', fmt(b.sum.schal, 0) + ' m²')}${kpi('Rohbau-Beton ca.', eur(b.cost), 'Material und Einbau')}</div>`;
-  const list = card('Bestellliste', table(['Bauteil', 'Güte', 'Beton m³', 'Stahl kg', 'Schalung m²', 'Maße'], b.rows.map(r => [r.name, r.klasse, fmt(r.m3, 1), fmt(r.kg, 0), fmt(r.schal, 0), r.note])) + '<button class="btn" data-act="betonPrint">🖨 Bestellliste drucken</button>');
+  const list = card('Bestellliste', table(['Bauteil', 'Güte', 'Beton m³', 'Stahl kg', 'Schalung m²', 'Maße'], b.rows.map(r => [esc(r.name), r.klasse, fmt(r.m3, 1), fmt(r.kg, 0), fmt(r.schal, 0), r.note])) + '<button class="btn" data-act="betonPrint">🖨 Bestellliste drucken</button>');
   const price = card('Deine Preise', `<div class="form">${field('Beton € je m³', 'bp', pr.m3, 'text', 'data-k="m3"')}${field('Stahl € je kg (verlegt)', 'bp', pr.kg, 'text', 'data-k="kg"')}${field('Schalung € je m²', 'bp', pr.schal, 'text', 'data-k="schal"')}</div><p class="muted small">Diese Summe ist eine Gegenrechnung für den Rohbau. Sie kommt nicht noch einmal zur Kostenseite dazu.</p>`);
   const tips = card('Auf der Baustelle', '<ul><li>Frisch betonierte Flächen mindestens einige Tage feucht halten und abdecken.</li><li>Unter +5 °C nur mit Winterbau-Maßnahmen betonieren.</li><li>Betondeckung mit Abstandhaltern sichern.</li><li>Bewehrung vor dem Betonieren abnehmen lassen.</li><li>Leerrohre, Grundleitungen und Fundamenterder vorher einlegen und fotografieren.</li></ul>');
   return head + kp + list + quick + price + tips;
@@ -3046,7 +3081,7 @@ function diceView() {
     card(esc(STYLES[p.style].name), `<p>${esc([roofName(p.roof.type), p.roof.cover === 'reet' ? 'Reet' : '', g ? g.n + ' ' + DORMERS[g.type][0] + (g.n > 1 ? 'n' : '') + (g.side === 'beide' ? ' je Seite' : '') : '', ...extras].filter(Boolean).join(' · '))}</p>
       <div class="two"><img class="shot" src="${d.street}" alt="Ansicht von der Straße"><img class="shot" src="${d.garden}" alt="Ansicht vom Garten"></div>
       <p><b>${fmt(d.facts.living, 0)} m² Wohnfläche</b> · ${fmt(d.L.W, 1)} × ${fmt(d.L.D, 1)} m · ca. ${eur(Math.round(d.facts.cost / 1000) * 1000)}</p>${d.facts.notes.map(n => `<p class="warn">${esc(n)}</p>`).join('')}
-      <div class="two">${p.floors.map((f, k) => `<div><small class="muted">${f.name}</small><div class="mini"><canvas id="z${k}"></canvas></div></div>`).join('')}</div>`);
+      <div class="two">${p.floors.map((f, k) => `<div><small class="muted">${esc(f.name)}</small><div class="mini"><canvas id="z${k}"></canvas></div></div>`).join('')}</div>`);
 }
 Object.assign(ACTS, {
   roll: () => rollHouse(),
