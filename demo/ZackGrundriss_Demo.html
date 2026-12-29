@@ -138,7 +138,7 @@ svg.bauz{display:block;max-width:100%;height:auto;border-radius:6px}
 /* ZackGrundriss – eine Datei, offline, ohne Abo. © 2026 Michael Gieser – Osteel */
 const IS_DEMO = !!window.__ZG_DEMO__;
 const APPNAME = 'ZackGrundriss';
-const VERSION = '1.12';
+const VERSION = '1.13';
 const DB_NAME = 'zackgrundriss' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -194,6 +194,7 @@ function normalize(d) {
   for (const p of d.projects) {
     p.name = typeof p.name === 'string' ? p.name : 'Haus';
     if (p.site != null && !(p.site.poly && p.site.poly.length > 2 && Array.isArray(p.site.objects))) delete p.site;
+    if (p.aussen != null) p.aussen = objs(p.aussen).filter(o => ['x', 'y', 'w', 'd'].every(k => isFinite(o[k])) && typeof o.name === 'string');
     p.floors = objs(p.floors); if (!p.floors.length) p.floors = [newFloor('Erdgeschoss')];
     for (const k of ['xray', 'defects', 'offers']) if (p[k] != null) p[k] = objs(p[k]);
     if (p.extra != null) p.extra = Array.isArray(p.extra) ? p.extra.filter(x => x != null) : [];
@@ -397,6 +398,7 @@ function fitView() {
   if (!cv) return; const f = floor(), pts = [];
   for (const w of f.walls) pts.push({ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
   for (const i of f.items) pts.push(...itemPts(i));
+  for (const o of aussenAuf(proj(), floorIx)) pts.push(...aussenEcken(o));
   const W = cv.clientWidth, H = cv.clientHeight;
   if (dimsOn() && f.walls.length) { const b = bounds({ floors: [f] }), m = DIM_OFF[2] + 0.45; pts.push({ x: b.x0 - m, y: b.y0 - m }, { x: b.x1 + m, y: b.y1 + m }); }
   if (!pts.length) { view.s = 55; view.x = W / 2 - 5 * 55; view.y = H / 2 - 4 * 55; return draw(); }
@@ -424,16 +426,18 @@ function draw() {
     for (let y = Math.ceil(-view.y / view.s / st) * st; y * view.s + view.y < H; y += st) { const sy = Math.round(y * view.s + view.y) + .5; cx.moveTo(0, sy); cx.lineTo(W, sy); }
     cx.stroke();
   }
-  if (proj().site && floorIx === 0) paintSite(cx, proj().site, toScr, { ink: css('--muted') });
+  if (proj().site && floorIx === 0) paintSite(cx, proj().site, toScr, { ink: css('--muted'), ohneAussen: true });
+  paintAussen(cx, proj(), floorIx, toScr, css('--ink'), sel && sel.k === 'aussen' ? sel.id : null);
   paintPlan(cx, f, toScr, view.s, { ink: css('--ink'), room: css('--room'), muted: css('--muted'), sel, rooms: true, dims: true, chains: dimsOn(), items: true, elec: true, xray: true });
+  paintAussenText(cx, proj(), floorIx, toScr, css('--ink'), css('--paper'));
   if (showTruss) paintTruss(cx, toScr, view.s);
   if (overlay) overlay(cx);
   if (draft) {
     cx.strokeStyle = '#12707a'; cx.fillStyle = '#12707a'; cx.lineWidth = 2; cx.setLineDash([6, 4]);
     const a = toScr(draft), b = toScr(mouse);
-    if (tool === 'room') cx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y); else { cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); }
+    if (tool === 'room' || tool === 'aussen') cx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y); else { cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); }
     cx.setLineDash([]); cx.font = '600 13px sans-serif'; cx.textAlign = 'left';
-    cx.fillText(tool === 'room' ? fmt(Math.abs(mouse.x - draft.x)) + ' × ' + fmt(Math.abs(mouse.y - draft.y)) + ' m' : fmt(dist(draft, mouse)) + ' m', b.x + 12, b.y - 10);
+    cx.fillText(tool === 'room' || tool === 'aussen' ? fmt(Math.abs(mouse.x - draft.x)) + ' × ' + fmt(Math.abs(mouse.y - draft.y)) + ' m' : fmt(dist(draft, mouse)) + ' m', b.x + 12, b.y - 10);
   }
 }
 /** Zeichnet einen Grundriss – für Bildschirm und Druck */
@@ -508,22 +512,24 @@ function paintPlan(g, f, S, s, o) {
     if (obj && sel.k === 'elec') { const p = S(obj); g.beginPath(); g.arc(p.x, p.y, 12, 0, 7); g.stroke(); }
   }
 }
-function selObj() { if (!sel) return null; const f = floor(); const list = { wall: f.walls, item: f.items, open: f.openings, elec: f.elec, room: f.labels }[sel.k]; return list ? list.find(x => x.id === sel.id) : null; }
+function selObj() { if (!sel) return null; const f = floor(); if (sel.k === 'aussen') return aussenAlle(proj()).find(x => x.id === sel.id) || null; const list = { wall: f.walls, item: f.items, open: f.openings, elec: f.elec, room: f.labels }[sel.k]; return list ? list.find(x => x.id === sel.id) : null; }
 function hit(p) {
   const f = floor(), tol = 9 / view.s;
   for (const e of f.elec) if (dist(p, e) < tol) return { k: 'elec', id: e.id };
   for (const o of f.openings) { const w = visibleWalls(f).find(w => w.id === o.wall); if (w) { const pr = wallProj(p, w); if (pr.d < w.t / 2 + tol && Math.abs(pr.s - o.pos) < o.w / 2) return { k: 'open', id: o.id }; } }
   for (let i = f.items.length - 1; i >= 0; i--) if (inPoly(p, itemPts(f.items[i]))) return { k: 'item', id: f.items[i].id };
   for (const w of visibleWalls(f)) if (wallProj(p, w).d < w.t / 2 + tol) return { k: 'wall', id: w.id };
+  const oben = aussenTreffer(p, true); if (oben) return oben;   /* auf dem Dach: liegt über den Räumen */
   const r = findRooms(f).find(r => inPoly(p, r.poly));
   if (r) { let l = r.label; if (!l) { l = { id: uid(), x: r.center.x, y: r.center.y, name: '', type: '', mat: '' }; f.labels.push(l); r.label = l; } return { k: 'room', id: l.id }; }
-  return null;
+  return aussenTreffer(p);
 }
 function addWall(a, b, t) { if (dist(a, b) < 0.1) return null; const w = { id: uid(), x1: a.x, y1: a.y, x2: b.x, y2: b.y, t: t || defaultT(), status: proj().kind === 'umbau' ? 'neu' : 'bestand', load: false }; floor().walls.push(w); return w; }
 let wallT = 0.115;
 const defaultT = () => wallT;
 function removeSel() {
   const f = floor(); if (!sel) return;
+  if (sel.k === 'aussen') aussenWeg(sel.id);
   if (sel.k === 'wall') { f.walls = f.walls.filter(w => w.id !== sel.id); f.openings = f.openings.filter(o => o.wall !== sel.id); proj().xray = proj().xray.filter(x => x.wall !== sel.id); }
   if (sel.k === 'item') f.items = f.items.filter(x => x.id !== sel.id);
   if (sel.k === 'open') f.openings = f.openings.filter(x => x.id !== sel.id);
@@ -554,6 +560,7 @@ function bindCanvas(el) {
     if (overlay && overlay.click && overlay.click(p)) return;
     if (tool === 'wall') { const q = snap(p, null, draft); if (!draft) draft = q; else { const w = addWall(draft, q); if (w) { save(); draft = q.snapped ? null : q; } else draft = null; } mouse = q; }
     else if (tool === 'room') { draft = snap(p); mouse = draft; drag = { k: 'room' }; }
+    else if (tool === 'aussen') { draft = { x: grid(p.x), y: grid(p.y) }; mouse = draft; drag = { k: 'aussen' }; }
     else if (tool === 'open') placeOpening(p);
     else if (tool === 'item') { const it = newItem(placeType, grid(p.x), grid(p.y)); autoAlign(floor(), it); floor().items.push(it); sel = { k: 'item', id: it.id }; tool = 'select'; save(); renderEditorSide(); }
     else if (tool === 'elec') { const e2 = { id: uid(), type: elecType, x: p.x, y: p.y }; floor().elec.push(e2); sel = { k: 'elec', id: e2.id }; save(); renderEditorSide(); }
@@ -563,7 +570,7 @@ function bindCanvas(el) {
       const o = selObj();
       if (o && sel.k === 'wall') { const end = dist(p, { x: o.x1, y: o.y1 }) < 10 / view.s ? 1 : dist(p, { x: o.x2, y: o.y2 }) < 10 / view.s ? 2 : 0; if (end) { drag = { k: 'end', o, end }; return; } }
       sel = hit(p); const n = selObj();
-      if (n && sel.k === 'item') drag = { k: 'item', o: n, dx: n.x - p.x, dy: n.y - p.y };
+      if (n && (sel.k === 'item' || sel.k === 'aussen')) drag = { k: 'item', o: n, dx: n.x - p.x, dy: n.y - p.y };
       else if (n && sel.k === 'elec') drag = { k: 'item', o: n, dx: 0, dy: 0 };
       else if (n && sel.k === 'open') drag = { k: 'open', o: n };
       else if (n && sel.k === 'wall') drag = { k: 'wall', o: n, p, o0: J(n), links: linked(n) };
@@ -575,7 +582,7 @@ function bindCanvas(el) {
   cv.onpointermove = e => {
     const s = pos(e); if (pts.has(e.pointerId)) pts.set(e.pointerId, s);
     if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; view.s = clamp(pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / (pinch.d || 1), 12, 220); view.x = (a.x + b.x) / 2 - pinch.w.x * view.s; view.y = (a.y + b.y) / 2 - pinch.w.y * view.s; return draw(); }
-    const p = toWorld(s.x, s.y); mouse = tool === 'wall' || tool === 'room' || tool === 'measure' ? snap(p, null, tool === 'wall' ? draft : null) : p;
+    const p = toWorld(s.x, s.y); mouse = tool === 'aussen' ? { x: grid(p.x), y: grid(p.y) } : tool === 'wall' || tool === 'room' || tool === 'measure' ? snap(p, null, tool === 'wall' ? draft : null) : p;
     if (!drag) { if (draft) draw(); return; }
     if (drag.k === 'pan') { view.x = drag.x + s.x - drag.s.x; view.y = drag.y + s.y - drag.s.y; }
     else if (drag.k === 'item') { drag.o.x = grid(p.x + drag.dx); drag.o.y = grid(p.y + drag.dy); drag.moved = true; }
@@ -591,6 +598,7 @@ function bindCanvas(el) {
   };
   const up = e => {
     pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+    if (drag && drag.k === 'aussen' && draft) { const a = draft, b = mouse; drag = null; draft = null; if (e.type !== 'pointercancel') aussenNeu(a, b); return draw(); }
     if (drag && drag.k === 'room' && draft) {
       const a = draft, b = mouse;
       if (Math.abs(a.x - b.x) > 0.5 && Math.abs(a.y - b.y) > 0.5) { addRect(a.x, a.y, b.x, b.y); draft = null; save(); }
@@ -721,17 +729,16 @@ function buildMesh(p = proj()) {
     if (p.site.garden) { const Q = p.site.poly, maxY = Math.max(...Q.map(q => q.y)); Q.forEach((a, i) => { const e = Q[(i + 1) % Q.length], l = Math.hypot(e.x - a.x, e.y - a.y); if ((Math.abs(a.y - maxY) < 0.5 && Math.abs(e.y - maxY) < 0.5) || l < 0.5) return; prism(solid, rectPts((a.x + e.x) / 2, (a.y + e.y) / 2, l, 0.5, Math.atan2(e.y - a.y, e.x - a.x) * 180 / Math.PI), 0, 1.0, tx('#4d7038', 11)); flat(rectPts((a.x + e.x) / 2, (a.y + e.y) / 2, l, 0.5, Math.atan2(e.y - a.y, e.x - a.x) * 180 / Math.PI), 1.0, tx('#5a8043', 11)); }); }
     for (const o of p.site.objects) {
       const P = rectPts(o.x + o.w / 2, o.y + o.d / 2, o.w, o.d, 0), post = (x, z, h) => prism(solid, rectPts(x, z, 0.12, 0.12, 0), 0, h, rgb('#6b6f75'));
-      if (o.type === 'terrace') flat(P, 0.015, tx('#b08f6a', 7));
-      else if (o.type === 'path') flat(P, 0.012, tx('#bdb8ae', 6));
+      if (AUSSEN[o.type]) continue;
+      if (o.type === 'path') flat(P, 0.012, tx('#bdb8ae', 6));
       else if (o.type === 'tree') treeMesh(o, solid, prism);
       else if (o.type === 'pool') { flat(rectPts(o.x + o.w / 2, o.y + o.d / 2, o.w + 0.6, o.d + 0.6, 0), 0.008, tx('#d9d4ca', 6)); flat(P, 0.016, tx('#3f9fd0', 8)); }
-      else if (o.type === 'roofterrace' && p.floors.length > 1 && cam.all && !cam.cut) { const h = p.floors[0].height + 0.05, rail = rgb('#7d848b'), left = o.x + o.w / 2 < 0, side = o.y > -0.5; prism(solid, P, h, h + 0.2, rgb('#e4e2dd')); for (const [cx, cy, bw, bd] of [[o.x + o.w / 2, o.y, o.w, 0.05], [o.x + o.w / 2, o.y + o.d, o.w, 0.05], ...(side ? [[left ? o.x : o.x + o.w, o.y + o.d / 2, 0.05, o.d]] : [[o.x, o.y + o.d / 2, 0.05, o.d], [o.x + o.w, o.y + o.d / 2, 0.05, o.d]])]) { prism(solid, rectPts(cx, cy, bw, bd, 0), h + 1.15, h + 1.2, rail); prism(glass, rectPts(cx, cy, bw, bd, 0), h + 0.25, h + 1.1, rgb('#8fc4e0')); } }
       else if (o.type === 'pergola') { for (const x of [o.x + 0.1, o.x + o.w - 0.1]) for (const y of [o.y + 0.1, o.y + o.d - 0.1]) post(x, y, 2.45); for (let x = o.x + 0.1; x < o.x + o.w; x += 0.5) prism(solid, rectPts(x, o.y + o.d / 2, 0.08, o.d, 0), 2.45, 2.57, rgb('#cfc9bd')); }
       else if (o.type === 'garage') { { const gc = styleOf(p) ? styleOf(p).wall : '#cfcac0'; prism(solid, P, 0, 2.6, tx(gc, wallMat(p, gc))); } prism(solid, rectPts(o.x + o.w / 2, o.y + o.d / 2, o.w + 0.2, o.d + 0.2, 0), 2.6, 2.75, rgb('#4a4f55')); prism(solid, rectPts(o.x + o.w / 2, o.y + o.d, o.w - 0.5, 0.06, 0), 0, 2.2, rgb('#8d949b')); }
       else if (o.type === 'carport' || o.type === 'canopy') { const h = o.type === 'carport' ? 2.4 : 2.5; prism(solid, P, h, h + 0.14, rgb('#4a4f55')); for (const x of [o.x + 0.1, o.x + o.w - 0.1]) { post(x, o.y + o.d - 0.1, h); if (o.type === 'carport') post(x, o.y + 0.1, h); } }
-      else if (o.type === 'balcony' && p.floors.length > 1 && cam.all && !cam.cut) { const h = p.floors[0].height + 0.25; prism(solid, P, h - 0.16, h, rgb('#b9bdc2')); prism(solid, rectPts(o.x + o.w / 2, o.y + 0.04, o.w, 0.06, 0), h, h + 1.0, rgb('#7d848b')); for (const x of [o.x + 0.04, o.x + o.w - 0.04]) prism(solid, rectPts(x, o.y + o.d / 2, 0.06, o.d, 0), h, h + 1.0, rgb('#7d848b')); }
     }
   }
+  aussenMesh(p, solid, glass, tri, prism);
   const b = bounds(p);
   quad(solid, [b.x0 - 450, -0.035, b.y0 - 450], [b.x1 + 450, -0.035, b.y0 - 450], [b.x1 + 450, -0.035, b.y1 + 450], [b.x0 - 450, -0.035, b.y1 + 450], tx('#8cb564', 5));
   return { solid: new Float32Array(solid), glass: new Float32Array(glass) };
@@ -1299,7 +1306,8 @@ function costs(p = proj()) {
   let sum = rows.reduce((s, r) => s + r.sum, 0);
   const extra = (key, name, price) => { rows.push({ group: 'Extras', key, name, unit: 'fest', n: 1, price, sum: price }); sum += price; };
   for (const k of p.extras || []) if (EXTRAS[k] && EXTRAS[k][1] && !(k === 'carport' && p.extras.includes('garage'))) extra('x_' + k, EXTRAS[k][0], EXTRAS[k][1]);
-  const terr = p.site ? p.site.objects.filter(o => o.type === 'terrace').reduce((s, o) => s + o.w * o.d, 0) : 0; if (terr) extra('x_terr', 'Terrasse ' + fmt(terr, 0) + ' m²', Math.round(terr * 150));
+  const terr = aussenAlle(p).filter(o => o.type === 'terrace').reduce((s, o) => s + o.w * o.d, 0); if (terr) extra('x_terr', 'Terrasse ' + fmt(terr, 0) + ' m²', Math.round(terr * AUSSEN.terrace.preis));
+  for (const art of ['balcony', 'roofterrace']) { const m2 = (p.aussen || []).filter(o => o.type === art).reduce((s, o) => s + o.w * o.d, 0); if (m2) extra('x_' + art, AUSSEN[art].name + ' ' + fmt(m2, 1) + ' m²', Math.round(m2 * AUSSEN[art].preis)); }
   const dg = !umbau && dormers(p); if (dg) extra('x_gauben', dg.n + ' × ' + DORMERS[dg.type][0], dg.n * DORMERS[dg.type][1]);
   if (p.cellar && !umbau && q.slab) extra('x_cellar', 'Keller', Math.round(q.slab * 650));
   if (!umbau && sum > 0 && num(data.prices.planning) > 0) { const s = sum * num(data.prices.planning) / 100; rows.push({ group: 'Planung', key: 'planning', name: 'Architekt, Statik, Genehmigung (%)', unit: '%', n: num(data.prices.planning), price: num(data.prices.planning), sum: s }); sum += s; }
@@ -1527,6 +1535,8 @@ PAGES.plan = () => `
 </div>`;
 function sideHtml() {
   const f = floor(), o = selObj();
+  if (tool === 'aussen') return aussenSeite(null);
+  if (o && sel.k === 'aussen') return aussenSeite(o);
   if (tool === 'item') return `<h3>Möbel wählen</h3><p class="muted">Antippen, dann in den Plan tippen.</p>${Object.entries(CAT).map(([g, l]) => `<h4>${g}</h4><div class="grid2">${Object.entries(l).map(([k, c]) => `<button class="chip${placeType === k ? ' on' : ''}" data-act="pick" data-k="${k}">${c[0]}</button>`).join('')}</div>`).join('')}`;
   if (tool === 'open') return `<h3>Tür oder Fenster</h3><p class="muted">Auf eine Wand tippen. Die Tür geht zu der Seite auf, auf der du tippst.</p>${Object.entries(WIN_PRESETS).map(([k, p]) => `<button class="chip wide${openPreset === k ? ' on' : ''}" data-act="preset" data-k="${k}">${p[0]} · ${fmt(p[1])} × ${fmt(p[2])} m</button>`).join('')}`;
   if (tool === 'elec') return `<h3>Strom</h3><p class="muted">In den Plan tippen. Oder unter „Strom“ alles automatisch setzen lassen.</p>${Object.entries(ELEC).map(([k, e]) => `<button class="chip wide${elecType === k ? ' on' : ''}" data-act="elecType" data-k="${k}"><i class="dot" style="background:${e[1]}"></i>${e[0]}</button>`).join('')}`;
@@ -1607,16 +1617,17 @@ Object.assign(ACTS, {
   undo: () => undo(true), redo: () => undo(false), fit: () => fitView(),
   stage: el => { stage = el.dataset.k; sel = null; roomCache.clear(); render(); },
   del: () => removeSel(),
-  rot: () => { const o = selObj(); o.rot = ((o.rot || 0) + 90) % 360; save(); drawAll(); },
+  rot: () => { const o = selObj(); if (sel.k === 'aussen') [o.w, o.d] = [o.d, o.w]; else o.rot = ((o.rot || 0) + 90) % 360; save(); drawAll(); },
   dup: () => { const o = selObj(); const n = Object.assign(J(o), { id: uid(), x: o.x + 0.3, y: o.y + 0.3 }); floor().items.push(n); sel = { k: 'item', id: n.id }; save(); drawAll(); },
   hinge: () => { const o = selObj(); o.hinge = o.hinge ? 0 : 1; save(); draw(); },
   swing: () => { const o = selObj(); o.swing = -(o.swing || 1); save(); draw(); },
   floorAdd: () => {
+    aussenStockwerkNeu(proj());
     const p = proj(), below = p.floors[p.floors.length - 1], f = newFloor(p.floors.length === 1 ? 'Obergeschoss' : p.floors.length === 2 ? 'Dachgeschoss' : 'Stockwerk ' + (p.floors.length + 1));
     f.walls = visibleWalls(below).filter(w => isOuter(below, w)).map(w => Object.assign(J(w), { id: uid() }));
     p.floors.push(f); floorIx = p.floors.length - 1; save(); render(); fitView(); toast('Außenwände wurden übernommen.');
   },
-  floorDel: async () => { if (!await confirmBox('Stockwerk „' + esc(floor().name) + '“ mit allem löschen?', 'Löschen')) return; const p = proj(), ids = floor().walls.map(w => w.id); p.floors.splice(floorIx, 1); p.xray = p.xray.filter(x => !ids.includes(x.wall)); floorIx = 0; sel = null; save(); render(); },
+  floorDel: async () => { if (!await confirmBox('Stockwerk „' + esc(floor().name) + '“ mit allem löschen?', 'Löschen')) return; const p = proj(), ids = floor().walls.map(w => w.id); aussenStockwerkWeg(p, floorIx); p.floors.splice(floorIx, 1); p.xray = p.xray.filter(x => !ids.includes(x.wall)); floorIx = 0; sel = null; save(); render(); },
   bgLoad: async () => {
     const file = await pickFile('image/*'); if (!file) return;
     const ref = await savePhoto(await shrinkImage(file, 2200)); floor().bg = { ref, x: 0, y: 0, w: 14 }; save(); render(); fitView();
@@ -1960,7 +1971,9 @@ function planShapes(f, o = {}) {
   const mitte = new Map(findRooms(f).map(r => [r, raumPos(f, r)]));
   for (const r of findRooms(f)) { texts.push({ x: mitte.get(r).x, y: mitte.get(r).y - 0.12, text: r.name, size: Math.min(0.22, Math.max(0.12, (Math.max(...r.poly.map(q => q.x)) - Math.min(...r.poly.map(q => q.x)) - 0.15) / (r.name.length * 0.54))), layer: 'TEXT' }, { x: mitte.get(r).x, y: mitte.get(r).y + 0.18, text: fmt(r.area) + ' m2', size: 0.16, layer: 'TEXT' }); }
   const site = o.site && f === proj().floors[0] && proj().site;
-  if (site) { poly(site.poly, 'GRUND'); for (const ob of site.objects) { poly(rectPts(ob.x + ob.w / 2, ob.y + ob.d / 2, ob.w, ob.d, 0), 'GRUND'); texts.push({ x: ob.x + ob.w / 2, y: ob.y + ob.d / 2, text: ob.name, size: 0.22, layer: 'GRUND' }); } }
+  if (site) { poly(site.poly, 'GRUND'); for (const ob of site.objects.filter(ob => !AUSSEN[ob.type])) { poly(rectPts(ob.x + ob.w / 2, ob.y + ob.d / 2, ob.w, ob.d, 0), 'GRUND'); texts.push({ x: ob.x + ob.w / 2, y: ob.y + ob.d / 2, text: ob.name, size: 0.22, layer: 'GRUND' }); } }
+  const aussen = o.aussen === false ? [] : aussenAuf(proj(), proj().floors.indexOf(f));
+  for (const ob of aussen) { poly(aussenEcken(ob), 'GRUND'); texts.push({ x: ob.x + ob.w / 2, y: ob.y + ob.d / 2, text: ob.name, size: 0.2, layer: 'GRUND' }, { x: ob.x + ob.w / 2, y: ob.y + ob.d / 2 + 0.3, text: fmt(ob.w * ob.d, 1) + ' m2', size: 0.15, layer: 'GRUND' }); }
   /* Maßketten außen und lichte Raummaße */
   const b = bounds({ floors: [f] }), dimmed = o.dims !== false && walls.length;
   if (dimmed) {
@@ -1972,7 +1985,7 @@ function planShapes(f, o = {}) {
   const halb = t => t.text.length * t.size * 0.28, raum = texts.filter(t => t.layer === 'TEXT' || (t.layer === 'MASSE' && !t.angle));
   for (let i = texts.length - 1; i >= 0; i--) { const t = texts[i]; if (t.layer === 'MOEBEL' && raum.some(r => Math.abs(r.x - t.x) < halb(r) + halb(t) && Math.abs(r.y - t.y) < (r.size + t.size) * 0.6)) texts.splice(i, 1); }
   const m = dimmed ? DIM_OFF[2] + 0.45 : 0.6;
-  const xs = site ? site.poly.map(p => p.x) : [], ys = site ? site.poly.map(p => p.y) : [];
+  const rand = [...(site ? site.poly : []), ...aussen.flatMap(aussenEcken)], xs = rand.map(p => p.x), ys = rand.map(p => p.y);
   return { lines, texts, box: { x0: Math.min(b.x0 - m, ...xs), y0: Math.min(b.y0 - m, ...ys), x1: Math.max(b.x1 + m, ...xs), y1: Math.max(b.y1 + m, ...ys) } };
 }
 const PAPER = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841] };
@@ -2072,6 +2085,7 @@ function checkBackup(s) {
     if (p.site != null && !(Array.isArray(p.site.poly) && p.site.poly.every(q => q && fin(q.x, q.y)) && Array.isArray(p.site.objects) && p.site.objects.every(q => q && fin(q.x, q.y, q.w, q.d) && typeof q.name === 'string') && (p.site.build == null || Array.isArray(p.site.build) && p.site.build.every(q => q && fin(q.x, q.y))))) return 'Das Grundstück in der Sicherung ist beschädigt.';
     if (p.build != null && !(typeof p.build === 'object' && (p.build.wall == null || WALLS[p.build.wall]) && (p.build.soil == null || SOILS[p.build.soil]) && (p.build.snow == null || SNOW[p.build.snow]))) return 'Die Angaben zur Bauweise in der Sicherung sind beschädigt.';
     if (p.look != null && !(typeof p.look === 'object' && ['wall', 'top'].every(k => p.look[k] == null || /^#[0-9a-f]{6}$/i.test(p.look[k])))) return 'Die Farben in der Sicherung sind beschädigt.';
+    if (p.aussen != null && !(Array.isArray(p.aussen) && p.aussen.every(q => q && fin(q.x, q.y, q.w, q.d) && typeof q.name === 'string'))) return 'Balkone oder Terrassen in der Sicherung sind beschädigt.';
     if (p.extras != null && !Array.isArray(p.extras)) return 'Die Sicherung ist beschädigt (Extras).';
     for (const f of p.floors) {
       if (!f || !once(f.id)) return 'Ein Stockwerk ist beschädigt oder doppelt.';
@@ -2680,7 +2694,7 @@ function siteFor(w, L, pos, fp) {
 /** Kennzahlen eines Entwurfs */
 function proposalFacts(w, L) {
   const noGable = p => w.extras.giebel && !(p.extras || []).includes('giebel');
-  if (L.multi) w = { ...w, extras: { terrasse: L.t !== 'mfh' && !!w.extras.terrasse } };
+  if (L.multi) w = { ...w, extras: { terrasse: w.extras.terrasse !== false, balkon: w.extras.balkon !== false } };
   const p = buildProject(w, L), cost = buildTotal(p).total, rooms = allRooms(p, 'nachher'), issues = wohnCheck(p);
   const plot = Math.abs(polyArea(plotPoly(w))), built = L.fp.W * L.fp.D + (p.site ? p.site.objects.filter(o => o.type === 'garage' || o.type === 'carport').reduce((s, o) => s + o.w * o.d, 0) : 0);
   const notes = [];
@@ -2688,7 +2702,7 @@ function proposalFacts(w, L) {
   if (!L.pos) notes.push('Passt so nicht aufs Grundstück (Grenzabstände).');
   if (built / plot > num(w.grz) + 0.001) notes.push(`Überbaut ${fmt(built / plot * 100, 0)} % – erlaubt sind ${fmt(num(w.grz) * 100, 0)} %.`);
   if (num(w.budget) > 0 && cost > num(w.budget)) notes.push(`${eur(cost - num(w.budget))} über dem Budget.`);
-  const missing = Object.keys(EXTRAS).filter(k => w.extras[k] && ['garage', 'doppelgarage', 'carport', 'pool', 'terrasse', 'balkon', 'dachterrasse', 'pergola'].includes(k) && !(p.site && p.site.objects.some(o => o.type === { terrasse: 'terrace', balkon: 'balcony', doppelgarage: 'garage', dachterrasse: 'roofterrace' }[k] || o.type === k)));
+  const missing = Object.keys(EXTRAS).filter(k => w.extras[k] && ['garage', 'doppelgarage', 'carport', 'pool', 'terrasse', 'balkon', 'dachterrasse', 'pergola'].includes(k) && !(isMulti(w) && (k === 'terrasse' || k === 'balkon')) && !(p.site && p.site.objects.some(o => o.type === { terrasse: 'terrace', balkon: 'balcony', doppelgarage: 'garage', dachterrasse: 'roofterrace' }[k] || o.type === k)));
   if ((w.extras.garage || w.extras.doppelgarage) && missing.includes('carport')) missing.splice(missing.indexOf('carport'), 1);
   if (missing.length) notes.push('Kein Platz für: ' + missing.map(k => EXTRAS[k][0]).join(', ') + '.');
   if (w.extras.aufzug && L.floors.length === 1) notes.push('Ein Aufzug braucht zwei Geschosse.');
@@ -2712,7 +2726,7 @@ PAGES.gen = () => {
   if (genStep === 0) body = card('Dein Grundstück', `<div class="form">${sel_('Form', 'shape', [['rechteck', 'Rechteck'], ['trapez', 'Trapez (hinten schmaler/breiter)'], ['ecke', 'Mit fehlender Ecke (L-Form)'], ['frei', 'Freie Form (Eckpunkte)']])}${w.shape === 'frei' ? `<label>Eckpunkte in Metern (x,y; x,y …), Straße unten<input data-ch="gw" data-k="free" value="${esc(w.free)}"></label>` : f('Breite an der Straße (m)', 'pw') + f('Tiefe (m)', 'pd')}${w.shape === 'trapez' ? f('Breite hinten (m)', 'pw2') : ''}${w.shape === 'ecke' ? f('Ecke hinten rechts: Breite (m)', 'cw') + f('Ecke hinten rechts: Tiefe (m)', 'cd') : ''}${f('Abstand zur Straße (m)', 'front')}${f('Grenzabstand zu Nachbarn (m)', 'side')}${f('Erlaubte Bebauung (GRZ)', 'grz')}${sel_('Wo ist Süden?', 'south', [['garten', 'hinten im Garten'], ['strasse', 'zur Straße'], ['links', 'links'], ['rechts', 'rechts']])}</div><div class="mini"><canvas id="mPlot"></canvas></div><p class="muted small">Für eine Villa braucht es meist 1.000 m² und mehr.</p><p class="muted small">Abstände und GRZ stehen im Bebauungsplan deiner Gemeinde.</p>`);
   if (genStep === 1) body = card('Wer zieht ein?', `<div class="form">${sel_('Was wird gebaut?', 'btype', Object.entries(BTYPES))}${btypeOf(w) === 'reihen' ? f('Anzahl Häuser', 'units', 'number') : ''}${btypeOf(w) === 'mfh' ? f('Anzahl Wohnungen', 'units', 'number') + f('Geschosse (1–8)', 'mfloors', 'number') + f('Zimmer je Wohnung (2–6)', 'rooms', 'number') + f('Wohnfläche je Wohnung (m²)', 'flatArea') : `${f(isMulti(w) ? 'Personen je Haus' : 'Personen', 'persons')}${count('Kinderzimmer', 'kids')}${count('Arbeitszimmer', 'office')}${count('Gästezimmer', 'guest')}${sel_('Stockwerke', 'floors', [[1, '1 (alles unten)'], [1.5, '1½ (ausgebautes Dach)'], [2, '2 volle Geschosse']])}${f(isMulti(w) ? 'Wunsch-Wohnfläche je Haus (m²)' : 'Wunsch-Wohnfläche (m²)', 'area')}`}${f('Budget € (0 = egal)', 'budget')}</div>${btypeOf(w) === 'mfh' ? '' : ck('Offene Küche zum Wohnen', 'open')}${ck('Altersgerecht (breite Türen, Zimmer unten)', 'access')}${ck('Mit Keller', 'cellar')}`);
   if (genStep === 2) body = `<div class="styles">${Object.entries(STYLES).map(([k, s]) => `<button class="stylecard${w.style === k ? ' on' : ''}" data-act="gStyle" data-k="${k}">${facade(s)}<b>${s.name}</b><small>${s.desc}</small></button>`).join('')}</div>` + card('Wie soll die Außenwand gebaut werden?', `<div class="form">${sel_('Bauweise', 'wall', Object.entries(WALLS).map(([k, v]) => [k, v.name]))}</div>`);
-  if (genStep === 3) body = card('Darf es etwas mehr sein?', (isMulti(w) ? `<p class="muted">Beim ${BTYPES[w.btype]} zählen ${btypeOf(w) === 'mfh' ? 'nur Aufzug' : 'nur Terrasse'}.</p>` : '') + `<div class="form">${Object.entries(EXTRAS).filter(([k]) => !isMulti(w) || k === (btypeOf(w) === 'mfh' ? 'aufzug' : 'terrasse')).map(([k, e]) => `<label class="ck"><input type="checkbox" data-ch="gx" data-k="${k}"${w.extras[k] ? ' checked' : ''}> ${e[0]}${e[1] ? ` <small class="muted">ca. ${eur(e[1])}</small>` : ''}</label>`).join('')}</div>`);
+  if (genStep === 3) body = card('Darf es etwas mehr sein?', (isMulti(w) ? `<p class="muted">Beim ${BTYPES[w.btype]} zählen ${btypeOf(w) === 'mfh' ? 'Aufzug, Terrasse und Balkon' : 'Terrasse und Balkon'}. Balkone und Terrassen kommen vor die Balkontüren.</p>` : '') + `<div class="form">${Object.entries(EXTRAS).filter(([k]) => !isMulti(w) || k === 'terrasse' || k === 'balkon' || (k === 'aufzug' && btypeOf(w) === 'mfh')).map(([k, e]) => `<label class="ck"><input type="checkbox" data-ch="gx" data-k="${k}"${(isMulti(w) && (k === 'terrasse' || k === 'balkon') ? w.extras[k] !== false : w.extras[k]) ? ' checked' : ''}> ${e[0]}${e[1] ? ` <small class="muted">ca. ${eur(e[1])}</small>` : ''}</label>`).join('')}</div>`);
   if (genStep === 4) {
     genList = proposals(w).map(L => ({ L, f: proposalFacts(w, L) }));
     body = genList.length ? `<div class="props">${genList.map((x, i) => card(`Vorschlag ${i + 1} · ${fmt(x.L.W, 1)} × ${fmt(x.L.D, 1)} m`, `<div class="two">${x.f.p.floors.map((fl, k) => `<div><small class="muted">${esc(fl.name)}</small><div class="mini"><canvas id="g${i}_${k}"></canvas></div></div>`).join('')}</div><p><b>${fmt(x.f.living, 0)} m² Wohnfläche</b> · ca. ${eur(x.f.cost)} · Wohn-Note ${x.f.score}</p>${x.f.notes.map(n => `<p class="warn">${esc(n)}</p>`).join('')}<button class="btn primary" data-act="gTake" data-i="${i}">✔ Diesen Plan erstellen</button>`)).join('')}</div>` : card('', '<p>Mit diesen Wünschen finde ich keinen Grundriss. Weniger Zimmer, mehr Stockwerke oder keine Extras probieren.</p>');
@@ -2728,6 +2742,7 @@ function paintSite(g, site, S, o = {}) {
   poly(site.poly); if (o.fill) { g.fillStyle = 'rgba(123,148,104,.18)'; g.fill(); } g.strokeStyle = '#5d7a4a'; g.lineWidth = 2; g.stroke();
   if (site.build) { poly(site.build); g.setLineDash([5, 5]); g.lineWidth = 1; g.strokeStyle = '#b4532f'; g.stroke(); g.setLineDash([]); }
   for (const ob of site.objects || []) {
+    if (o.ohneAussen && AUSSEN[ob.type]) continue;
     if (ob.type === 'tree') { const c = S({ x: ob.x + ob.w / 2, y: ob.y + ob.d / 2 }), e = S({ x: ob.x + ob.w, y: ob.y + ob.d / 2 }); g.beginPath(); g.arc(c.x, c.y, Math.abs(e.x - c.x), 0, Math.PI * 2); g.fillStyle = 'rgba(91,138,67,.35)'; g.fill(); continue; }
     poly(rectPts(ob.x + ob.w / 2, ob.y + ob.d / 2, ob.w, ob.d, 0)); g.fillStyle = { terrace: 'rgba(160,120,80,.35)', pool: 'rgba(70,160,210,.55)', path: 'rgba(150,145,135,.3)', garage: 'rgba(90,100,110,.45)', carport: 'rgba(90,100,110,.25)' }[ob.type] || 'rgba(120,120,120,.2)'; g.fill(); g.strokeStyle = '#556'; g.lineWidth = 1; g.stroke(); const c = S({ x: ob.x + ob.w / 2, y: ob.y + ob.d / 2 }); g.fillStyle = o.ink || '#222'; g.font = '11px sans-serif'; g.textAlign = 'center'; if (ob.type !== 'canopy' && ob.type !== 'pergola') g.fillText(ob.name, c.x, c.y + 4); }
 }
@@ -3576,7 +3591,7 @@ function gardenDeco(p, solid, glass, prism, flat) {
 /** Grasbüschel auf dem Grundstück – nicht unter Haus, Wegen, Terrasse oder Garage */
 function lawnDeco(p, solid, sy) {
   const Q = p.site.poly, xs = Q.map(v => v.x), ys = Q.map(v => v.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), b = bounds(p);
-  const busy = p.site.objects.filter(o => o.type !== 'tree'), free = (x, z) => inPoly({ x, y: z }, Q) && !(x > b.x0 - 0.3 && x < b.x1 + 0.3 && z > b.y0 - 0.3 && z < b.y1 + 1.1) && !busy.some(o => x > o.x - 0.1 && x < o.x + o.w + 0.1 && z > o.y - 0.1 && z < o.y + o.d + 0.1);
+  const busy = [...p.site.objects, ...(p.aussen || [])].filter(o => o.type !== 'tree'), free = (x, z) => inPoly({ x, y: z }, Q) && !(x > b.x0 - 0.3 && x < b.x1 + 0.3 && z > b.y0 - 0.3 && z < b.y1 + 1.1) && !busy.some(o => x > o.x - 0.1 && x < o.x + o.w + 0.1 && z > o.y - 0.1 && z < o.y + o.d + 0.1);
   const step = Math.max(0.2, Math.sqrt((x1 - x0) * (sy - y0) / 9000)), cols = ['#6f9a45', '#83ad50', '#5d8a3a', '#93b257'].map(c => tx(c, 0));
   const rnd = (i, j, k) => { const v = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
   for (let i = 0, x = x0; x < x1; x += step, i++) for (let j = 0, z = y0; z < sy - 0.2; z += step, j++) {
@@ -3798,6 +3813,7 @@ function multiProject(w, L, name) {
   p.energy = { persons: clamp(n * (t === 'mfh' ? 2 : Math.max(1, Math.round(num(w.persons)))), 1, 400) };
   const pos = L.pos || placeRect(buildable(w), L.fp.W, L.fp.D);
   if (pos) p.site = multiSite(w, L, pos);
+  balkoneAnTueren(p, { terrasse: w.extras.terrasse !== false, balkon: w.extras.balkon !== false });
   return p;
 }
 /** Wohnungen je Treppenhaus zwei pro Geschoss; ein freier Platz wird Gemeinschafts- und Technikraum */
@@ -3847,6 +3863,7 @@ function buildFlats(p, w, L, unit) {
 /** Grundstück, Wege, Terrassen und Stellplätze in Haus-Koordinaten */
 function multiSite(w, L, pos) {
   useWall(w);
+  w = { ...w, extras: { ...w.extras, terrasse: w.extras.terrasse !== false } };
   const ox = pos.x + TO / 2, oy = pos.y + TO / 2, mv = q => ({ x: Math.round((q.x - ox) * 100) / 100, y: Math.round((q.y - oy) * 100) / 100 });
   const site = { poly: plotPoly(w).map(mv), build: buildable(w).map(mv), objects: [], garden: true };
   const streetY = Math.max(...site.poly.map(q => q.y)), from = L.D + TO / 2, U = L.U, hall = U.floors[0].rects.find(r => r.row === 'hall');
@@ -4272,8 +4289,8 @@ function elevationSVG(n, mm = 0, p = proj()) {
     walls.push({ depth: Math.max(...q.map(v => D(v[0], v[1]))), g: rect(Math.min(...s), -2.6, Math.max(...s) - Math.min(...s), 2.6) + rect(Math.min(...s) - 0.1, -2.75, Math.max(...s) - Math.min(...s) + 0.2, 0.15, '#c3c7cb') });
   }
   /* Dachterrasse und Balkon mit Geländer */
-  for (const o of (p.site ? p.site.objects : []).filter(o => (o.type === 'roofterrace' || o.type === 'balcony') && E.L.length > 1)) {
-    const q = [[o.x, o.y], [o.x + o.w, o.y], [o.x + o.w, o.y + o.d], [o.x, o.y + o.d]], s = q.map(v => S(v[0], v[1])), x = Math.min(...s), w = Math.max(...s) - x, h = E.L[1].base;
+  for (const o of aussenAlle(p).filter(o => o.type !== 'terrace')) {
+    const q = [[o.x, o.y], [o.x + o.w, o.y], [o.x + o.w, o.y + o.d], [o.x, o.y + o.d]], s = q.map(v => S(v[0], v[1])), x = Math.min(...s), w = Math.max(...s) - x, h = aussenHoehe(p, Math.min(aussenLevel(o), p.floors.length));
     let g = rect(x, -h, w, 0.2, '#e4e2dd') + rect(x, -(h + 1.0), w, 0.07, '#7d848b', 0.012);
     for (let k = 0; k <= Math.ceil(w / 0.9); k++) g += rect(x + (w - 0.05) * k / Math.ceil(w / 0.9), -(h + 0.95), 0.05, 0.95, '#7d848b', 0.008);
     walls.push({ depth: Math.max(...q.map(v => D(v[0], v[1]))), g });
@@ -4455,7 +4472,9 @@ Object.assign(ACTS, {
 function modelSVG(persp, p = proj()) {
   const E = levels(p); if (!E.L.length) return '';
   const b = bounds(p), cx0 = (b.x0 + b.x1) / 2, cz0 = (b.y0 + b.y1) / 2, cy0 = E.ridge / 2, size = Math.max(b.x1 - b.x0, b.y1 - b.y0, E.ridge);
-  const az = (persp ? 28 : 45) * Math.PI / 180, el = (persp ? 9 : 30) * Math.PI / 180, n = { x: Math.sin(az), y: Math.cos(az) }, right = { x: n.y, y: -n.x }, D = size * 2.6;
+  /* Perspektive auf die Seite drehen, auf der Balkone und Terrassen liegen */
+  const hintenLiegt = persp && aussenAlle(p).reduce((s, o) => s + o.y + o.d / 2 - cz0, 0) < 0;
+  const az = (persp ? (hintenLiegt ? 152 : 28) : 45) * Math.PI / 180, el = (persp ? 9 : 30) * Math.PI / 180, n = { x: Math.sin(az), y: Math.cos(az) }, right = { x: n.y, y: -n.x }, D = size * 2.6;
   const P = ([x, h, z]) => {
     const rx = x - cx0, rz = z - cz0, ry = h - cy0, d = rx * n.x + rz * n.y, depth = d * Math.cos(el) + ry * Math.sin(el), f = persp ? D / (D - depth) : 1;
     return { x: (rx * right.x + rz * right.y) * f, y: -(ry * Math.cos(el) - d * Math.sin(el)) * f, depth };
@@ -4483,13 +4502,29 @@ function modelSVG(persp, p = proj()) {
   const key = v => v.map(c => Math.round(c * 100)).join(','), ek = (v, w) => [key(v), key(w)].sort().join(' '), seen = new Map(), edges = t => t.map((v, i) => [v, t[(i + 1) % t.length]]);
   for (const q of polys) if (q.pts.length === 3) for (const [v, w] of edges(q.pts)) seen.set(ek(v, w), (seen.get(ek(v, w)) || 0) + 1);
   walls.sort((a, b) => a.depth - b.depth); polys.sort((a, b) => a.depth - b.depth);
-  let body = ground + walls.map(w => w.g).join('');
+  /* Terrassen liegen flach, Balkone mit Geländer: abgewandte hinter das Haus, zugewandte davor */
+  let flach = '', hinten = '', vorn = '';
+  const aussen = aussenAlle(p).map(o => ({ o, d: P([o.x + o.w / 2, 0, o.y + o.d / 2]).depth })).sort((a, c) => a.d - c.d);
+  for (const { o } of aussen) {
+    const E4 = [[o.x, o.y], [o.x + o.w, o.y], [o.x + o.w, o.y + o.d], [o.x, o.y + o.d]], an = h => E4.map(([x, z]) => [x, h, z]);
+    if (o.type === 'terrace') { flach += face(an(0.02), '#eee8df', 0.02); continue; }
+    const h = aussenHoehe(p, Math.min(aussenLevel(o), p.floors.length)), nah = [-n.y, n.x, n.y, -n.x].map(v => v > 0);
+    const seite = (i, y0, y1, fill) => { const [ax, az] = E4[i], [bx, bz] = E4[(i + 1) % 4]; return face([[ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az]], fill, 0.02); };
+    let g = '';
+    for (let i = 0; i < 4; i++) if (!nah[i]) g += seite(i, h + 0.12, h + 1.1, '#f4f7f9');
+    g += face(an(h + 0.12), '#fff', 0.025);
+    for (let i = 0; i < 4; i++) if (nah[i]) g += seite(i, h - 0.06, h + 0.12, '#d9dbde') + seite(i, h + 0.12, h + 1.1, '#e3edf3');
+    const m = { x: o.x + o.w / 2 - cx0, y: o.y + o.d / 2 - cz0 }, aus = Math.abs(m.x) / ((b.x1 - b.x0) / 2) > Math.abs(m.y) / ((b.y1 - b.y0) / 2) ? Math.sign(m.x) * n.x : Math.sign(m.y) * n.y;
+    if (aus > 0 || h > E.ridge - 1) vorn += g; else hinten += g;
+  }
+  let body = ground + flach + hinten + walls.map(w => w.g).join('');
   for (const q of polys) {
     const fill = polyFill(q.col) === '#dbe7ef' ? '#d5e2ea' : '#fff';
     if (q.pts.length !== 3) { body += face(q.pts, fill, 0.02); continue; }
     body += face(q.pts, fill, 0).replace('stroke="#111" stroke-width="0"', `stroke="${fill}" stroke-width="0.02"`);
     for (const [v, w] of edges(q.pts)) if (seen.get(ek(v, w)) === 1) { const a = P(v), c = P(w); body += `<line x1="${a.x}" y1="${a.y}" x2="${c.x}" y2="${c.y}" stroke="#111" stroke-width="0.035"/>`; }
   }
+  body += vorn;
   const xs = all.map(v => v.x), ys = all.map(v => v.y), x0 = Math.min(...xs) - 0.2, y0 = Math.min(...ys) - 0.2;
   return svgOpen(x0, y0, Math.max(...xs) - x0 + 0.2, Math.max(...ys) - y0 + 0.2, 0, persp ? 'Perspektive' : 'Axonometrie') + body + '</svg>';
 }
@@ -4499,7 +4534,7 @@ const place = (svg, x, y, k) => { const s = viewSize(svg); return svg.replace('c
 /** Grundriss eines Stockwerks in Millimetern: Größe und Zeichner */
 function planPart(f, k) {
   const S = planShapes(f, { items: true, elec: false, site: false, dims: true }), b = S.box;
-  const col = { WAENDE: '#000', FENSTER: '#000', TUEREN: '#000', MOEBEL: '#666', TEXT: '#000', MASSE: '#222' }, wid = { WAENDE: 0.45, FENSTER: 0.16, TUEREN: 0.16, MOEBEL: 0.14, MASSE: 0.13 };
+  const col = { WAENDE: '#000', FENSTER: '#000', TUEREN: '#000', MOEBEL: '#666', TEXT: '#000', MASSE: '#222', GRUND: '#555' }, wid = { WAENDE: 0.45, FENSTER: 0.16, TUEREN: 0.16, MOEBEL: 0.14, MASSE: 0.13, GRUND: 0.13 };
   return { w: (b.x1 - b.x0) * k, h: (b.y1 - b.y0) * k, draw: (x, y) => {
     const X = v => ((v - b.x0) * k + x).toFixed(2), Y = v => ((v - b.y0) * k + y).toFixed(2);
     return S.lines.map(l => `<line x1="${X(l.a.x)}" y1="${Y(l.a.y)}" x2="${X(l.b.x)}" y2="${Y(l.b.y)}" stroke="${col[l.layer]}" stroke-width="${wid[l.layer]}" stroke-linecap="round"/>`).join('') +
@@ -4628,7 +4663,7 @@ function carTop(x, y, k) {
 }
 function siteSheet(p, open, nr) {
   const f = p.floors.filter(q => q.walls.length)[0], site = p.site, b = bounds({ floors: [f] }), t0 = Math.max(...f.walls.map(w => w.t)) / 2;
-  const xs = [b.x0 - 2.6, b.x1 + 2.6, ...(site ? site.poly.map(q => q.x) : [])], ys = [b.y0 - 2.6, b.y1 + 2.6, ...(site ? site.poly.map(q => q.y) : [])];
+  const xs = [b.x0 - 2.6, b.x1 + 2.6, ...(site ? site.poly.map(q => q.x) : (p.aussen || []).flatMap(o => [o.x - 1, o.x + o.w + 1]))], ys = [b.y0 - 2.6, b.y1 + 2.6, ...(site ? site.poly.map(q => q.y) : (p.aussen || []).flatMap(o => [o.y - 1, o.y + o.d + 1]))];
   /* viel Garten hinterm Haus wird abgeschnitten, damit das Haus groß bleibt */
   const near = Math.min(b.y0, ...(site ? site.objects.filter(o => o.type !== 'tree').map(o => o.y) : [])) - 5, far = site ? Math.min(...site.poly.map(q => q.y)) : 0, crop = !!site && far < near - 2;
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = crop ? near : Math.min(...ys), y1 = Math.max(...ys) + (site ? 4.3 : 0);
@@ -4648,7 +4683,7 @@ function siteSheet(p, open, nr) {
     for (const [hx, hy, hw, hh] of [[sx0, sy0, sx1 - sx0, 0.7], [sx0, sy0, 0.7, street - sy0], [sx1 - 0.7, sy0, 0.7, street - sy0]]) s += poly(box({ x: hx, y: hy, w: hw, d: hh }), '#b7ccb0', 'none', 0);
     s += poly(box({ x: sx0 - 0.5, y: street + 0.3, w: sx1 - sx0 + 1, d: 1.5 }), 'url(#lpfl)', '#999') + text((sx0 + sx1) / 2, street + 1.25, 'Gehweg · Pflaster', 3, '#555') + line(sx0 - 0.5, street + 3.9, sx1 + 0.5, street + 3.9, 0.3, '#888') + text((sx0 + sx1) / 2, street + 3, 'STRASSE', 6, '#666', 'letter-spacing="2"');
     const order = { path: 0, terrace: 1, pool: 2, garage: 3, carport: 3, canopy: 5, pergola: 5, balcony: 5, roofterrace: 6, tree: 7 };
-    for (const o of [...site.objects].sort((a, c) => (order[a.type] ?? 4) - (order[c.type] ?? 4))) {
+    for (const o of [...site.objects, ...(p.aussen || [])].sort((a, c) => (order[a.type] ?? 4) - (order[c.type] ?? 4))) {
       const cx = o.x + o.w / 2, cy = o.y + o.d / 2;
       if (o.type === 'path') { s += poly(box(o), 'url(#lpfl)', '#999') + (o.d > 2 ? text(cx, cy, 'Pflaster', 2.4, '#555', `transform="rotate(-90 ${X(cx)} ${Y(cy)})"`) : ''); }
       else if (o.type === 'terrace') s += poly(box(o), 'url(#lpfl)', '#666') + text(o.x + o.w * 0.78, cy - 0.15, 'TERRASSE', 3.4) + text(o.x + o.w * 0.78, cy + 0.45, 'Betonplatten · ' + fmt(o.w * o.d, 1) + ' m²', 2.4, '#444');
@@ -4670,8 +4705,10 @@ function siteSheet(p, open, nr) {
   const rooms = findRooms(f);
   for (const r of rooms) s += poly(r.poly, '#fff', 'none', 0);
   for (const w of f.walls) s += poly(wallPoly(w), w.status === 'neu' ? '#e8a79a' : w.status === 'abriss' ? '#f2d675' : '#d6d6d6', 'none', 0);
-  const S = planShapes(f, { items: true, elec: false, site: false, dims: true }), col = { WAENDE: '#000', FENSTER: '#000', TUEREN: '#000', MOEBEL: '#666', MASSE: '#222' }, wid = { WAENDE: 0.5, FENSTER: 0.18, TUEREN: 0.18, MOEBEL: 0.15, MASSE: 0.14 };
+  const S = planShapes(f, { items: true, elec: false, site: false, dims: true, aussen: !site }), col = { GRUND: '#555', WAENDE: '#000', FENSTER: '#000', TUEREN: '#000', MOEBEL: '#666', MASSE: '#222' }, wid = { WAENDE: 0.5, FENSTER: 0.18, TUEREN: 0.18, MOEBEL: 0.15, MASSE: 0.14, GRUND: 0.14 };
   s += S.lines.map(l => line(l.a.x, l.a.y, l.b.x, l.b.y, wid[l.layer], col[l.layer], 'stroke-linecap="round"')).join('');
+  /* ohne Grundstück: selbst gesetzte Balkone und Terrassen beschriften */
+  if (!site) for (const o of aussenAlle(p)) { if (aussenLevel(o) > 0) s += poly(aussenEcken(o), 'none', '#666', 0.25, 'stroke-dasharray="2 1.2"'); s += text(o.x + o.w / 2, o.y + o.d / 2, o.name + ' · ' + fmt(o.w * o.d, 1) + ' m²', 2.8, '#333', 'paint-order="stroke" stroke="#fff" stroke-width="0.8"'); }
   s += S.texts.filter(t => t.layer === 'MASSE' && !/×/.test(t.text)).map(t => `<text x="${X(t.x)}" y="${Y(t.y)}" font-size="${(t.size * k).toFixed(2)}" fill="#222" text-anchor="middle"${t.angle ? ` transform="rotate(${t.angle} ${X(t.x)} ${Y(t.y)})"` : ''}>${esc(t.text)}</text>`).join('');
   const fs = Math.min(3.4, 0.2 * k);
   for (const r of rooms) { const c = r.center, lines = [r.name, 'F = ' + fmt(r.area) + ' m²', 'U = ' + fmt(perimeter(r.poly)) + ' m'];
@@ -4710,6 +4747,159 @@ function siteSheet(p, open, nr) {
   s += `<text x="${lx}" y="${y + 8}" font-size="3">F = Grundfläche, U = Umfang, BRH = Brüstungshöhe, Stg. = Steigungen (Höhe / Auftritt in cm)</text>`;
   s += `<g transform="translate(805 505) rotate(${p.north || 0})"><path d="M0 -14L5 8L0 4L-5 8Z" fill="#000"/><text y="-17" font-size="6" font-weight="bold" text-anchor="middle">N</text></g>`;
   return open + s + sheetHead(p, 628, 528, 'Lageplan mit Grundriss ' + f.name, nr, scale) + '</svg>';
+}
+
+/* =========================================================
+   Balkon, Terrasse, Dachterrasse: selbst einsetzen, verschieben, löschen
+   Automat-Objekte liegen in p.site.objects, selbst gesetzte in p.aussen.
+   level: 0 = Erdboden, 1 = 1. Obergeschoss … (= Zahl der Stockwerke: ganz oben)
+   ========================================================= */
+const AUSSEN = { terrace: { name: 'Terrasse', w: 4, d: 3, farbe: '160,120,80', preis: 150 }, balcony: { name: 'Balkon', w: 3, d: 1.4, farbe: '90,110,130', preis: 1500 }, roofterrace: { name: 'Dachterrasse', w: 4, d: 3, farbe: '150,140,120', preis: 1200 } };
+let aussenArt = 'terrace';
+const aussenAlle = p => [...((p.site && p.site.objects) || []), ...(p.aussen || [])].filter(o => Object.prototype.hasOwnProperty.call(AUSSEN, o.type));
+const aussenLevel = o => o.type === 'terrace' ? 0 : Math.max(1, Math.round(num(o.level)) || 1);
+/** Was liegt auf diesem Stockwerk? Ganz oben (auf dem Dach) erscheint im obersten Stockwerk. */
+function aussenAuf(p, ix) { const n = p.floors.length; return ix < 0 ? [] : aussenAlle(p).filter(o => Math.min(aussenLevel(o), n - 1) === ix); }
+const aussenHoehe = (p, level) => p.floors.slice(0, level).reduce((s, f) => s + f.height + 0.25, 0);
+const aussenEcken = o => rectPts(o.x + o.w / 2, o.y + o.d / 2, o.w, o.d, 0);
+
+/** Stockwerk für ein neues Objekt – oder null mit Hinweis */
+function aussenEbene(art) {
+  const p = proj();
+  if (art === 'terrace') { if (floorIx) toast('Die Terrasse liegt unten – sie steht im Erdgeschoss.'); return 0; }
+  if (art === 'roofterrace') return Math.max(1, floorIx);
+  if (p.floors.length < 2) { toast('Ein Balkon braucht ein Stockwerk darüber. Erst „＋ Stockwerk“.'); return null; }
+  return Math.max(1, floorIx);
+}
+function aussenNeu(a, b) {
+  const p = proj(), art = aussenArt, C = AUSSEN[art], level = aussenEbene(art);
+  if (level == null) return;
+  const gezogen = Math.abs(a.x - b.x) > 0.5 && Math.abs(a.y - b.y) > 0.5;
+  const o = { id: uid(), type: art, name: C.name, level, x: grid(gezogen ? Math.min(a.x, b.x) : a.x - C.w / 2), y: grid(gezogen ? Math.min(a.y, b.y) : a.y - C.d / 2), w: grid(gezogen ? Math.abs(a.x - b.x) : C.w), d: grid(gezogen ? Math.abs(a.y - b.y) : C.d) };
+  (p.aussen || (p.aussen = [])).push(o);
+  floorIx = Math.min(level, p.floors.length - 1); sel = { k: 'aussen', id: o.id }; tool = 'select'; save(); render();
+}
+/** Vor jede Balkontür (bodentiefes Fenster in der Außenwand): unten eine Terrasse, oben ein Balkon.
+    Vorhandenes bleibt, zweimal drücken legt nichts doppelt an. */
+function balkoneAnTueren(p, was = { terrasse: true, balkon: true }) {
+  let neu = 0;
+  const eigen = new Set();
+  p.floors.forEach((f, ix) => {
+    const art = ix ? 'balcony' : 'terrace';
+    if (!(ix ? was.balkon : was.terrasse)) return;
+    const raeume = findRooms(f, 'nachher');
+    for (const t of f.openings.filter(o => o.preset === 'boden')) {
+      const w = f.walls.find(w => w.id === t.wall); if (!w || !isOuter(f, w)) continue;
+      const d = wallDir(w), m = wallPoint(w, t.pos);
+      let n = { x: -d.y, y: d.x };
+      if (raeume.some(r => inPoly({ x: m.x + n.x * (w.t / 2 + 0.2), y: m.y + n.y * (w.t / 2 + 0.2) }, r.poly))) n = { x: -n.x, y: -n.y };
+      const breit = clamp(t.w + 1.2, 2.4, 3.6), tief = ix ? 1.6 : 3, quer = Math.abs(d.x) > Math.abs(d.y);
+      const cx = m.x + n.x * (w.t / 2 + tief / 2), cy = m.y + n.y * (w.t / 2 + tief / 2), bw = quer ? breit : tief, bd = quer ? tief : breit;
+      const o = { id: uid(), type: art, name: AUSSEN[art].name, level: ix, x: grid(cx - bw / 2), y: grid(cy - bd / 2), w: grid(bw), d: grid(bd) };
+      const da = aussenAlle(p).find(a => a.type === art && aussenLevel(a) === ix && a.x < o.x + o.w - 0.05 && a.x + a.w > o.x + 0.05 && a.y < o.y + o.d - 0.05 && a.y + a.d > o.y + 0.05);
+      if (da) {   /* zwei Türen nebeneinander: ein gemeinsamer, längerer Balkon */
+        if (eigen.has(da)) { const x = Math.min(da.x, o.x), y = Math.min(da.y, o.y); da.w = grid(Math.max(da.x + da.w, o.x + o.w) - x); da.d = grid(Math.max(da.y + da.d, o.y + o.d) - y); da.x = x; da.y = y; }
+        continue;
+      }
+      (p.aussen || (p.aussen = [])).push(o); eigen.add(o); neu++;
+    }
+  });
+  return neu;
+}
+function aussenTreffer(p, nurOben) {
+  const pr = proj(), oben = pr.floors.length;
+  const o = aussenAuf(pr, floorIx).reverse().find(o => (!nurOben || aussenLevel(o) >= oben) && inPoly(p, aussenEcken(o)));
+  if (!o) return null;
+  if (!o.id) o.id = uid();
+  return { k: 'aussen', id: o.id };
+}
+/* Stockwerk dazu oder weg: was „ganz oben" liegt, bleibt ganz oben; Balkone eines gelöschten Stockwerks gehen mit */
+function aussenStockwerkNeu(p) { for (const o of aussenAlle(p)) if (o.type === 'roofterrace' && aussenLevel(o) >= p.floors.length) o.level = p.floors.length + 1; }
+function aussenStockwerkWeg(p, ix) {
+  const bleibt = o => !AUSSEN[o.type] || o.type === 'terrace' || aussenLevel(o) !== Math.max(1, ix);
+  const runter = o => { if (AUSSEN[o.type] && o.type !== 'terrace' && aussenLevel(o) > Math.max(1, ix)) o.level = aussenLevel(o) - 1; };
+  if (p.aussen) { p.aussen = p.aussen.filter(bleibt); p.aussen.forEach(runter); }
+  if (p.site) { p.site.objects = p.site.objects.filter(bleibt); p.site.objects.forEach(runter); }
+}
+function aussenWeg(id) {
+  const p = proj(), o = aussenAlle(p).find(o => o.id === id);
+  if (!o) return;
+  if (p.aussen) p.aussen = p.aussen.filter(x => x !== o);
+  if (p.site) p.site.objects = p.site.objects.filter(x => x !== o);
+  /* kein Objekt dieser Art mehr: auch den Pauschalpreis aus dem Automaten streichen */
+  const extra = { terrace: 'terrasse', balcony: 'balkon', roofterrace: 'dachterrasse' }[o.type];
+  if (p.extras && !aussenAlle(p).some(x => x.type === o.type)) p.extras = p.extras.filter(k => k !== extra);
+}
+
+function paintAussen(g, p, ix, S, ink, aktiv) {
+  for (const o of aussenAuf(p, ix)) {
+    const P = aussenEcken(o), C = AUSSEN[o.type];
+    g.beginPath(); P.forEach((q, i) => { const s = S(q); i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); }); g.closePath();
+    g.fillStyle = `rgba(${C.farbe},.28)`; g.fill(); g.strokeStyle = aktiv === o.id ? '#e0732f' : `rgb(${C.farbe})`; g.lineWidth = aktiv === o.id ? 2.5 : 1.5; g.stroke();
+  }
+}
+/** Beschriftung zuletzt, mit hellem Rand – so bleibt sie über den Maßketten lesbar */
+function paintAussenText(g, p, ix, S, ink, grund) {
+  g.save(); g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = grund; g.fillStyle = ink;
+  for (const o of aussenAuf(p, ix)) {
+    const c = S({ x: o.x + o.w / 2, y: o.y + o.d / 2 }), zeile = (t, y, font) => { g.font = font; g.strokeText(t, c.x, y); g.fillText(t, c.x, y); };
+    zeile(o.name, c.y - 2, '600 11px sans-serif');
+    zeile(fmt(o.w * o.d, 1) + ' m²' + (aussenLevel(o) >= p.floors.length ? ' · oben' : ''), c.y + 11, '10px sans-serif');
+  }
+  g.restore();
+}
+
+function aussenSeite(o) {
+  const p = proj();
+  if (!o) return `<h3>Balkon und Terrasse</h3><p class="muted">Art wählen, dann im Plan mit gedrückter Maus ein Rechteck aufziehen. Ein Klick setzt die Standardgröße.</p>${Object.entries(AUSSEN).map(([k, c]) => `<button class="chip wide${aussenArt === k ? ' on' : ''}" data-act="aussenArt" data-k="${k}">${c.name}</button>`).join('')}<button class="btn primary" data-act="aussenTueren">An alle Balkontüren setzen</button><p class="muted">Balkon und Dachterrasse kommen auf das Stockwerk, das du gerade ansiehst (mindestens auf das erste Obergeschoss). Die Balkontür setzt du mit „Tür/Fenster“.</p>`;
+  const level = aussenLevel(o), stufen = p.floors.map((f, i) => [i, f.name]).slice(1); if (o.type === 'roofterrace') stufen.push([p.floors.length, 'ganz oben (auf dem Dach)']);
+  return `<h3>${esc(o.name)}</h3><p class="big">${fmt(o.w * o.d, 1)} m²</p><label>Name<input data-ch="aName" value="${esc(o.name)}"></label>${field('Breite (m)', 'aW', fmt(o.w))}${field('Tiefe (m)', 'aD', fmt(o.d))}
+    ${o.type === 'terrace' ? '' : `<label>Liegt auf<select data-ch="aLevel">${opt(stufen, level)}</select></label>`}
+    ${o.type === 'roofterrace' && level >= p.floors.length && p.roof.type !== 'flach' ? '<p class="warn">Auf dem Dach geht eine Dachterrasse nur beim Flachdach oder neben dem Haus (zum Beispiel auf der Garage).</p>' : ''}
+    <p class="muted">Zur Wohnfläche zählen Balkon und Terrasse meist nur zu einem Viertel. Sie sind hier nicht mitgerechnet.</p>
+    <div class="row"><button class="btn" data-act="rot">⟳ 90°</button><button class="btn danger" data-act="del">Löschen</button></div>`;
+}
+
+/* ---------- 3D: Platte, Geländer, Stützen ---------- */
+function aussenMesh(p, solid, glass, tri, prism) {
+  const n = p.floors.length;
+  for (const o of aussenAlle(p)) {
+    const P = aussenEcken(o);
+    if (o.type === 'terrace') { const c = tx('#b08f6a', 7); for (const t of triangulate(P)) tri(solid, ...t.map(q => [q.x, 0.015, q.y]), c); continue; }
+    const level = Math.min(aussenLevel(o), n);
+    if (cam.cut || !(cam.all || cam.walk || (level <= floorIx && level < n))) continue;
+    const h = aussenHoehe(p, level), rail = rgb('#7d848b');
+    prism(solid, P, h - 0.06, h + 0.12, rgb(o.type === 'balcony' ? '#b9bdc2' : '#e4e2dd'));
+    const oben = p.floors[level], kanten = [[o.x + o.w / 2, o.y, o.w, 0.05], [o.x + o.w / 2, o.y + o.d, o.w, 0.05], [o.x, o.y + o.d / 2, 0.05, o.d], [o.x + o.w, o.y + o.d / 2, 0.05, o.d]];
+    for (const [x, y, bw, bd] of kanten) {
+      if (oben && visibleWalls(oben).some(w => wallProj({ x, y }, w).d < w.t / 2 + 0.25)) continue;   /* Hauswand statt Geländer */
+      prism(solid, rectPts(x, y, bw, bd, 0), h + 1.07, h + 1.12, rail); prism(glass, rectPts(x, y, bw, bd, 0), h + 0.2, h + 1.02, rgb('#8fc4e0'));
+    }
+    if (o.type === 'roofterrace') {
+      const b = bounds({ floors: [p.floors[level - 1]] });
+      for (const x of [o.x + 0.1, o.x + o.w - 0.1]) for (const y of [o.y + 0.1, o.y + o.d - 0.1]) if (!(x > b.x0 - 0.3 && x < b.x1 + 0.3 && y > b.y0 - 0.3 && y < b.y1 + 0.3)) prism(solid, rectPts(x, y, 0.14, 0.14, 0), 0, h, rgb('#6b6f75'));
+    }
+  }
+}
+
+TOOLS.splice(TOOLS.findIndex(t => t[0] === 'open') + 1, 0, ['aussen', '🌿 Balkon/Terrasse']);
+Object.assign(ACTS, {
+  aussenArt: el => { aussenArt = el.dataset.k; renderEditorSide(); },
+  aussenTueren: () => {
+    const n = balkoneAnTueren(proj());
+    if (n) save();
+    render(); fitView();
+    toast(n ? `${n} Balkone und Terrassen gesetzt.` : 'Keine freie Balkontür gefunden (Werkzeug „Tür/Fenster“ → Terrassentür).');
+  }
+});
+{
+  const obj = () => sel && sel.k === 'aussen' ? selObj() : null, setzen = fn => (...a) => { const o = obj(); if (o) { fn(o, ...a); save(); drawAll(); } };
+  Object.assign(CHG, {
+    aName: setzen((o, el) => { o.name = el.value.trim() || AUSSEN[o.type].name; }),
+    aW: setzen((o, el) => { o.w = clamp(num(el.value), 0.5, 40); }),
+    aD: setzen((o, el) => { o.d = clamp(num(el.value), 0.5, 40); }),
+    aLevel: setzen((o, el) => { o.level = +el.value; floorIx = Math.min(o.level, proj().floors.length - 1); setTimeout(render, 0); })
+  });
 }
 
 /* =========================================================
