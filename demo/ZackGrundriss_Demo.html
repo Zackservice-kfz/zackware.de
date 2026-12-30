@@ -138,7 +138,7 @@ svg.bauz{display:block;max-width:100%;height:auto;border-radius:6px}
 /* ZackGrundriss – eine Datei, offline, ohne Abo. © 2026 Michael Gieser – Osteel */
 const IS_DEMO = !!window.__ZG_DEMO__;
 const APPNAME = 'ZackGrundriss';
-const VERSION = '1.15';
+const VERSION = '1.16';
 const DB_NAME = 'zackgrundriss' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -993,10 +993,24 @@ function walkStep(fwd, side) {
   for (const w of visibleWalls(f)) { const pr = wallProj(p, w); if (pr.d < w.t / 2 + 0.12 && !f.openings.some(o => o.wall === w.id && o.type !== 'window' && Math.abs(pr.s - o.pos) < o.w / 2) && !f.openings.some(o => o.wall === w.id && o.sill === 0 && Math.abs(pr.s - o.pos) < o.w / 2)) return draw3d(); }
   cam.x = nx; cam.y = ny; draw3d();
 }
+/** Guter Startplatz für den Rundgang: im größten Raum, frei von Wand und Möbeln, mit dem weitesten Blick in den Raum */
+function gehStart(f, r) {
+  const M = f.items.filter(i => i.type !== 'rug').map(i => rectPts(i.x, i.y, i.w + 0.5, i.d + 0.5, i.rot || 0).map(q => Array.isArray(q) ? { x: q[0], y: q[1] } : q)), b = bounds({ floors: [{ walls: r.walls }] });
+  const wand = q => Math.min(...r.poly.map((a, i) => segProj(q, a, r.poly[(i + 1) % r.poly.length]).d)), weit = (q, d) => { let l = 0; while (l < 9 && inPoly({ x: q.x + Math.sin(d) * (l + 0.2), y: q.y - Math.cos(d) * (l + 0.2) }, r.poly)) l += 0.2; return l; };
+  for (const [abstand, frei] of [[0.6, true], [0.35, true], [0.35, false]]) {
+    let best = null;
+    for (let x = b.x0; x <= b.x1; x += 0.3) for (let y = b.y0; y <= b.y1; y += 0.3) {
+      const q = { x, y }; if (!inPoly(q, r.poly) || wand(q) < abstand || frei && M.some(m => inPoly(q, m))) continue;
+      for (let k = 0; k < 8; k++) { const d = k * Math.PI / 4, s = weit(q, d) + 0.5 * (weit(q, d - 0.4) + weit(q, d + 0.4)); if (!best || s > best.s + 0.01) best = { x, y, d, s }; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
 function startWalk() {
-  const rooms = findRooms(floor()), r = rooms.slice().sort((a, b) => b.area - a.area)[0];
-  cam.walk = true; cam.cut = false; cam.look = -0.12; cam.x = 1; cam.y = 1; cam.dir = 0;
-  if (r) { const b = bounds({ floors: [{ walls: r.walls }] }), wide = b.x1 - b.x0 >= b.y1 - b.y0; cam.x = wide ? b.x0 + 0.8 : r.center.x; cam.y = wide ? r.center.y : b.y1 - 0.8; cam.dir = wide ? Math.PI / 2 : 0; }
+  const f = floor(), r = findRooms(f).slice().sort((a, b) => b.area - a.area)[0], s = r && gehStart(f, r);
+  Object.assign(cam, { walk: true, cut: false, look: -0.12, x: 1, y: 1, dir: 0 });
+  if (s) Object.assign(cam, { x: s.x, y: s.y, dir: s.d }); else if (r) Object.assign(cam, { x: r.center.x, y: r.center.y });
 }
 function bind3d(canvas) {
   try { gl3 = init3d(canvas); } catch (e) { gl3 = null; console.error(e); }
