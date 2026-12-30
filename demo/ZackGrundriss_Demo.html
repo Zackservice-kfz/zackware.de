@@ -138,7 +138,7 @@ svg.bauz{display:block;max-width:100%;height:auto;border-radius:6px}
 /* ZackGrundriss – eine Datei, offline, ohne Abo. © 2026 Michael Gieser – Osteel */
 const IS_DEMO = !!window.__ZG_DEMO__;
 const APPNAME = 'ZackGrundriss';
-const VERSION = '1.19';
+const VERSION = '1.20';
 const DB_NAME = 'zackgrundriss' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -3318,10 +3318,10 @@ function dachPlan(p = proj()) {
   d.modell = p.roof.type === 'flach' ? null : trussMembers(p); if (d.modell) holzAusModell(d, d.modell);
   d.cost.holz = d.woodM3 * WOOD_PRICE; d.cost.deckung = d.area * d.C.price; d.cost.rinne = d.gutter * 35 + d.pipes * 180; d.cost.kehle = d.kehle * 85; d.sum = d.cost.holz + d.cost.deckung + d.cost.rinne + d.cost.gauben + d.cost.kehle; return d;
 }
-/** Holzliste des Modells einsetzen; Latten bleiben nach Fläche, Gaubenholz nach Stück */
+/** Holzliste des Modells einsetzen; Latten bleiben nach Fläche */
 function holzAusModell(t, M) {
-  const extra = t.wood.filter(w => /je Gaube/.test(w.name)), latte = t.wood.filter(w => w.name === 'Dachlatten'), holz = holzListe(M), schraeg = M.members.filter(m => /^(sparren|grat|kehle|gsparren)$/.test(m.type)).reduce((s, m) => s + dist3(m), 0);
-  t.wood = [...holz, { name: 'Konterlatten', b: 4, h: 6, len: schraeg, n: 1, m3: 0.0024 * schraeg }, ...latte, ...extra]; t.woodM3 = t.wood.reduce((s, w) => s + w.m3, 0);
+  const latte = t.wood.filter(w => w.name === 'Dachlatten'), holz = holzListe(M), schraeg = M.members.filter(m => /^(sparren|grat|kehle|gsparren|gaubs)$/.test(m.type)).reduce((s, m) => s + dist3(m), 0);
+  t.wood = [...holz, { name: 'Konterlatten', b: 4, h: 6, len: schraeg, n: 1, m3: 0.0024 * schraeg }, ...latte]; t.woodM3 = t.wood.reduce((s, w) => s + w.m3, 0);
 }
 function dachPlanTeil(p = proj()) {
   const R2 = roofInfo(p); if (!R2.area) return null;
@@ -4497,7 +4497,7 @@ function trussRoh(p, d, holz = {}) {
     if (pult) cross(a, b, half - 0.1, -half + 0.1, y, slope * 2);
     else for (const s of [1, -1]) if (t === 'mansard') { cross(a, b, s * (half - 0.1), s * vk, y, slope); cross(a, b, s * vk, s * 0.1, y, slope); } else cross(a, b, s * (half - 0.1), s * 0.1, y, slope);
   }
-  return { members: giebelHolz(p, M, sec), lift, sec, e: stations.length > 1 ? stations[1] - stations[0] : 0.75, purlin, S };
+  return { members: gaubenHolz(p, giebelHolz(p, M, sec), sec, S), lift, sec, e: stations.length > 1 ? stations[1] - stations[0] : 0.75, purlin, S };
 }
 /** Stab mit rechteckigem Querschnitt in das 3D-Netz */
 function beamMesh(solid, quad, A, B, w, h, col) {
@@ -4518,14 +4518,14 @@ function trussMesh(p, eave, solid, quad) {
   for (const m of M.members) beamMesh(solid, quad, m.type === 'stiel' ? [m.a[0], m.a[1] + eave, m.a[2]] : up(m.a), up(m.b), m.w, m.h, rgb(WOOD[m.type]));
   if (S.flat) return;
   giebelRohbau(p, eave, solid, quad); giebelMauern(p, S, y, M.sec[1], solid, quad);
-  const col = rgb(WOOD.latte), vs = [], drin = dachTeilAktiv && !dachTeilAktiv.neben ? fluegelOben(p) : null, oben = q => !drin(q);
+  const GA = gaubenMasse(p, S), col = rgb(WOOD.latte), vs = [], drin = dachTeilAktiv && !dachTeilAktiv.neben ? fluegelOben(p) : null, oben = q => !drin(q);
   for (let v = S.half; v > (S.pult ? -S.half : 0.1); v -= 0.33 * Math.cos(clamp(p.roof.pitch, 0, 60) * Math.PI / 180)) vs.push(S.pult ? v : -v);
   for (const v of vs) {
     let a = S.u0, b = S.u1;
     if (S.t === 'walm' || S.t === 'zelt') { const cut = S.k * (1 - Math.abs(v) / S.half); a += cut; b -= cut; }
     else if (S.t === 'krueppel' && Math.abs(v) < S.vc) { const cut = S.k * (1 - Math.abs(v) / S.vc); a += cut; b -= cut; }
     const h = S.H((S.u0 + S.u1) / 2, v) + 0.015;
-    if (b - a > 0.3) { const l = { type: 'latte', a: S.world(a, v, h), b: S.world(b, v, h) }, L = !dachTeilAktiv ? [l] : dachTeilAktiv.neben ? stabAussen(p, l) : stabStuecke(l, oben); for (const m of L) beamMesh(solid, quad, up(m.a), up(m.b), 0.05, 0.03, col); }
+    if (b - a > 0.3) { const l = { type: 'latte', a: S.world(a, v, h), b: S.world(b, v, h) }, L = GA.length ? stabStuecke(l, q => !inGaube(S, GA, q) && (!drin || oben(q))) : !dachTeilAktiv ? [l] : dachTeilAktiv.neben ? stabAussen(p, l) : stabStuecke(l, oben); for (const m of L) beamMesh(solid, quad, up(m.a), up(m.b), 0.05, 0.03, col); }
   }
 }
 /* ---------- Sparrenplan (Draufsicht) ---------- */
@@ -4535,9 +4535,9 @@ const TRUSS_COL = { sparren: '#c48038', grat: '#8c5220', pfette: '#7a4515', zang
 /** In den Bauplan (Zeichenfläche) legen */
 function paintTruss(g, S, s) {
   const M = trussMembers(); if (!M) return;
-  const order = { zange: 0, sparren: 1, gsparren: 1, grat: 2, kehlsp: 2, kehle: 2, gpfette: 3, pfette: 3, stiel: 4, rispe: 5 };
+  const order = { zange: 0, sparren: 1, gsparren: 1, grat: 2, kehlsp: 2, kehle: 2, gpfette: 3, pfette: 3, wechsel: 2, gaubk: 2, gaubs: 1, gaubr: 3, stiel: 4, rispe: 5 };
   g.save();
-  for (const m of M.members.filter(m => m.type !== 'kehl' && m.type !== 'kopf' && m.type !== 'balken').sort((a, b) => order[a.type] - order[b.type])) {
+  for (const m of M.members.filter(m => !['kehl', 'kopf', 'balken', 'gaubst'].includes(m.type)).sort((a, b) => order[a.type] - order[b.type])) {
     const a = S({ x: m.a[0], y: m.a[2] }), b = S({ x: m.b[0], y: m.b[2] });
     if (m.type === 'stiel') { g.fillStyle = '#5a3513'; g.fillRect(a.x - 0.08 * s, a.y - 0.08 * s, 0.16 * s, 0.16 * s); continue; }
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y);
@@ -4556,7 +4556,7 @@ function trussSVG(p = proj(), mm = 0) {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), pad = 1.3, W = x1 - x0 + 2 * pad, Hh = z1 - z0 + 2 * pad;
   let s = `<svg class="bauz" xmlns="http://www.w3.org/2000/svg" viewBox="${x0 - pad} ${z0 - pad} ${W} ${Hh}" ${mm ? `width="${W * mm}mm" height="${Hh * mm}mm"` : 'width="100%"'} font-family="Arial" style="background:#fff">`;
   for (const m of M.members) {
-    if (m.type === 'kehl' || m.type === 'kopf' || m.type === 'balken') continue;
+    if (['kehl', 'kopf', 'balken', 'gaubst'].includes(m.type)) continue;
     if (m.type === 'stiel') s += `<rect x="${m.a[0] - 0.08}" y="${m.a[2] - 0.08}" width="0.16" height="0.16" fill="#222"/>`;
     else s += `<line x1="${m.a[0]}" y1="${m.a[2]}" x2="${m.b[0]}" y2="${m.b[2]}" stroke="${TRUSS_COL[m.type]}" stroke-width="${m.type === 'rispe' ? 0.04 : m.w}"${/pfette/.test(m.type) ? ' stroke-dasharray="0.3 0.12"' : ''}/>`;
   }
@@ -5589,7 +5589,7 @@ function kopfhoehe(p = proj(), ohneGaube = false) {
   const S = E.roof, G = ohneGaube ? [] : treppenGauben(p), GM = ohneGaube ? null : giebelMasse(p), max = lv.f.height, D = dachHoehe(p);
   return (x, y) => {
     const [u, v] = S.ax ? [x, y - S.mz] : [y, x - S.mx], h = Math.min(max, E.eave + Math.max(D(x, y), giebelHoehe(GM, x, y)) - DACH_AUFBAU - lv.base);
-    return G.some(g => Math.abs(u - g.u) < g.w / 2 - 0.1 && Math.sign(v) === g.sign && S.half - Math.abs(v) < g.sf + 1.6) ? Math.max(h, 2.2) : h;
+    return G.some(g => Math.abs(u - g.u) < g.w / 2 - 0.1 && Math.sign(v) === g.sign && S.half - Math.abs(v) > g.sf + 0.1 && S.half - Math.abs(v) < g.sf + 1.6) ? Math.max(h, 2.2) : h;
   };
 }
 /** Liegt über dieser Wand die Traufe (dann sitzen Fenster in der Dachfläche) oder ein Giebel? */
@@ -5696,17 +5696,110 @@ function raumRect(r) {
 }
 const imRaum = (f, r) => f.items.filter(i => inPoly(i, r.poly));
 function drempelSchrank(f, R) { for (const b of [2, 1.6, 1.2]) { const it = placeFurniture(f, R, 'wardrobe', { w: b, d: 0.55, h: 1.1, front: 0.6 }); if (it) { it.name = 'Drempelschrank'; return it; } } return null; }
+/** Liegt die Tür am Ende eines schmalen Flurs in der Dachkehle, rückt das kurze Wandstück mit der Tür in den Flur, bis das Dach hoch genug ist */
+function flurEndeVor(p, f, o, soll) {
+  const w = f.walls.find(w => w.id === o.wall), d = wallDir(w), L = wallLen(w), H = kopfhoehe(p), rooms = findRooms(f), P = (s, k) => { const q = wallPoint(w, s); return { x: q.x - d.y * k, y: q.y + d.x * k }; }, raum = (s, k) => rooms.findIndex(r => inPoly(P(s, k), r.poly));
+  const lage = v => { const a = segProj({ x: v.x1, y: v.y1 }, P(0, 0), P(L, 0)), e = wallDir(v); if (Math.abs(e.x * d.x + e.y * d.y) > 0.05) return null; const k = q => (q.x - w.x1) * -d.y + (q.y - w.y1) * d.x, s = (v.x1 - w.x1) * d.x + (v.y1 - w.y1) * d.y; return { v, s, k0: k({ x: v.x1, y: v.y1 }), k1: k({ x: v.x2, y: v.y2 }) }; };
+  /* Seitenwände können aus mehreren Stücken in einer Flucht bestehen */
+  const Q = []; for (const l of f.walls.filter(v => v !== w).map(lage).filter(Boolean)) { const g = Q.find(g => Math.abs(g.s - l.s) < 0.03); if (g) { g.V.push(l); g.t = Math.max(g.t, l.v.t); } else Q.push({ s: l.s, t: l.v.t, V: [l] }); }
+  for (const z of [1, -1]) {
+    const reicht = t => g => { let c = 0; for (let n = 0; n < g.V.length; n++) for (const q of g.V) if (Math.min(q.k0 * z, q.k1 * z) < c + 0.03) c = Math.max(c, q.k0 * z, q.k1 * z); return c > t + 0.2; }, li = Q.filter(q => q.s <= o.pos - o.w / 2 && reicht(0.3)(q)).sort((a, b) => b.s - a.s)[0], re = Q.filter(q => q.s >= o.pos + o.w / 2 && reicht(0.3)(q)).sort((a, b) => a.s - b.s)[0]; if (!li || !re || re.s - li.s > 2.4) continue;
+    const A = raum(o.pos, z * (w.t / 2 + 0.1)); if (A < 0) continue;
+    for (let t = 0.3; t <= 2.2; t += 0.1) {
+      if (!reicht(t)(li) || !reicht(t)(re) || ![0.15, t, t + 0.9].every(k => raum(o.pos, z * k) === A)) break;
+      /* Türen in den Seitenwänden, die dann im Weg wären, rücken ein Stück weiter den Flur entlang */
+      const mit = []; let zu = false;
+      for (const q of [...li.V, ...re.V]) for (const x of f.openings) {
+        if (x.wall !== q.v.id || x.type === 'window') continue; const M = wallLen(q.v), k = (q.k0 + (q.k1 - q.k0) * x.pos / M) * z; if (k + x.w / 2 < -0.1 || k - x.w / 2 > t + 0.15) continue;
+        const e = wallDir(q.v), rm = (s, y) => { const c = wallPoint(q.v, s), r = y * (q.v.t / 2 + 0.1); return rooms.findIndex(r2 => inPoly({ x: c.x - e.y * r, y: c.y + e.x * r }, r2.poly)); }, R1 = rm(x.pos, 1), R2 = rm(x.pos, -1); let neu = null;
+        if (k > 0) for (let K = t + 0.17 + x.w / 2; K < t + 3 && neu === null; K += 0.05) { const s = (K * z - q.k0) / (q.k1 - q.k0) * M; if (s < x.w / 2 + 0.1 || s > M - x.w / 2 - 0.1) break; if ([-1, 0, 1].every(j => rm(s + j * (x.w / 2 + 0.05), 1) === R1 && rm(s + j * (x.w / 2 + 0.05), -1) === R2) && !f.openings.some(y => y !== x && y.wall === q.v.id && Math.abs(y.pos - s) < (y.w + x.w) / 2 + 0.1)) neu = s; }
+        if (neu === null) zu = true; else mit.push([x, neu]);
+      }
+      if (zu) break;
+      const a = li.s + li.t / 2 + o.w / 2 + 0.08, b = re.s - re.t / 2 - o.w / 2 - 0.08; let best = null;
+      for (let s = a; s <= b + 1e-6; s += 0.05) { const h = Math.min(...[-1, 1].flatMap(e => [-1, 1].map(y => { const q = P(s + e * (o.w / 2 + 0.03), z * t + y * w.t / 2); return H(q.x, q.y); }))); if (!best || h > best.h) best = { s, h }; }
+      if (!best || best.h < soll) continue;
+      if (f.items.some(i => { const q = { s: (i.x - w.x1) * d.x + (i.y - w.y1) * d.y, k: ((i.x - w.x1) * -d.y + (i.y - w.y1) * d.x) * z }, r = Math.max(i.w, i.d) / 2; return (i.type === 'stair' || i.name === 'Aufzug') && q.s + r > li.s && q.s - r < re.s && q.k + r > 0 && q.k - r < t + 0.8; })) break;
+      /* alte Wand auftrennen, kurzes Stück davor setzen */
+      const alt = f.openings.filter(x => x.wall === w.id && x !== o), stueck = (s0, s1) => { if (s1 - s0 < 0.1) return; const u = { ...J(w), id: uid(), x1: P(s0, 0).x, y1: P(s0, 0).y, x2: P(s1, 0).x, y2: P(s1, 0).y }; f.walls.push(u); for (const x of alt) if (x.pos > s0 && x.pos < s1) { x.wall = u.id; x.pos -= s0; } };
+      if (alt.some(x => x.pos + x.w / 2 > li.s && x.pos - x.w / 2 < re.s)) break; for (const [x, s] of mit) x.pos = Math.round(s * 100) / 100;
+      const n0 = P(li.s, z * t), n1 = P(re.s, z * t), neu = { ...J(w), id: uid(), x1: n0.x, y1: n0.y, x2: n1.x, y2: n1.y, load: false }; f.walls = f.walls.filter(x => x !== w); stueck(0, li.s); stueck(re.s, L); f.walls.push(neu); o.wall = neu.id; o.pos = Math.round((best.s - li.s) * 100) / 100;
+      const l = rooms[A].label; roomCache.clear(); if (l) { const r = findRooms(f).find(r => inPoly(P(o.pos + li.s, z * (t + 0.5)), r.poly)); if (r && !inPoly(l, r.poly)) { const c = P(o.pos + li.s, z * (t + 0.6)); l.x = c.x; l.y = c.y; roomCache.clear(); } }
+      return true;
+    }
+  }
+  return false;
+}
+/** Läuft der Flur im Flügel ganz an der Traufe, wird er im Dachgeschoss breiter: Die Wand zu den Zimmern rückt Richtung First, bis die Tür am Ende hoch genug ist */
+function flurBreiter(p, f, o, soll) {
+  const w = f.walls.find(w => w.id === o.wall), d = wallDir(w), innen = v => !isOuter(f, v), auf = v => { const a = { x: w.x1, y: w.y1 }, b = { x: w.x2, y: w.y2 }, q = [{ x: v.x1, y: v.y1 }, { x: v.x2, y: v.y2 }].map(e => segProj(e, a, b)).sort((m, n) => m.d - n.d)[0]; return q.d < 0.03 ? q.s : null; };
+  const masse = () => { roomCache.clear(); return findRooms(f).map(r => { const X = r.poly.map(q => q.x), Y = r.poly.map(q => q.y); return { r, m: Math.min(Math.max(...X) - Math.min(...X), Math.max(...Y) - Math.min(...Y)) }; }); };
+  const W0 = J(f.walls), O0 = J(f.openings), alt = masse(), zurueck = () => { f.walls = J(W0); f.openings.forEach((x, i) => Object.assign(x, O0[i])); roomCache.clear(); };
+  for (const v0 of f.walls.filter(v => v !== w && innen(v) && Math.abs(wallDir(v).x * d.x + wallDir(v).y * d.y) < 0.05)) {
+    const s0 = auf(v0); if (s0 === null) continue; const r = s0 > o.pos ? 1 : -1; if (Math.abs(s0 - o.pos) > 1.4) continue;
+    for (let k = 0.2; k <= 1.2; k += 0.1) {
+      const v = f.walls.find(x => x.id === v0.id), mx = d.x * r * k, my = d.y * r * k, a = { x: v.x1, y: v.y1 }, b = { x: v.x2, y: v.y2 }; let gut = true;
+      /* alles, was an dieser Wand endet, geht mit */
+      for (const x of f.walls) if (x !== v) { const e = wallDir(x); for (const [n, m] of [['x1', 'y1'], ['x2', 'y2']]) if (segProj({ x: x[n], y: x[m] }, a, b).d < 0.03) { if (!innen(x) || Math.abs(e.x * d.x + e.y * d.y) < 0.95) { gut = false; break; } if (n === 'x1') for (const q of f.openings) if (q.wall === x.id) q.pos -= mx * e.x + my * e.y; x[n] += mx; x[m] += my; } }
+      v.x1 += mx; v.x2 += mx; v.y1 += my; v.y2 += my; v.load = false;
+      const w1 = f.walls.find(x => x.id === w.id), H = kopfhoehe(p), am = [a, b].every(q => f.walls.some(x => x !== v && segProj({ x: q.x + mx, y: q.y + my }, { x: x.x1, y: x.y1 }, { x: x.x2, y: x.y2 }).d < 0.03));
+      if (!am) gut = false;
+      if (gut) {
+        o.pos = Math.round((s0 + r * (k - v.t / 2 - o.w / 2 - 0.08)) * 100) / 100;
+        const h = Math.min(...[-1, 1].flatMap(e => [-1, 1].map(y => { const q = wallPoint(w1, o.pos + e * (o.w / 2 + 0.03)), n = y * w1.t / 2; return H(q.x - d.y * n, q.y + d.x * n); })));
+        if (h < soll) gut = false; else {
+          const neu = masse(); if (neu.length !== alt.length || neu.some((x, i) => x.m < 2.2 && alt.every(y => y.r.name !== x.r.name || Math.abs(y.m - x.m) > 0.02) && x.m < Math.min(...alt.filter(y => y.r.name === x.r.name).map(y => y.m)) - 0.02) || alt.some(y => !neu.some(x => x.r.name === y.r.name))) gut = false;
+          for (const q of f.openings) { const x = f.walls.find(x => x.id === q.wall); if (!x || q.pos - q.w / 2 < 0.02 || q.pos + q.w / 2 > wallLen(x) - 0.02 || f.openings.some(z => z !== q && z.wall === q.wall && Math.abs(z.pos - q.pos) < (z.w + q.w) / 2)) gut = false; }
+          if (f.items.some(i => (i.type === 'stair' || i.name === 'Aufzug') && segProj(i, { x: v.x1, y: v.y1 }, { x: v.x2, y: v.y2 }).d < Math.max(i.w, i.d) / 2)) gut = false;
+        }
+      }
+      if (gut) { for (const q of f.openings) q.pos = Math.round(q.pos * 100) / 100; roomCache.clear(); return v; }
+      zurueck();
+    }
+  }
+  return null;
+}
+/** Innentüren unter der Schräge dorthin rücken, wo man aufrecht hindurchgeht. Reicht der Platz in einer Kammer nicht, wird die Tür niedriger */
+function tuerenHoch(p, f) {
+  let rooms = findRooms(f); const neueWand = [], H = kopfhoehe(p), wo = (w, s, z) => { const d = wallDir(w), q = wallPoint(w, s), k = z * (w.t / 2 + 0.1); return rooms.findIndex(r => inPoly({ x: q.x - d.y * k, y: q.y + d.x * k }, r.poly)); };
+  for (const o of [...f.openings]) {
+    const w = o.type === 'door' && f.walls.find(w => w.id === o.wall); if (!w || isOuter(f, w)) continue;
+    const d = wallDir(w), hoehe = s => Math.min(...[-1, 1].flatMap(e => [-1, 1].map(z => { const q = wallPoint(w, s + e * (o.w / 2 + 0.03)), k = z * w.t / 2; return H(q.x - d.y * k, q.y + d.x * k); }))), soll = o.sill + o.h + 0.02;
+    const alt = hoehe(o.pos); if (alt >= soll) continue;
+    const A = wo(w, o.pos, 1), B = wo(w, o.pos, -1), L = wallLen(w); let best = null; if (A < 0 || B < 0) continue;
+    for (let s = o.w / 2 + 0.1; s <= L - o.w / 2 - 0.1; s += 0.05) {
+      if (![-1, -0.5, 0, 0.5, 1].every(e => wo(w, s + e * (o.w / 2 + 0.05), 1) === A && wo(w, s + e * (o.w / 2 + 0.05), -1) === B) || f.openings.some(x => x !== o && x.wall === w.id && Math.abs(x.pos - s) < (x.w + o.w) / 2 + 0.1)) continue;
+      const h = Math.min(soll, hoehe(s)), voll = f.items.filter(it => { const q = wallProj(it, w), quer = Math.abs(Math.cos((it.rot || 0) * Math.PI / 180) * d.x + Math.sin((it.rot || 0) * Math.PI / 180) * d.y) > 0.7, a = (quer ? it.w : it.d) / 2, b = (quer ? it.d : it.w) / 2; return q.d - b < w.t / 2 + 0.6 && Math.abs(q.s - s) < a + o.w / 2; });
+      if (voll.some(it => it.type === 'stair' || it.name === 'Aufzug')) continue;
+      const note = h * 10 - voll.length * 0.8 - Math.abs(s - o.pos) * 0.3; if (!best || note > best.note) best = { s, h, note };
+    }
+    if (best && best.h > alt + 0.02) o.pos = Math.round(best.s * 100) / 100;
+    const h = hoehe(o.pos); if (h < soll && flurEndeVor(p, f, o, soll)) { rooms = findRooms(f); continue; } if (h < soll) { const v = flurBreiter(p, f, o, soll); if (v) { neueWand.push(v); rooms = findRooms(f); continue; } } if (h < soll) o.h = Math.max(1.3, Math.floor((h - o.sill - 0.02) * 20) / 20);
+  }
+  return neueWand;
+}
+/** Möbel, die eine Tür zustellen, brauchen einen neuen Platz */
+function vorTuer(f, it) { return it.type !== 'stair' && it.name !== 'Aufzug' && f.openings.some(o => { const w = o.type === 'door' && f.walls.find(w => w.id === o.wall); if (!w) return false; const d = wallDir(w), q = wallProj(it, w), quer = Math.abs(Math.cos((it.rot || 0) * Math.PI / 180) * d.x + Math.sin((it.rot || 0) * Math.PI / 180) * d.y) > 0.7; return q.d - (quer ? it.d : it.w) / 2 < w.t / 2 + 0.55 && Math.abs(q.s - o.pos) < (quer ? it.w : it.d) / 2 + o.w / 2 - 0.05; }); }
 function schraegAnpassen(p) {
   const f = p.floors[p.floors.length - 1]; if (!f || !f.walls.length || !unterDach(p, f)) return;
-  giebelWeicht(p); dachOeffnungen(p, f); roomCache.clear(); schraege = kopfhoehe(p);
+  giebelWeicht(p); dachOeffnungen(p, f); const vorher = new Map(f.openings.map(o => [o.id, o.wall + o.pos])); roomCache.clear(); const heim = new Map(findRooms(f).flatMap(r => imRaum(f, r).map(i => [i, r.label && r.label.id])));
+  const wandNeu = tuerenHoch(p, f), inWand = it => wandNeu.some(v => wallProj(it, v).d < v.t / 2 + (Math.abs(Math.cos((it.rot || 0) * Math.PI / 180) * wallDir(v).x + Math.sin((it.rot || 0) * Math.PI / 180) * wallDir(v).y) > 0.7 ? it.d : it.w) / 2 - 0.02); const gerueckt = f.openings.filter(o => vorher.get(o.id) !== o.wall + o.pos), stellt = it => gerueckt.length && vorTuer({ walls: f.walls, openings: gerueckt }, it); roomCache.clear(); schraege = kopfhoehe(p);
   try {
     const verdeckt = it => it.h > 1.3 && f.openings.some(o => { if (o.type !== 'window') return false; const w = f.walls.find(x => x.id === o.wall); return w && wallProj(it, w).d < it.d / 2 + w.t / 2 + 0.15 && Math.abs(wallProj(it, w).s - o.pos) < (o.w + it.w) / 2 - 0.1; });
     for (const r of findRooms(f)) {
-      const R = raumRect(r), weg = imRaum(f, r).filter(it => it.type !== 'stair' && it.name !== 'Aufzug' && (!schraegOk(it, schraege) || verdeckt(it))); if (!weg.length) continue;
+      const R = raumRect(r), hier = imRaum(f, r), zuHaus = it => !heim.get(it) || !r.label || heim.get(it) === r.label.id, weg = f.items.filter(it => it.type !== 'stair' && it.name !== 'Aufzug' && (hier.includes(it) ? zuHaus(it) : r.label && heim.get(it) === r.label.id) && (!hier.includes(it) || !schraegOk(it, schraege) || verdeckt(it) || stellt(it) || inWand(it))); if (!weg.length) continue;
       f.items = f.items.filter(i => !weg.includes(i)); if (!R) continue;
       for (const it of weg.sort((a, b) => ['shower', 'bed2', 'bed1', 'wc', 'basin'].indexOf(b.type) - ['shower', 'bed2', 'bed1', 'wc', 'basin'].indexOf(a.type))) {
         const neu = placeFurniture(f, R, it.type, { w: it.w, d: it.d }) || (it.type === 'bed2' ? placeFurniture(f, R, 'bed2', { w: 1.6, front: 0 }) : null);
         if (neu) Object.assign(neu, { name: it.name, color: it.color }); else if (it.type === 'wardrobe') drempelSchrank(f, R);
+      }
+      /* Im Bad gehen WC, Waschbecken und Dusche vor: fehlt eins, macht die Wanne Platz */
+      const da = t => imRaum(f, r).some(i => i.type === t), fehlt = () => ['wc', 'basin', 'shower'].filter(t => weg.some(i => i.type === t) && !da(t));
+      if (r.type === 'bad' && fehlt().length && da('tub')) { const w0 = f.items.filter(i => inPoly(i, r.poly) && i.type === 'tub'); f.items = f.items.filter(i => !w0.includes(i)); for (const t of fehlt()) { const a = weg.find(i => i.type === t), n = placeFurniture(f, R, t, { w: a.w, d: a.d }); if (n) Object.assign(n, { name: a.name, color: a.color }); } }
+      /* reicht es immer noch nicht, das Bad neu einrichten: Dusche zuerst dorthin, wo man stehen kann, notfalls 80 × 80 cm */
+      if (r.type === 'bad' && fehlt().length) {
+        const vor = f.items, bad = imRaum(f, r).concat(weg).filter((i, k, L) => L.findIndex(x => x.type === i.type) === k), rest = f.items.filter(i => !inPoly(i, r.poly));
+        for (const [reihe, b] of [[['shower', 'wc', 'basin'], 0.9], [['shower', 'wc', 'basin'], 0.8], [['wc', 'shower', 'basin'], 0.8], [['basin', 'shower', 'wc'], 0.8]]) { f.items = [...rest]; const ok = reihe.every(t => { const a = bad.find(i => i.type === t), n = placeFurniture(f, R, t, t === 'shower' ? { w: b, d: b } : a ? { w: a.w, d: a.d } : {}); if (n && a) Object.assign(n, { name: a.name, color: a.color }); return n; }); if (ok) break; f.items = vor; }
       }
     }
   } finally { schraege = null; }
@@ -7070,7 +7163,7 @@ function deckenBalken(p, S, sup, stations, sec, drop, lift, add) {
 function rohbauWand(p, f, w, base, solid, quad, col) {
   const E = levels(p), R = dachRaum(p, E), D = dachHoehe(p), d = wallDir(w), L = wallLen(w), aussen = isOuter(f, w); if (!R || (aussen && traufWand(p, w))) return false;
   const T = trussMembers(p), sp = T ? T.sec[1] * 1.6 : 0.3, n = { x: -d.y * w.t / 2, y: d.x * w.t / 2 }, t2 = aussen ? w.t / 2 : 0, unten = E.L[E.L.length - 1].base;
-  const hoch = s => { const q = wallPoint(w, s); return aussen ? E.eave + D(q.x, q.y) - sp + (T ? T.lift || 0 : 0) - unten : R(q.x, q.y).h; };
+  const hoch = s => { const q = wallPoint(w, s); return aussen ? E.eave + D(q.x, q.y) - sp + (T ? T.lift || 0 : 0) - unten : Math.min(...[-1, 0, 1].map(k => R(q.x + n.x * k, q.y + n.y * k).h)); };   /* dicke Wände: die Seite zur Traufe zählt */
   const O = wandOeffnungen(f).filter(o => o.wall === w.id).map(o => ({ a: o.pos - o.w / 2, b: o.pos + o.w / 2, y0: o.sill, y1: o.sill + o.h }));
   const stueck = (a, b, u, o) => {
     if (b - a < 0.005) return; const ya = Math.max(u, o ? Math.min(o, hoch(a)) : hoch(a)), yb = Math.max(u, o ? Math.min(o, hoch(b)) : hoch(b)); if (ya - u < 0.01 && yb - u < 0.01) return;
@@ -7080,6 +7173,9 @@ function rohbauWand(p, f, w, base, solid, quad, col) {
     quad(solid, P(A, -1, u), P(A, 1, u), P(A, 1, ya), P(A, -1, ya), col); quad(solid, P(B, -1, u), P(B, 1, u), P(B, 1, yb), P(B, -1, yb), col);
   };
   const X = [-t2, L + t2, ...O.flatMap(o => [o.a, o.b])]; for (let s = 0; s < L; s += 0.3) X.push(s); X.push(L / 2); X.sort((a, b) => a - b);
+  /* wo die Oberkante knickt oder springt (Kehle, Gaube), genau dort teilen */
+  const fein = (a, b, n) => { const m = (a + b) / 2; if (n && b - a > 0.004 && [0.25, 0.5, 0.75].some(t => Math.abs(hoch(a + (b - a) * t) - hoch(a) - (hoch(b) - hoch(a)) * t) > 0.02)) { X.push(m); fein(a, m, n - 1); fein(m, b, n - 1); } };
+  for (let i = X.length - 1; i > 0; i--) fein(X[i - 1], X[i], 7); X.sort((a, b) => a - b);
   for (let i = 1; i < X.length; i++) { const a = X[i - 1], b = X[i], m = (a + b) / 2, o = O.find(o => m > o.a && m < o.b); if (!o) stueck(a, b, 0); else { stueck(a, b, 0, o.y0); stueck(a, b, o.y1); } }
   return true;
 }
@@ -7732,6 +7828,88 @@ Object.assign(CHG, {
   platte: el => { const p = proj(), k = el.dataset.k; if (k === 'soil') { p.build = buildCfg(p); p.build.soil = el.value; } else { p.platte = Object.assign({}, p.platte); p.platte[k] = k === 'art' || k === 'wasser' ? el.value : Math.max(0, num(String(el.value).replace('.', ','))); } save(); render(); },
   plattePreis: el => { data.platte = plattenPreis(); data.platte[el.dataset.k] = Math.max(0, num(el.value.replace('.', ','))); save(); render(); }
 });
+
+/* =========================================================
+   Gauben im Dachstuhl: Sparren auswechseln, Randsparren verdoppeln,
+   Front, Rähm, Gaubensparren. Maße genau wie bei der gedeckten Gaube (dormerMesh).
+   ========================================================= */
+Object.assign(WOOD, { wechsel: '#a9713a', gaubst: '#85552a', gaubr: '#96622f', gaubs: '#c99659', gaubk: '#a9713a' });
+Object.assign(TRUSS_COL, { wechsel: '#8c5220', gaubst: '#7a4515', gaubr: '#7a4515', gaubs: '#c48038', gaubk: '#8c5220' });
+Object.assign(HOLZNAMEN, { wechsel: 'Gauben: Wechsel', gaubst: 'Gauben: Pfosten', gaubr: 'Gauben: Rähm und First', gaubs: 'Gauben: Sparren', gaubk: 'Gauben: Kehlsparren' });
+/** Maße aller Gauben dieses Dachteils. s = Abstand von der Traufe nach innen, h = Höhe über der Traufe */
+function gaubenMasse(p, S = roofShape(p)) {
+  if (!S || S.flat || S.pult || (dachTeilAktiv && dachTeilAktiv.neben)) return [];
+  const g = dormers(p) || { type: 'schlepp' }, schlepp = g.type === 'schlepp', tan = Math.tan(clamp(p.roof.pitch, 30, 60) * Math.PI / 180), drop = schlepp ? Math.tan(12 * Math.PI / 180) : 0;
+  return gaubenListe(p).map(({ sign, c, b, sf, hoch }) => {
+    const hi = sf * tan + hoch, sb = Math.min(S.half, sf + hoch / (tan - drop)), first = hi + 0.6, st = schlepp ? sb : Math.min(S.half, sf + (hoch + 0.6) / tan);
+    /* Dach der Gaube und Tiefe, in der es auf das Hauptdach trifft */
+    const dach = (u, s) => schlepp ? hi + (s - sf) * drop : hi + 0.6 * Math.max(0, 1 - Math.abs(u - c) / (b / 2)), kehle = u => schlepp ? sb : sb + (st - sb) * Math.max(0, 1 - Math.abs(u - c) / (b / 2));
+    return { sign, c, b, a: c - b / 2, z: c + b / 2, sf, hi, sb, st, first, schlepp, drop, tan, dach, kehle, P: (u, s, h) => S.world(u, sign * (S.half - s), h) };
+  });
+}
+/** Liegt der Punkt (3D) in der Öffnung einer Gaube? */
+function inGaube(S, G, q) { const [u, v] = S.ax ? [q[0], q[2] - S.mz] : [q[2], q[0] - S.mx], s = S.half - Math.abs(v); return G.some(g => (v >= 0 ? 1 : -1) === g.sign && u > g.a && u < g.z && s > g.sf && s < g.kehle(u)); }
+function gaubenHolz(p, members, sec, S) {
+  const G = gaubenMasse(p, S); if (!G.length) return members;
+  const uv = q => S.ax ? [q[0], q[2] - S.mz] : [q[2], q[0] - S.mx], [sb, sh] = sec, out = [], neu = [], H = (g, u, s) => S.H(u, g.sign * (S.half - s));
+  const add = (type, a, b, w, h) => { if (dist3({ a, b }) > 0.12) neu.push({ type, a, b, w, h }); }, W = 2 * sb;
+  /* Ende eines Sparrens am First oder Grat, von der Traufe aus gemessen */
+  const ende = u => { const d = Math.min(u - S.u0, S.u1 - u); return S.half - (S.t === 'walm' || S.t === 'zelt' ? S.half * Math.max(0, 1 - d / S.k) : S.t === 'krueppel' && d < S.k ? S.vc * (1 - d / S.k) : 0); };
+  const FRONT = 0.06;
+  for (const m of members) {
+    const [ua, va] = uv(m.a), [ub, vb] = uv(m.b);
+    if (m.type !== 'sparren' || Math.abs(ua - ub) > 0.01) { out.push(m); continue; }
+    const g = G.find(g => (Math.abs(va) > Math.abs(vb) ? va : vb) * g.sign > 0 && ua > g.a - W - sb / 2 - 0.02 && ua < g.z + W + sb / 2 + 0.02); if (!g) { out.push(m); continue; }
+    if (ua < g.a + sb / 2 || ua > g.z - sb / 2) continue;                           /* hier liegt der Randsparren */
+    const s0 = S.half - Math.abs(va), s1 = S.half - Math.abs(vb), P = s => m.a.map((x, i) => x + (m.b[i] - x) * (s - s0) / (s1 - s0));
+    if (s1 > g.sf + FRONT) out.push({ ...m, b: P(g.sf + FRONT) }); else { out.push(m); continue; }
+    if (s1 - g.kehle(ua) > 0.15) out.push({ ...m, a: P(g.kehle(ua)) });
+  }
+  for (const g of G) {
+    const { P, a, z, c, sf, hi } = g, f = sf + FRONT, uL = a - W / 2, uR = z + W / 2, unter = -sh / 2;
+    for (const u of [uL, uR]) { const e = ende(u); if (e > 0.3) { const m = { type: 'sparren', a: P(u, 0, H(g, u, 0) + unter), b: P(u, e, H(g, u, e) + unter), w: W, h: sh }; neu.push(m); } }
+    /* Wechsel unten unter der Front und oben am Ende der Gaube, zwischen den Randsparren */
+    add('wechsel', P(a, f, H(g, c, f) + unter), P(z, f, H(g, c, f) + unter), Math.max(sb, 0.08), sh);
+    const oben = Math.min(g.st, S.half - 0.05); if (oben <= Math.min(ende(a), ende(z)) + 0.01) add('wechsel', P(a, oben, H(g, c, oben) + unter), P(z, oben, H(g, c, oben) + unter), Math.max(sb, 0.08), sh);
+    /* Front: Eckpfosten und Rähm; Wangen: Pfosten auf dem Randsparren */
+    const rh = 0.12, sp = 0.14, r0 = hi + FRONT * g.drop - sp, seite = [a + 0.05, z - 0.05];
+    add('gaubr', P(a, f, r0 - rh / 2), P(z, f, r0 - rh / 2), 0.1, rh);
+    for (const u of seite) add('gaubst', P(u, f, H(g, u, f) - 0.02), P(u, f, r0 - rh), 0.1, 0.1);
+    for (const u of [a - 0.05, z + 0.05]) for (let s = f + 0.6; s < g.sb - 0.3; s += 0.6) add('gaubst', P(u + (u < c ? 0.1 : -0.1), s, H(g, u, s) - 0.02), P(u + (u < c ? 0.1 : -0.1), s, g.dach(a, s) - sp - (g.schlepp ? 0 : rh) + 0.01), 0.08, 0.08);
+    const n = Math.max(2, Math.ceil(g.b / 0.75));
+    if (g.schlepp) for (let i = 0; i <= n; i++) { const u = seite[0] + (seite[1] - seite[0]) * i / n; add('gaubs', P(u, sf - 0.15, g.dach(u, sf - 0.15) - sp / 2), P(u, g.sb, g.dach(u, g.sb) - sp / 2), 0.08, sp); }
+    else {
+      const vorn = sf - 0.15, y = g.first - sp - 0.08;
+      add('gaubr', P(c, vorn, y), P(c, g.st - 0.1, y), 0.08, 0.16); add('gaubst', P(c, f, r0), P(c, f, y - 0.08), 0.1, 0.1);
+      for (const u of seite) add('gaubr', P(u, f, r0 - rh / 2), P(u, g.sb, r0 - rh / 2), 0.1, rh);
+      for (const u of [a, z]) add('gaubk', P(u, g.sb, H(g, u, g.sb) - 0.08), P(c, g.st, H(g, c, g.st) - 0.08), sb, sh);
+      const k = Math.max(2, Math.ceil((g.st - vorn - 0.1) / 0.7));
+      for (let i = 0; i < k; i++) { const s = vorn + 0.05 + (g.st - vorn - 0.1) * i / k, d = s <= g.sb ? g.b / 2 : g.b / 2 * (g.st - s) / (g.st - g.sb); if (d > 0.2) for (const q of [-1, 1]) add('gaubs', P(c + q * d, s, g.dach(c + q * d, s) - sp / 2), P(c, s, g.first - sp / 2), 0.08, sp); }
+    }
+  }
+  /* Deckenbalken, deren Sparren hier fehlt, liegen auf einem Holz zwischen den Randsparren */
+  for (const g of G) {
+    const E = out.filter(m => m.type === 'balken').flatMap(m => [m.a, m.b].filter(q => inGaube(S, [g], q)).map(q => ({ q, h: m.h }))); if (!E.length) continue;
+    const { q, h } = E[0], s = S.half - Math.abs(uv(q)[1]); add('wechsel', g.P(g.a, s, q[1]), g.P(g.z, s, q[1]), 0.1, h);
+  }
+  return gaubenRispen(p, out, S, G).concat(neu);
+}
+/** Windrispen laufen nie durch eine Gaube: Kreuze in die freien Felder daneben, sonst in den Streifen darüber */
+function gaubenRispen(p, members, S, G) {
+  const uv = q => S.ax ? [q[0], q[2] - S.mz] : [q[2], q[0] - S.mx], NG = giebelMasse(p); let out = members;
+  for (const sign of [1, -1]) {
+    const D = G.filter(g => g.sign === sign); if (!D.length) continue;
+    const da = m => m.type === 'rispe' && Math.min(uv(m.a)[1] * sign, uv(m.b)[1] * sign) > -0.01, R = out.filter(da); if (!R.length) continue; out = out.filter(m => !da(m));
+    const U = R.flatMap(m => [uv(m.a)[0], uv(m.b)[0]]), V = R.flatMap(m => [Math.abs(uv(m.a)[1]), Math.abs(uv(m.b)[1])]), A = Math.min(...U), B = Math.max(...U), va = Math.max(...V), vb = Math.min(...V), y = v => S.H((S.u0 + S.u1) / 2, v) + 0.035;
+    const zu = D.map(g => [g.a - 0.2, g.z + 0.2]); if (NG && S.ax && sign > 0) { const k = giebelKanten(NG).xe + 0.1; zu.push([NG.c - k, NG.c + k]); } zu.sort((a, b) => a[0] - b[0]);
+    const feld = []; let von = A; for (const [a, b] of zu) { if (a - von > 0.7) feld.push([von, a]); von = Math.max(von, b); } if (B - von > 0.7) feld.push([von, B]);
+    const kreuz = (a, b, v0, v1) => { const l = Math.hypot(v0 - v1, y(v0) - y(v1)), q = Math.max(1, Math.ceil(l / ((b - a) * 1.65))); for (let i = 0; i < q; i++) { const p0 = v0 + (v1 - v0) * i / q, p1 = v0 + (v1 - v0) * (i + 1) / q; for (const [x, z] of [[a, b], [b, a]]) out.push({ type: 'rispe', a: S.world(x, sign * p0, y(p0)), b: S.world(z, sign * p1, y(p1)), w: 0.07, h: 0.012 }); } };
+    const lang = Math.hypot(va - vb, y(va) - y(vb));
+    if (feld.length) { const F = feld.length > 1 ? [feld[0], feld[feld.length - 1]] : feld; F.forEach(([a, b], i) => { const w = Math.min(b - a, lang * 1.5); if (i) kreuz(b - w, b, va, vb); else kreuz(a, a + w, va, vb); }); }
+    else { const v0 = S.half - Math.max(...D.map(g => g.st)) - 0.1; if (v0 - vb > 0.6) kreuz(A, B, v0, vb); }
+  }
+  return out;
+}
 
 /* =========================================================
    Netz (mehrere PCs) – ZackWare, für Apps der ZackBüro-Bauart (data / save / store / ACTS).
