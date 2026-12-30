@@ -138,7 +138,7 @@ svg.bauz{display:block;max-width:100%;height:auto;border-radius:6px}
 /* ZackGrundriss – eine Datei, offline, ohne Abo. © 2026 Michael Gieser – Osteel */
 const IS_DEMO = !!window.__ZG_DEMO__;
 const APPNAME = 'ZackGrundriss';
-const VERSION = '1.16';
+const VERSION = '1.17';
 const DB_NAME = 'zackgrundriss' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -710,6 +710,7 @@ function buildMesh(p = proj()) {
         const a0 = wallPoint(w, s0), b0 = wallPoint(w, s1), n = { x: -d.y * t / 2, y: d.x * t / 2 }, a = { x: a0.x - d.y * off, y: a0.y + d.x * off }, b = { x: b0.x - d.y * off, y: b0.y + d.x * off };
         prism(arr, [{ x: a.x + n.x, y: a.y + n.y }, { x: b.x + n.x, y: b.y + n.y }, { x: b.x - n.x, y: b.y - n.y }, { x: a.x - n.x, y: a.y - n.y }], base + y0, base + y1, c);
       };
+      if (knee && cam.stuhl && rohbauWand(p, f, w, base, solid, quad, col)) continue;
       if (knee) { if (w.t > 0.2 && isOuter(f, w)) piece(-e0, L + e1, 0, H); continue; }
       let s = -e0;
       for (const o of f.openings.filter(o => o.wall === w.id).sort((a, b) => a.pos - b.pos)) {
@@ -739,7 +740,7 @@ function buildMesh(p = proj()) {
     if (decke) deckeMesh(f, base - 0.25, base, solid, tri, quad, prism, top);
   });
   if (cam.roof && cam.all && !cam.cut) unterDaecherMesh(p, solid, quad);
-  if (cam.roof && cam.all && p.roof.type !== 'ohne' && !cam.cut) { const wallTop = base - 0.25 + (unterDach(p, floors[floors.length - 1]) ? 0 : DECKE), eave = wallTop - eaveDrop(p); if (cam.stuhl) trussMesh(p, eave, solid, quad); else { roofMesh(p, eave, solid, tri, quad); if ((p.extras || []).includes('giebel')) giebelMesh(p, eave, solid, tri, quad); dormerMesh(p, eave, solid, glass, tri, quad); dachfensterMesh(p, eave, solid, quad); if (floors.length && floors[floors.length - 1].attic) gableWindows(p, wallTop, solid, glass, quad); roofDeco(p, eave, solid, prism, quad); } }
+  if (cam.roof && cam.all && p.roof.type !== 'ohne' && !cam.cut) { const wallTop = base - 0.25 + (unterDach(p, floors[floors.length - 1]) ? 0 : DECKE), eave = wallTop - eaveDrop(p); if (cam.stuhl) trussMesh(p, eave, solid, quad); else { roofMesh(p, eave, solid, tri, quad); if ((p.extras || []).includes('giebel')) giebelMesh(p, eave, solid, tri, quad, glass); dormerMesh(p, eave, solid, glass, tri, quad); dachfensterMesh(p, eave, solid, quad); if (floors.length && floors[floors.length - 1].attic) gableWindows(p, wallTop, solid, glass, quad); roofDeco(p, eave, solid, prism, quad); } }
   if (p.site) {
     const flat = (P, y, col) => { const c = typeof col === 'string' ? rgb(col) : col; for (const t of triangulate(P)) tri(solid, ...t.map(q => [q.x, y, q.y]), c); };
     flat(p.site.poly, -0.02, tx('#86b45c', 5));
@@ -804,7 +805,8 @@ function gaubenListe(p) {
     const T = TG.filter(t => t.sign === sign); for (const t of T) out.push({ sign, c: t.u, b: t.w, sf: t.sf, hoch: Math.max(0.9, 1.65 - t.sf * tan + eaveDrop(p)), treppe: true });
     if (g.side === 'beide' || sign === (g.side === 'garten' ? -1 : 1)) for (let i = 0; i < n; i++) { const c = (u0 + u1) / 2 - span / 2 + span * (i + 0.5) / n; if (!T.some(t => Math.abs(t.u - c) < (t.w + DORMER_W) / 2 + 0.2)) out.push({ sign, c, b: DORMER_W, sf: half * 0.2, hoch: DORMER_H }); }
   }
-  return dachTeile(p) ? out.filter(g => g.treppe || !dachStoss(p, g.sign, g.c, g.b / 2 + 0.3)) : out;
+  const gi = giebelLage(p), frei = g => g.treppe || ((!gi || g.sign < 0 || Math.abs(g.c - gi.x) >= 1.9 + g.b / 2) && (!dachTeile(p) || !dachStoss(p, g.sign, g.c, g.b / 2 + 0.3)));
+  return out.filter(frei);
 }
 /** Gauben: Front mit Fenster, Wangen und Dach – zurück bis in die Dachfläche */
 function dormerMesh(p, y, solid, glass, tri, quad) {
@@ -857,16 +859,6 @@ function giebelOk(p) {
   const R2 = roofInfo(p), w = fl.walls.find(q => q.id === o.wall);
   return !!R2.area && R2.alongX && Math.abs(wallPoint(w, o.pos).y - R2.b.y1) <= 0.3;
 }
-/** Friesengiebel: Klinkerdreieck über der Haustür mit zwei kleinen Dachflächen */
-function giebelMesh(p, y, solid, tri, quad) {
-  const f = p.floors[0], o = f.openings.find(o => o.preset === 'haustuer'), R2 = roofInfo(p); if (!giebelOk(p)) return;
-  const w = f.walls.find(q => q.id === o.wall), c = wallPoint(w, o.pos), b = R2.b, st = styleOf(p);
-  const half = Math.min(1.8, c.x - b.x0, b.x1 - c.x), rise = half * 1.15, z = b.y1 + w.t / 2 + 0.02, back = z - Math.min(3, rise / Math.tan(clamp(p.roof.pitch, 20, 60) * Math.PI / 180) + 0.5);
-  const col = tx(st ? st.wall : '#9c4634', wallMat(p, st ? st.wall : '#9c4634')), top = tx(st ? st.top : '#2e3135', roofMat(p)), L = [c.x - half, y, z], M = [c.x, y + rise, z], R = [c.x + half, y, z];
-  tri(solid, L, M, R, col);
-  quad(solid, [L[0] - 0.15, y, z + 0.1], [c.x, y + rise + 0.14, z + 0.1], [c.x, y + rise + 0.14, back], [L[0] - 0.15, y, back], top);
-  quad(solid, [c.x, y + rise + 0.14, z + 0.1], [R[0] + 0.15, y, z + 0.1], [R[0] + 0.15, y, back], [c.x, y + rise + 0.14, back], top);
-}
 function bounds(p = proj()) {
   const P = p.floors.flatMap(f => f.walls.flatMap(w => [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]));
   if (!P.length) return { x0: 0, x1: 10, y0: 0, y1: 8 };
@@ -883,7 +875,7 @@ function roofInfo(p = proj()) {
 function roofMeshTeil(p, y, solid, tri, quad) {
   const R2 = roofInfo(p); if (!R2.area) return;
   const b = R2.b, o = p.roof.over + 0.18, x0 = b.x0 - o, x1 = b.x1 + o, z0 = b.y0 - o, z1 = b.y1 + o, st = styleOf(p), col = tx(st ? st.top : '#8c4a3c', roofMat(p)), gab = tx(st ? st.wall : '#d9d4ca', wallMat(p, st ? st.wall : '#d9d4ca')), h = y + R2.rise;
-  const t = p.roof.type;
+  const t = p.roof.type, NG = giebelMasse(p); if (NG) quad = giebelKerbe(NG, y, z1, quad);   /* Traufe über dem Eingang unterbrechen */
   if (t === 'flach') { /* Attika: helle Dachkante mit dunklem Abschluss */
     const box = (ya, yb, c) => { quad(solid, [x0, ya, z0], [x1, ya, z0], [x1, yb, z0], [x0, yb, z0], c); quad(solid, [x0, ya, z1], [x1, ya, z1], [x1, yb, z1], [x0, yb, z1], c); quad(solid, [x0, ya, z0], [x0, ya, z1], [x0, yb, z1], [x0, yb, z0], c); quad(solid, [x1, ya, z0], [x1, ya, z1], [x1, yb, z1], [x1, yb, z0], c); };
     box(y - 0.05, y + 0.3, gab); box(y + 0.3, y + 0.38, rgb(st ? st.top : '#3c4147')); return quad(solid, [x0, y + 0.3, z0], [x1, y + 0.3, z0], [x1, y + 0.3, z1], [x0, y + 0.3, z1], tx('#80848a', 10)); }
@@ -1401,7 +1393,7 @@ function costs(p = proj()) {
   /* Balkon und Dachterrasse aus dem Automaten: nach der wirklichen Größe, nicht pauschal */
   const nachGroesse = { balkon: 'balcony', dachterrasse: 'roofterrace' }, ausAutomat = art => ((p.site && p.site.objects) || []).filter(o => o.type === art);
   for (const k of p.extras || []) if (nachGroesse[k] && ausAutomat(nachGroesse[k]).length) { const A = AUSSEN[nachGroesse[k]], m2 = ausAutomat(nachGroesse[k]).reduce((s, o) => s + o.w * o.d, 0); extra('x_' + k, A.name + ' ' + fmt(m2, 1) + ' m²', Math.round(m2 * A.preis)); }
-  else if (EXTRAS[k] && EXTRAS[k][1] && !(k === 'carport' && p.extras.includes('garage'))) extra('x_' + k, EXTRAS[k][0], EXTRAS[k][1]);
+  else if (EXTRAS[k] && EXTRAS[k][1] && !(k === 'carport' && p.extras.includes('garage'))) extra('x_' + k, EXTRAS[k][0], k === 'giebel' ? giebelPreis(p) : EXTRAS[k][1]);
   const terr = aussenAlle(p).filter(o => o.type === 'terrace').reduce((s, o) => s + o.w * o.d, 0); if (terr) extra('x_terr', 'Terrasse ' + fmt(terr, 0) + ' m²', Math.round(terr * AUSSEN.terrace.preis));
   for (const art of ['balcony', 'roofterrace']) { const m2 = (p.aussen || []).filter(o => o.type === art).reduce((s, o) => s + o.w * o.d, 0); if (m2) extra('x_' + art, AUSSEN[art].name + ' ' + fmt(m2, 1) + ' m²', Math.round(m2 * AUSSEN[art].preis)); }
   /* Überdachung und Verglasung getrennt für Terrasse, Balkon und Dachterrasse */
@@ -2443,7 +2435,7 @@ const STYLES = {
 };
 const EXTRAS = {
   erker: ['Erker', 9000], winter: ['Wintergarten', 14000], terrasse: ['Terrasse', 0], balkon: ['Balkon', 9000], kamin: ['Kamin mit Schornstein', 8000],
-  garage: ['Garage', 24000], carport: ['Carport', 8000], sauna: ['Sauna', 8000], pool: ['Pool', 35000], ankleide: ['Ankleide', 0], speise: ['Speisekammer', 0], vordach: ['Vordach am Eingang', 3500], giebel: ['Friesengiebel über dem Eingang', 7500], dachterrasse: ['Dachterrasse auf dem Wintergarten', 18000], pergola: ['Pergola auf der Terrasse', 6000], aufzug: ['Aufzug', 28000], doppelgarage: ['Doppelgarage', 42000], garderobe: ['Garderobe', 0], hundedusche: ['Hundedusche', 2500]
+  garage: ['Garage', 24000], carport: ['Carport', 8000], sauna: ['Sauna', 8000], pool: ['Pool', 35000], ankleide: ['Ankleide', 0], speise: ['Speisekammer', 0], vordach: ['Vordach am Eingang', 3500], giebel: ['Friesengiebel über dem Eingang', 14000], dachterrasse: ['Dachterrasse auf dem Wintergarten', 18000], pergola: ['Pergola auf der Terrasse', 6000], aufzug: ['Aufzug', 28000], doppelgarage: ['Doppelgarage', 42000], garderobe: ['Garderobe', 0], hundedusche: ['Hundedusche', 2500]
 };
 const WISH_DEFAULT = { shape: 'rechteck', pw: 20, pd: 30, pw2: 18, cw: 6, cd: 8, free: '0,0; 22,0; 20,30; 0,28', front: 5, side: 3, grz: 0.4, south: 'garten',
   persons: 4, kids: 2, office: 1, guest: 0, floors: 2, area: 150, open: true, cellar: false, access: false, budget: 0, style: 'ostfriesen', wall: 'zwei', extras: { terrasse: true, giebel: true },
@@ -3246,11 +3238,11 @@ function roofTakeoff({ type, L, B, pitch, section, purlin, cover }) {
 function dachPlan(p = proj()) {
   const T = dachTeile(p); if (!T || dachTeilAktiv) return dachPlanTeil(p);
   /* zusammengesetztes Dach: Hauptdach + Flügel, an den Flügeln zählt nur, was übers Hauptdach hinausragt */
-  const d = mitTeil(p, T[0], () => dachPlanTeil(p)); if (!d) return null; d.kehle = 0;
+  const d = mitTeil(p, T[0], () => dachPlanTeil(p)); if (!d) return null; d.kehle = d.kehle || 0;
   T.slice(1).forEach((t, i) => mitTeil(p, t, () => {
     const e = dachPlanTeil(p), k = t.neu / ((t.b.x1 - t.b.x0) * (t.b.y1 - t.b.y0)); if (!e) return;
     for (const f of ['area', 'lathM', 'membrane', 'ridge', 'verge', 'gutter', 'attic']) d[f] += (e[f] || 0) * k; d.tiles += Math.ceil(e.tiles * k); d.pipes += 1;
-    for (const w of e.wood) if (!w.steel || w.len) { const model = /Stiele|Kopfb|Zangen|Windrispen/.test(w.name), n = model ? w.n : Math.max(1, Math.round(w.n * (w.n > 1 ? k : 1))), len = w.n > 1 || model ? w.len : w.len * k, m3 = w.m3 * (model ? 1 : n * len / (w.n * w.len || 1)); d.wood.push({ ...w, name: w.name + ' – Flügel' + (T.length > 2 ? ' ' + (i + 1) : ''), n, len, m3 }); d.woodM3 += m3; }
+    for (const w of e.wood) if (!w.steel || w.len) { const model = /Stiele|Deckenbalken|Kopfb|Zangen|Windrispen/.test(w.name), n = model ? w.n : Math.max(1, Math.round(w.n * (w.n > 1 ? k : 1))), len = w.n > 1 || model ? w.len : w.len * k, m3 = w.m3 * (model ? 1 : n * len / (w.n * w.len || 1)); d.wood.push({ ...w, name: w.name + ' – Flügel' + (T.length > 2 ? ' ' + (i + 1) : ''), n, len, m3 }); d.woodM3 += m3; }
     if (!['flach', 'pult'].includes(p.roof.type)) d.kehle += (t.seiten || 1) * 2 * Math.hypot(1, 1, Math.tan(d.pitch * Math.PI / 180)) * Math.min(t.b.x1 - t.b.x0, t.b.y1 - t.b.y0) / 2;
   }));
   d.cost.holz = d.woodM3 * WOOD_PRICE; d.cost.deckung = d.area * d.C.price; d.cost.rinne = d.gutter * 35 + d.pipes * 180; d.cost.kehle = d.kehle * 85; d.sum = d.cost.holz + d.cost.deckung + d.cost.rinne + d.cost.gauben + d.cost.kehle; return d;
@@ -3261,6 +3253,9 @@ function dachPlanTeil(p = proj()) {
   const L = R2.alongX ? R2.lx : R2.ly, B = R2.alongX ? R2.ly : R2.lx;
   const r = flat ? null : rafter(p.roof.type === 'pult' ? (B - 2 * p.roof.over) * 2 : B - 2 * p.roof.over, Math.max(5, pitch), buildCfg(p));
   const t = roofTakeoff({ type: p.roof.type, L, B, pitch, section: r && r.section ? [r.section.b, r.section.h] : null, purlin: r && r.purlin, cover });
+  /* Giebel über dem Eingang: ausgeschnittene Dachfläche ab, eigenes Dach dazu */
+  const GM = giebelMengen(p);
+  if (GM) { const k = 1 + GM.area / t.area; t.area += GM.area; t.membrane *= k; t.lathM *= k; t.tiles = Math.ceil(t.tiles * k); for (const f of ['gutter', 'ridge', 'verge']) t[f] += GM[f]; for (const w of t.wood) if (/latten$/.test(w.name)) { w.len *= k; w.m3 *= k; } t.kehle = GM.kehle; }
   const g = dormers(p);
   if (g) t.wood.push({ name: DORMERS[g.type][0] + ': Holz je Gaube', b: 8, h: 14, len: 16, n: g.n, m3: 0.18 * g.n }), t.woodM3 += 0.18 * g.n;
   /* Aussteifung aus dem Dachstuhl-Modell: Windrispen, Kopfbänder, Zangen */
@@ -3268,13 +3263,13 @@ function dachPlanTeil(p = proj()) {
   if (p.roof.type === 'flach') t.wood = [], t.woodM3 = 0;
   /* Stiele zählt das Modell: sie stehen auf den Innenwänden */
   if (M) { t.wood = t.wood.filter(w => !w.name.startsWith('Stiele')); t.woodM3 = t.wood.reduce((s, w) => s + w.m3, 0); }
-  for (const [type, name, b, h] of [['stiel', 'Stiele (Pfosten)', 12, 12], ['kopf', 'Kopfbänder', 10, 10], ['zange', 'Zangen', 4, 16], ['rispe', 'Windrispenband Stahl', 4, 0.2]]) {
+  for (const [type, name, b, h] of [['stiel', 'Stiele (Pfosten)', 12, 12], ['kopf', 'Kopfbänder', 10, 10], ['zange', 'Zangen', 4, 16], ['balken', 'Deckenbalken über den Zimmern', 8, M ? Math.round((M.members.find(m => m.type === 'balken') || { h: 0.16 }).h * 100) : 16], ['rispe', 'Windrispenband Stahl', 4, 0.2], ['kehlsp', 'Eingangsgiebel: Kehlsparren', M ? Math.round(M.sec[0] * 100) + 4 : 12, M ? Math.round(M.sec[1] * 100) + 2 : 22], ['gsparren', 'Eingangsgiebel: Sparren', 8, 14], ['gpfette', 'Eingangsgiebel: Pfetten', 12, 14]]) {
     const part = M ? M.members.filter(m => m.type === type) : []; if (!part.length) continue;
     const sum = part.reduce((s, m) => s + Math.hypot(m.b[0] - m.a[0], m.b[1] - m.a[1], m.b[2] - m.a[2]), 0), steel = type === 'rispe', m3 = steel ? 0 : b * h / 1e4 * sum;
     t.wood.push({ name, b, h, len: sum / part.length, n: part.length, m3, steel }); t.woodM3 += m3;
   }
-  const C = COVERS[cover], cost = { gauben: g ? g.n * DORMERS[g.type][1] : 0, holz: t.woodM3 * WOOD_PRICE, deckung: t.area * C.price, rinne: t.gutter * 35 + t.pipes * 180 };
-  return { ...t, cover, C, pitch, L, B, r, cost, sum: cost.holz + cost.deckung + cost.rinne + cost.gauben, gauben: g, warn: pitch < C.min ? `${C.name} braucht mindestens ${C.min}° Dachneigung – dein Dach hat ${fmt(pitch, 0)}°.` : '' };
+  const C = COVERS[cover], cost = { gauben: g ? g.n * DORMERS[g.type][1] : 0, holz: t.woodM3 * WOOD_PRICE, deckung: t.area * C.price, rinne: t.gutter * 35 + t.pipes * 180, kehle: (t.kehle || 0) * 85 };
+  return { ...t, cover, C, pitch, L, B, r, cost, sum: cost.holz + cost.deckung + cost.rinne + cost.gauben + cost.kehle, gauben: g, warn: pitch < C.min ? `${C.name} braucht mindestens ${C.min}° Dachneigung – dein Dach hat ${fmt(pitch, 0)}°.` : '' };
 }
 const woodRows = d => d.wood.map(w => [w.name, w.steel ? '40 × 2 mm' : `${w.b} × ${w.h} cm`, w.n > 1 ? fmt(w.n, 0) + ' Stück' : 'laufend', (w.n > 1 ? fmt(w.len, 2) : fmt(w.len, 0)) + ' m', fmt(w.m3, 2)]);
 function materialRows(d) {
@@ -3286,7 +3281,7 @@ function materialRows(d) {
 PAGES.dach = () => {
   const p = proj(), d = dachPlan(p);
   const head = title('Dachstuhl & Dachdeckung', 'Holzliste und Deckmaterial aus deinem Plan.') + '<p class="warn">Richtwerte zur Vorplanung. Zimmerer und <b>Statiker</b> prüfen vor der Bestellung.</p>';
-  const pick = card('Dachform und Deckung', `<div class="form"><label>Dachform<select data-ch="roofType">${opt(ROOF_TYPES, p.roof.type)}</select></label><label>Neigung °<input data-ch="roofPitch" type="number" min="0" max="60" value="${p.roof.pitch}"></label>${p.roof.type === 'flach' ? '' : `<label>Deckung<select data-ch="roofCover">${opt(Object.entries(COVERS).filter(([k]) => k !== 'flach').map(([k, v]) => [k, v.name]), roofCover(p))}</select></label>`}${['sattel', 'walm', 'krueppel'].includes(p.roof.type) ? `<label>Gauben<select data-ch="dormerType">${opt([['', 'keine'], ...Object.entries(DORMERS).map(([k, v]) => [k, v[0]])], (p.roof.gauben || {}).type || '')}</select></label><label>Anzahl<input data-ch="dormerN" type="number" min="1" max="6" value="${(p.roof.gauben || {}).n || 2}"></label><label>Seite<select data-ch="dormerSide">${opt([['strasse', 'Straße'], ['garten', 'Garten']], (p.roof.gauben || {}).side || 'strasse')}</select></label>` : ''}</div>${p.roof.gauben && p.roof.gauben.type && p.roof.pitch < 30 ? '<p class="warn">Gauben erst ab 30° Dachneigung.</p>' : ''}`);
+  const pick = card('Dachform und Deckung', `<div class="form"><label>Dachform<select data-ch="roofType">${opt(ROOF_TYPES, p.roof.type)}</select></label><label>Neigung °<input data-ch="roofPitch" type="number" min="0" max="60" value="${p.roof.pitch}"></label>${p.roof.type === 'flach' ? '' : `<label>Deckung<select data-ch="roofCover">${opt(Object.entries(COVERS).filter(([k]) => k !== 'flach').map(([k, v]) => [k, v.name]), roofCover(p))}</select></label>`}${['sattel', 'walm', 'krueppel'].includes(p.roof.type) ? `<label>Gauben<select data-ch="dormerType">${opt([['', 'keine'], ...Object.entries(DORMERS).map(([k, v]) => [k, v[0]])], (p.roof.gauben || {}).type || '')}</select></label><label>Anzahl<input data-ch="dormerN" type="number" min="1" max="6" value="${(p.roof.gauben || {}).n || 2}"></label><label>Seite<select data-ch="dormerSide">${opt([['strasse', 'Straße'], ['garten', 'Garten']], (p.roof.gauben || {}).side || 'strasse')}</select></label>` : ''}${giebelAuswahl(p)}</div>${p.roof.gauben && p.roof.gauben.type && p.roof.pitch < 30 ? '<p class="warn">Gauben erst ab 30° Dachneigung.</p>' : ''}`);
   const nutzen = dachNutzenKarte(p);
   if (!d) return head + nutzen + pick + card('', '<p>Noch kein Dach: erst Wände zeichnen und eine Dachform wählen.</p>');
   const c = buildCfg(p);
@@ -3353,6 +3348,7 @@ function randomDesign(w, rnd = Math.random, last = '') {
       ? { type: style === 'schwede' || style === 'gulfhof' || chance(0.4) ? 'schlepp' : 'giebel', n: pick([2, 2, 3]), side: extras.giebel ? 'garten' : floors === 1.5 ? 'beide' : 'strasse' } : null;
     const design = { w: w2, L, look, roof: { type: roof, pitch, over: roof === 'flach' ? 0.15 : 0.5, show: true }, key };
     if (gauben) design.roof.gauben = gauben;
+    if (extras.giebel && ['land', 'klassik'].includes(style) && chance(0.4)) design.roof.giebel = 'glas';
     if (style === 'gulfhof' && look.top === '#8d7a4e') design.roof.cover = 'reet';
     const p = buildRandom(design);
     design.facts = factsFor(w2, L, p);
@@ -3774,7 +3770,8 @@ function roofDecoTeil(p, y, solid, prism, quad) {
   const zinc = rgb('#8b949c'), top = st ? st.top : '#8c4a3c', dark = rgb(top).map(v => v * 0.72);
   const eaves = t === 'pult' ? [1] : [-1, 1];
   for (const s of eaves) {
-    prism(solid, rect((u0 + u1) / 2, s * (half + 0.05), u1 - u0, 0.13), y - 0.1, y, zinc);
+    const NG = s > 0 ? giebelMasse(p) : null;   /* über dem Eingang ist die Rinne unterbrochen */
+    for (const [a, e] of NG ? [[u0, NG.c - NG.half], [NG.c + NG.half, u1]] : [[u0, u1]]) prism(solid, rect((a + e) / 2, s * (half + 0.05), e - a, 0.13), y - 0.1, y, zinc);
     /* kein Fallrohr dort, wo ein anderer Gebäudeteil steht */
     const besetzt = u => { const q = P(u, s * (half - o + 0.24), 0); return dachTeilAktiv && dachTeile(p).some(T => T !== dachTeilAktiv && q[0] > T.b.x0 - 0.45 && q[0] < T.b.x1 + 0.45 && q[2] > T.b.y0 - 0.45 && q[2] < T.b.y1 + 0.45); };
     for (const u of [u0 + o - 0.2, u1 - o + 0.2]) { if (besetzt(u)) continue; prism(solid, rect(u, s * (half - o + 0.24), 0.09, 0.09), 0, y - 0.08, zinc); prism(solid, rect(u, s * (half - o / 2 + 0.14), 0.09, o - 0.1), y - 0.14, y - 0.07, zinc); }
@@ -4286,7 +4283,7 @@ function roofShape(p = proj()) {
   const world = (u, v, h) => ax ? [u, h, mz + v] : [mx + v, h, u];
   return { R2, t, pult, flat, ax, u0, u1, half, rise, vk, yk, vc, yc, k, o, H, world, mx, mz };
 }
-const WOOD = { sparren: '#c99659', grat: '#a9713a', pfette: '#96622f', stiel: '#85552a', kehl: '#b9854c', latte: '#ddc59c', kopf: '#7a4a22', zange: '#b9854c', rispe: '#8d98a6' };
+const WOOD = { sparren: '#c99659', grat: '#a9713a', pfette: '#96622f', stiel: '#85552a', kehl: '#b9854c', latte: '#ddc59c', kopf: '#7a4a22', zange: '#b9854c', balken: '#d0a267', rispe: '#8d98a6', kehlsp: '#a9713a', gpfette: '#96622f', gsparren: '#c99659' };
 /** Tragende Unterlage für die Stiele: Boden unter dem Dach und die Innenwände (längs und quer zum First) */
 function roofSupport(p, S) {
   const floors = p.floors.filter(f => f.walls.length), top = floors[floors.length - 1], knee = !!top.attic && !['flach', 'ohne', 'pult'].includes(p.roof.type);
@@ -4388,12 +4385,15 @@ function trussMembersTeil(p = proj(), d = null) {
       if (b - a > 0.5) { add('pfette', world(a, v, top), world(b, v, top), 0.14, 0.2); posts(a, b, v, top - 0.1); }
     }
     if (hip) { const c = k * (1 - v1 / half), top = H((u0 + u1) / 2, v1) - sec[1] - 0.1; if (u1 - u0 - 2 * c > 0.3) for (const u of [u0 + c, u1 - c]) add('pfette', world(u, -v1, top), world(u, v1, top), 0.14, 0.2); }
-  } else if (!pult && p.roof.pitch >= 20 && !hip) {
+  }
+  /* ausgebautes Dach: Deckenbalken über den Zimmern, sie verbinden zugleich die Sparrenpaare */
+  const balken = deckenBalken(p, S, sup, stations, sec, drop, lift, add);
+  if (!balken && !purlin && t !== 'mansard' && !pult && p.roof.pitch >= 20 && !hip) {
     const h = rise * 0.62, v = half * (1 - h / rise);
     for (const u of stations) if (H(u, v) >= h - 0.01) add('kehl', world(u + sec[0], -v + 0.1, h - sec[1]), world(u + sec[0], v - 0.1, h - sec[1]), 0.06, 0.16);
   }
   /* Zangen: verbinden die Sparrenpaare quer, an jedem vierten Sparren */
-  if (!pult && (purlin || t === 'mansard')) {
+  if (!balken && !pult && (purlin || t === 'mansard')) {
     const h = t === 'mansard' ? yk - sec[1] + 0.06 : H((u0 + u1) / 2, vm) - sec[1] + 0.06, v = t === 'mansard' ? vk - 0.05 : half * (1 - h / rise) - 0.05;
     stations.forEach((u, i) => { if (i % 4 === 2 && v > 0.3 && H(u, v) >= h) for (const s of [-1, 1]) add('zange', world(u + s * (sec[0] / 2 + 0.02), -v, h), world(u + s * (sec[0] / 2 + 0.02), v, h), 0.04, 0.16); });
   }
@@ -4402,7 +4402,7 @@ function trussMembersTeil(p = proj(), d = null) {
     if (pult) cross(a, b, half - 0.1, -half + 0.1, y, slope * 2);
     else for (const s of [1, -1]) if (t === 'mansard') { cross(a, b, s * (half - 0.1), s * vk, y, slope); cross(a, b, s * vk, s * 0.1, y, slope); } else cross(a, b, s * (half - 0.1), s * 0.1, y, slope);
   }
-  return { members: M, lift, sec, e: stations.length > 1 ? stations[1] - stations[0] : 0.75, purlin, S };
+  return { members: giebelHolz(p, M, sec), lift, sec, e: stations.length > 1 ? stations[1] - stations[0] : 0.75, purlin, S };
 }
 /** Stab mit rechteckigem Querschnitt in das 3D-Netz */
 function beamMesh(solid, quad, A, B, w, h, col) {
@@ -4422,6 +4422,7 @@ function trussMesh(p, eave, solid, quad) {
   /* Stiele stehen unten weiter auf dem Boden */
   for (const m of M.members) beamMesh(solid, quad, m.type === 'stiel' ? [m.a[0], m.a[1] + eave, m.a[2]] : up(m.a), up(m.b), m.w, m.h, rgb(WOOD[m.type]));
   if (S.flat) return;
+  giebelRohbau(p, eave, solid, quad);
   const col = rgb(WOOD.latte), vs = [];
   for (let v = S.half; v > (S.pult ? -S.half : 0.1); v -= 0.33 * Math.cos(clamp(p.roof.pitch, 0, 60) * Math.PI / 180)) vs.push(S.pult ? v : -v);
   for (const v of vs) {
@@ -4435,17 +4436,17 @@ function trussMesh(p, eave, solid, quad) {
 /* ---------- Sparrenplan (Draufsicht) ---------- */
 let showTruss = false;
 const trussLabel = M => `Sparren ${fmt(M.sec[0] * 100, 0)} × ${fmt(M.sec[1] * 100, 0)} cm, Abstand ${fmt(M.e * 100, 0)} cm`;
-const TRUSS_COL = { sparren: '#c48038', grat: '#8c5220', pfette: '#7a4515', zange: '#a07030', rispe: '#5b6778' };
+const TRUSS_COL = { sparren: '#c48038', grat: '#8c5220', pfette: '#7a4515', zange: '#a07030', rispe: '#5b6778', kehlsp: '#8c5220', gpfette: '#7a4515', gsparren: '#c48038' };
 /** In den Bauplan (Zeichenfläche) legen */
 function paintTruss(g, S, s) {
   const M = trussMembers(); if (!M) return;
-  const order = { zange: 0, sparren: 1, grat: 2, pfette: 3, stiel: 4, rispe: 5 };
+  const order = { zange: 0, sparren: 1, gsparren: 1, grat: 2, kehlsp: 2, gpfette: 3, pfette: 3, stiel: 4, rispe: 5 };
   g.save();
-  for (const m of M.members.filter(m => m.type !== 'kehl' && m.type !== 'kopf').sort((a, b) => order[a.type] - order[b.type])) {
+  for (const m of M.members.filter(m => m.type !== 'kehl' && m.type !== 'kopf' && m.type !== 'balken').sort((a, b) => order[a.type] - order[b.type])) {
     const a = S({ x: m.a[0], y: m.a[2] }), b = S({ x: m.b[0], y: m.b[2] });
     if (m.type === 'stiel') { g.fillStyle = '#5a3513'; g.fillRect(a.x - 0.08 * s, a.y - 0.08 * s, 0.16 * s, 0.16 * s); continue; }
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y);
-    g.setLineDash(m.type === 'pfette' ? [9, 4] : []); g.lineWidth = m.type === 'rispe' ? 2 : Math.max(1.5, m.w * s * 0.85);
+    g.setLineDash(/pfette/.test(m.type) ? [9, 4] : []); g.lineWidth = m.type === 'rispe' ? 2 : Math.max(1.5, m.w * s * 0.85);
     g.strokeStyle = TRUSS_COL[m.type]; g.stroke();
   }
   g.setLineDash([]);
@@ -4460,9 +4461,9 @@ function trussSVG(p = proj(), mm = 0) {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), pad = 1.3, W = x1 - x0 + 2 * pad, Hh = z1 - z0 + 2 * pad;
   let s = `<svg class="bauz" xmlns="http://www.w3.org/2000/svg" viewBox="${x0 - pad} ${z0 - pad} ${W} ${Hh}" ${mm ? `width="${W * mm}mm" height="${Hh * mm}mm"` : 'width="100%"'} font-family="Arial" style="background:#fff">`;
   for (const m of M.members) {
-    if (m.type === 'kehl' || m.type === 'kopf') continue;
+    if (m.type === 'kehl' || m.type === 'kopf' || m.type === 'balken') continue;
     if (m.type === 'stiel') s += `<rect x="${m.a[0] - 0.08}" y="${m.a[2] - 0.08}" width="0.16" height="0.16" fill="#222"/>`;
-    else s += `<line x1="${m.a[0]}" y1="${m.a[2]}" x2="${m.b[0]}" y2="${m.b[2]}" stroke="${TRUSS_COL[m.type]}" stroke-width="${m.type === 'rispe' ? 0.04 : m.w}"${m.type === 'pfette' ? ' stroke-dasharray="0.3 0.12"' : ''}/>`;
+    else s += `<line x1="${m.a[0]}" y1="${m.a[2]}" x2="${m.b[0]}" y2="${m.b[2]}" stroke="${TRUSS_COL[m.type]}" stroke-width="${m.type === 'rispe' ? 0.04 : m.w}"${/pfette/.test(m.type) ? ' stroke-dasharray="0.3 0.12"' : ''}/>`;
   }
   s += dimLine(x0, z1 + 0.6, x1, z1 + 0.6, fmt(x1 - x0) + ' m') + dimLine(x0 - 0.6, z1, x0 - 0.6, z0, fmt(z1 - z0) + ' m');
   return s + `<text x="${x0}" y="${z0 - 0.5}" font-size="0.28" fill="#222">${esc(trussLabel(M) + ' · gestrichelt: Pfetten · grau: Windrispen (Stahlband)')}</text></svg>`;
@@ -4498,7 +4499,7 @@ function roofPolys(p, E) {
   const out = []; if (!E.roof) return out;
   const tri = (a, x, y, z, col) => a.push({ pts: [x, y, z], col }), quad = (a, x, y, z, w, col) => a.push({ pts: [x, y, z, w], col });
   const prism = (a, P, y0, y1, col) => { for (let i = 0; i < P.length; i++) { const q = P[i], r = P[(i + 1) % P.length]; quad(a, [q.x, y0, q.y], [r.x, y0, r.y], [r.x, y1, r.y], [q.x, y1, q.y], col); } };
-  out.poly = pts => out.push({ pts, col: 'wall' });
+  out.poly = (pts, col = 'wall', mitte = pts) => out.push({ pts, col, mitte });
   roofMesh(p, E.eave, out, tri, quad); unterDaecherMesh(p, out, quad);
   if ((p.extras || []).includes('giebel')) giebelMesh(p, E.eave, out, tri, quad);
   dormerMesh(p, E.eave, out, out, tri, quad); dachfensterMesh(p, E.eave, out, quad); ausstiegMesh(p, E.wallTop + 0.25, out, prism);
@@ -4583,7 +4584,7 @@ function elevationSVG(n, mm = 0, p = proj()) {
     const side = Math.abs(n.x) > 0.5; carAt = { s: S(x, y), half: side ? 2.45 : 0.95 };
     walls.push({ depth: D(x, y), g: carView(S(x, y), side ? 'seite' : n.y > 0 ? 'hinten' : 'vorn', side && n.x > 0) });
   }
-  const polys = roofPolys(p, E).map(q => ({ depth: q.pts.reduce((a, v) => a + D(v[0], v[2]), 0) / q.pts.length, pts: q.pts.map(v => [S(v[0], v[2]), -v[1]]), col: q.col }));
+  const polys = roofPolys(p, E).map(q => ({ depth: q.fest ? D(q.fest.x, q.fest.z) + q.fest.k * 1e-4 : (q.mitte || q.pts).reduce((a, v) => a + D(v[0], v[2]), 0) / (q.mitte || q.pts).length, pts: q.pts.map(v => [S(v[0], v[2]), -v[1]]), col: q.col }));
   walls.sort((a, b) => a.depth - b.depth); polys.sort((a, b) => a.depth - b.depth);
   const all = [...E.L.flatMap(lv => lv.f.walls.flatMap(w => [S(w.x1, w.y1), S(w.x2, w.y2)])), ...polys.flatMap(q => q.pts.map(v => v[0])), ...objs.flatMap(o => [S(o.x, o.y), S(o.x + o.w, o.y + o.d)]), ...(carAt ? [carAt.s - carAt.half, carAt.s + carAt.half] : [])];
   const x0 = Math.min(...all), x1 = Math.max(...all), top = Math.max(E.ridge + 0.9, ...polys.flatMap(q => q.pts.map(v => -v[1]))) + 0.5;
@@ -4608,15 +4609,22 @@ function elevationSVG(n, mm = 0, p = proj()) {
   return s + '</svg>';
 }
 /** Was man hinter der Schnittebene sieht: Türen und Fenster der Querwände und die Treppe, hintere Wände zuerst */
-function behind(lv, cut, along, across) {
-  const H = lv.H, list = [];
-  if (lv.knee) return '';
+function behind(lv, cut, along, across, dach) {
+  const H = dach ? lv.f.height : lv.H, list = [], off = dach ? wandOeffnungen(lv.f).filter(o => !o.giebel) : lv.f.openings;
   for (const w of visibleWalls(lv.f)) {
     const a = { x: w.x1, y: w.y1 }, b = { x: w.x2, y: w.y2 }; if (Math.abs(across(a) - across(b)) > 0.05 || across(a) <= cut) continue;
     const s0 = Math.min(along(a), along(b)), s1 = Math.max(along(a), along(b));
-    let g = rect(s0, -(lv.base + H), s1 - s0, H, '#fff', 0.012, '#777');
-    for (const o of lv.f.openings.filter(o => o.wall === w.id)) {
-      const c = along(wallPoint(w, o.pos)), y = -(lv.base + Math.min(o.sill + o.h, H)), h = Math.min(o.h, H - o.sill);
+    let g = '';
+    if (!dach) g = rect(s0, -(lv.base + H), s1 - s0, H, '#fff', 0.012, '#777');
+    else {   /* unter dem Dach: Wand bis zur Decke oder Schräge */
+      const a0 = Math.max(s0, dach.s0), a1 = Math.min(s1, dach.s1), P = [], traufe = isOuter(lv.f, w) && traufWand(dach.p, w); if (a1 - a0 < 0.05) continue;
+      for (let i = 0; i <= 60; i++) { const s = a0 + (a1 - a0) * i / 60; P.push([s, traufe ? Math.min(KNEE, dach.hoch(s, across(a))) : dach.hoch(s, across(a))]); }
+      g = `<polygon points="${a0},${-lv.base} ${P.map(q => q[0].toFixed(3) + ',' + (-(lv.base + q[1])).toFixed(3)).join(' ')} ${a1},${-lv.base}" fill="#fff" stroke="#777" stroke-width="0.012"/>`;
+    }
+    for (const o of off.filter(o => o.wall === w.id)) {
+      const c = along(wallPoint(w, o.pos)); if (dach && (c - o.w / 2 < dach.s0 || c + o.w / 2 > dach.s1)) continue;
+      const Ho = dach ? Math.min(dach.hoch(c - o.w / 2, across(a)), dach.hoch(c + o.w / 2, across(a))) : H; if (Ho - o.sill < 0.2) continue;
+      const y = -(lv.base + Math.min(o.sill + o.h, Ho)), h = Math.min(o.h, Ho - o.sill);
       g += rect(c - o.w / 2, y, o.w, h, '#fff', 0.02, '#444') + rect(c - o.w / 2 + 0.07, y + 0.07, o.w - 0.14, h - (o.type === 'window' ? 0.14 : 0.07), o.type === 'window' ? '#e3edf4' : '#f1efec', 0.012, '#444');
     }
     list.push({ d: across(a), g });
@@ -4631,6 +4639,7 @@ function behind(lv, cut, along, across) {
       list.push({ d: Math.max(cut + 0.01, (Math.min(...qc) + Math.max(...qc)) / 2), g: rect(Math.min(...qs), -(lv.base + top), Math.max(...qs) - Math.min(...qs), h, '#fff', 0.018, '#222') });
     });
   }
+  if (dach) list.push(...dach.extra);
   return list.sort((a, b) => b.d - a.d).map(o => o.g).join('');
 }
 /** Schnitt: axis 'x' = Schnittebene quer zur x-Achse (A-A), 'y' = quer zur y-Achse (B-B) */
@@ -4643,8 +4652,9 @@ function sectionSVG(axis, mm = 0, p = proj(), frac = 0.47, labels_ = false) {
   const lang = frac === 0.47 && E.roof && !E.roof.flat && !E.roof.pult && (X ? !E.roof.ax : E.roof.ax);
   const cut = lang ? (E.roof.ax ? E.roof.mz : E.roof.mx) + 0.12 : X ? b.x0 + (b.x1 - b.x0) * frac : b.y0 + (b.y1 - b.y0) * frac;
   const along = q => X ? q.y : q.x, across = q => X ? q.x : q.y, at = s => X ? { x: cut, y: s } : { x: s, y: cut };
-  let body = '', labels = '', lo = Infinity, hi = -Infinity, oben = null, wand = null;
+  let decke1 = 0, body = '', labels = '', lo = Infinity, hi = -Infinity, oben = null, wand = null;
   const hatch = (s0, s1, y0, y1, fill = 'url(#mw)') => { if (s1 - s0 < 0.01 || y1 - y0 < 0.01) return ''; lo = Math.min(lo, s0); hi = Math.max(hi, s1); return rect(s0, -y1, s1 - s0, y1 - y0, fill, 0.03); };
+  const RAUM = dachRaum(p, E), DH = RAUM && dachHoehe(p), wandOben = [], wandInnen = []; let dachInnen = null;
   for (const lv of E.L) {
     const cuts = [];
     for (const w of visibleWalls(lv.f)) {
@@ -4653,7 +4663,19 @@ function sectionSVG(axis, mm = 0, p = proj(), frac = 0.47, labels_ = false) {
       const L = wallLen(w), pos = clamp(k, 0, 1) * L, s = along(P) + (along(Q) - along(P)) * k, half = w.t / 2 / Math.max(0.3, Math.abs(da) / L);
       if (cuts.some(c => Math.abs(c.s - s) < 0.1)) continue;
       cuts.push({ s, half });
-      const o = lv.knee ? null : lv.f.openings.find(o => o.wall === w.id && Math.abs(o.pos - pos) < o.w / 2), H = lv.H;
+      const o = (lv.knee ? wandOeffnungen(lv.f) : lv.f.openings).find(o => o.wall === w.id && Math.abs(o.pos - pos) < o.w / 2 && !o.giebel);
+      let H = lv.H;
+      if (lv.knee && RAUM) {
+        /* unter dem Dach gehen Innenwände bis an Decke oder Schräge, Giebelwände bis unter die Dachhaut */
+        const aussen = isOuter(lv.f, w), hoch = x => { const q = at(x); return aussen ? E.eave + DH(q.x, q.y) - 0.24 - lv.base : RAUM(q.x, q.y).h; };
+        if (!aussen || !traufWand(p, w)) {
+          const a = s - half, c = s + half, von = o ? Math.min(o.sill + o.h, hoch(s)) : 0; wandInnen.push([a, c]); lo = Math.min(lo, a); hi = Math.max(hi, c);
+          if (o) body += hatch(a, c, lv.base, lv.base + o.sill);
+          if (Math.min(hoch(a), hoch(c)) - von > 0.02) { const m = s, P = [[a, von], [a, hoch(a)], [m, hoch(m)], [c, hoch(c)], [c, von]]; wandOben.push(`<polygon points="${P.map(q => q[0].toFixed(3) + ',' + (-(lv.base + q[1])).toFixed(3)).join(' ')}" fill="url(#mw)" stroke="#222" stroke-width="0.03"/>`); }
+          if (o && o.type === 'window') for (const x of [s - 0.04, s + 0.04]) wandOben.push(`<line x1="${x}" y1="${-(lv.base + o.sill)}" x2="${x}" y2="${-(lv.base + von)}" stroke="#222" stroke-width="0.02"/>`);
+          continue;
+        }
+      }
       if (!o) body += hatch(s - half, s + half, lv.base, lv.base + H);
       else {
         body += hatch(s - half, s + half, lv.base, lv.base + Math.min(o.sill, H)) + hatch(s - half, s + half, lv.base + Math.min(o.sill + o.h, H), lv.base + H);
@@ -4663,7 +4685,15 @@ function sectionSVG(axis, mm = 0, p = proj(), frac = 0.47, labels_ = false) {
     if (!cuts.length) continue;
     cuts.sort((a, b) => a.s - b.s);
     const s0 = cuts[0].s - cuts[0].half, s1 = cuts[cuts.length - 1].s + cuts[cuts.length - 1].half;
-    body = behind(lv, cut, along, across) + body;
+    let sicht = null;
+    if (lv.knee && RAUM) {
+      const hier = s => { const q = at(s); return RAUM(q.x, q.y); }, hoch = (s, c) => { const q = X ? [c, s] : [s, c]; return Math.max(0, Math.min(hier(s).h, RAUM(...q).h)); }, extra = [], NG = E.roof.ax ? giebelMasse(p) : null;
+      if (NG && !X && NG.z > cut) extra.push({ d: NG.z - 0.3, g: (y => `<svg x="${s0}" y="${-y}" width="${s1 - s0}" height="${y - lv.base}" viewBox="${s0} ${-y} ${s1 - s0} ${y - lv.base}" overflow="hidden">${giebelInnen(p, NG, E.eave)}</svg>`)(lv.base + lv.f.height) });
+      /* Dachfenster in der Schräge hinter dem Schnitt */
+      if (lang) for (const F of dachfenster(p)) { const Q = F.ecken, c = Q.map(across); if (Math.min(...c) < cut || Math.min(...Q.map(along)) < s0 || Math.max(...Q.map(along)) > s1) continue; extra.push({ d: Math.min(...c), g: `<polygon points="${Q.map(q => along(q).toFixed(3) + ',' + (-(E.eave + DH(q.x, q.y) - DACH_AUFBAU)).toFixed(3)).join(' ')}" fill="#e3edf4" stroke="#444" stroke-width="0.02"/>` }); }
+      sicht = { p, s0, s1, hoch, extra }; dachInnen = { s0, s1, hier, lv };
+    }
+    body = behind(lv, cut, along, across, sicht) + body;
     /* Decke bzw. Bodenplatte unter dem Geschoss; über der Treppe ist sie offen */
     const decke = (f, y0, y1) => {
       let st = [[s0, s1]];
@@ -4675,41 +4705,66 @@ function sectionSVG(axis, mm = 0, p = proj(), frac = 0.47, labels_ = false) {
     if (lv.top) oben = [s0, s1];
     if (wand === null) wand = s0;   /* linke Außenkante unten, für die Beschriftung */
     if (!lv.knee) body += decke(lv.f, lv.base + lv.H, lv.base + lv.H + lv.decke);
-    const rooms = findRooms(lv.f);
+    const rooms = findRooms(lv.f), hoechste = (a, c) => { let h = 0; for (let i = 0; i <= 20; i++) { const q = at(a + (c - a) * i / 20); h = Math.max(h, RAUM(q.x, q.y).h); } return (h > lv.f.height + 0.05 ? 'bis ' : '') + fmt(h); };
     for (let i = 1; i < cuts.length; i++) {
       const a = cuts[i - 1].s + cuts[i - 1].half, c = cuts[i].s - cuts[i].half; if (c - a < 0.9) continue;
       const r = rooms.find(r => inPoly(at((a + c) / 2), r.poly)); if (!r) continue;
-      const y = lv.knee ? lv.base + 0.55 : lv.base + 1.35, size = Math.min(0.24, (c - a) / Math.max(6, r.name.length) * 1.6);
-      labels += `<text x="${(a + c) / 2}" y="${-y}" font-size="${size}" text-anchor="middle" fill="#222" paint-order="stroke" stroke="#fff" stroke-width="0.07">${esc(r.name)}</text><text x="${(a + c) / 2}" y="${-y + 0.3}" font-size="0.2" text-anchor="middle" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="0.07">${lv.knee ? 'Kniestock ' + fmt(lv.H) : 'lichte Höhe ' + fmt(lv.H)}</text>`;
+      const y = lv.base + (lv.knee ? 1.15 : 1.35), size = Math.min(0.24, (c - a) / Math.max(6, r.name.length) * 1.6);
+      labels += `<text x="${(a + c) / 2}" y="${-y}" font-size="${size}" text-anchor="middle" fill="#222" paint-order="stroke" stroke="#fff" stroke-width="0.07">${esc(r.name)}</text><text x="${(a + c) / 2}" y="${-y + 0.3}" font-size="0.2" text-anchor="middle" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="0.07">${'lichte Höhe ' + (lv.knee && RAUM ? hoechste(a, c) : fmt(lv.H))}</text>`;
     }
   }
   /* Dach: Umriss der Dachfläche entlang der Schnittlinie */
   const R = E.roof; let top = E.wallTop;
   if (R && !R.flat) {
-    const toUV = q => R.ax ? [q.x, q.y - R.mz] : [q.y, q.x - R.mx], pts = [];
+    const toUV = q => R.ax ? [q.x, q.y - R.mz] : [q.y, q.x - R.mx]; let pts = [];
     const from = X ? R.world(R.u0, -R.half, 0)[2] : R.world(R.u0, -R.half, 0)[0], x1 = R.world(R.u1, R.half, 0), to = X ? x1[2] : x1[0];
     for (let i = 0; i <= 160; i++) { const s = Math.min(from, to) + Math.abs(to - from) * i / 160, [u, v] = toUV(at(s)); pts.push([s, E.eave + R.H(clamp(u, R.u0, R.u1), clamp(v, -R.half, R.half))]); }
+    const NG = R.ax ? giebelMasse(p) : null; if (NG && X) pts = giebelSchnittLinie(NG, cut, E.eave, pts);
     top = Math.max(...pts.map(q => q[1]));
+    if (NG && X) { const [h, g] = giebelSchnitt(p, NG, cut, E.eave, E.wallTop, hatch); body = h + body + g; }
+    /* Zimmerdecke: Balken mit Dämmung, unten verkleidet; darüber bleibt der Spitzboden */
+    const BM = RAUM && dachInnen ? trussMembers(p).members.filter(m => m.type === 'balken') : [], dick = BM.length ? BM[0].h : 0.16, uk = RAUM ? dachInnen.lv.base + dachInnen.lv.f.height : 0, dachH = s => { for (let i = 1; i < pts.length; i++) if (pts[i][0] >= s) { const a = pts[i - 1], b = pts[i], d = b[0] - a[0]; return d < 1e-6 ? b[1] : a[1] + (b[1] - a[1]) * clamp((s - a[0]) / d, 0, 1); } return pts[pts.length - 1][1]; };
+    const unterKante = s => !RAUM ? E.wallTop : dachInnen.hier(s).decke ? uk + 0.03 + dick : 1e9;
+    const ueberDecke = (a, b, ai) => { const A = [a[ai], a[1] + E.eave], B = [b[ai], b[1] + E.eave]; if (!RAUM) return [[A, B]]; const y = uk + 0.03 + dick, lohn = Math.max(A[1], B[1]) > y; if (!lohn) return []; const k = q => { const r = q === A ? B : A; if (q[1] >= y) return q; const t = (y - q[1]) / (r[1] - q[1]); return [q[0] + (r[0] - q[0]) * t, y]; }; return [[k(A), k(B)]]; };
     if (lang) {
       /* dahinter liegende Sparren, geschnittene Giebelwände bis unters Dach */
       const M = trussMembers(p), ai = X ? 2 : 0, rafters = new Set(M.members.filter(m => m.type === 'sparren').map(m => +m.a[ai].toFixed(2)));
-      for (const x of rafters) { const [u] = toUV(at(x)), h = E.eave + R.H(clamp(u, R.u0, R.u1), 0); if (h - E.wallTop > 0.4) body += `<line x1="${x}" y1="${-(E.wallTop)}" x2="${x}" y2="${-(h - 0.24)}" stroke="#c9a06a" stroke-width="${M.sec[0]}"/>`; }
+      for (const x of rafters) { const [u] = toUV(at(x)), h = E.eave + R.H(clamp(u, R.u0, R.u1), 0); if (h - unterKante(x) > 0.4) body += `<line x1="${x}" y1="${-unterKante(x)}" x2="${x}" y2="${-(h - 0.24)}" stroke="#c9a06a" stroke-width="${M.sec[0]}"/>`; }
+      if (NG && !X && !RAUM) body += giebelInnen(p, NG, E.eave);
       const ci = X ? 0 : 2;
-      for (const m of M.members) if (['stiel', 'kopf', 'pfette'].includes(m.type) && Math.abs(m.b[ci] - m.a[ci]) < 0.05 && m.a[ci] >= cut - 0.2) body += `<line x1="${m.a[ai]}" y1="${-(m.a[1] + E.eave)}" x2="${m.b[ai]}" y2="${-(m.b[1] + E.eave)}" stroke="#96622f" stroke-width="${m.type === 'pfette' ? m.h : m.w}"/>`;
-      if (['sattel', 'krueppel', 'mansard'].includes(p.roof.type)) for (const [e0, dir] of [[X ? b.y0 : b.x0, -1], [X ? b.y1 : b.x1, 1]]) {
+      for (const m of M.members) if (['stiel', 'kopf', 'pfette'].includes(m.type) && Math.abs(m.b[ci] - m.a[ci]) < 0.05 && m.a[ci] >= cut - 0.2) for (const [qa, qb] of ueberDecke(m.a, m.b, ai)) body += `<line x1="${qa[0]}" y1="${-qa[1]}" x2="${qb[0]}" y2="${-qb[1]}" stroke="#96622f" stroke-width="${m.type === 'pfette' ? m.h : m.w}"/>`;
+      if (!RAUM && ['sattel', 'krueppel', 'mansard'].includes(p.roof.type)) for (const [e0, dir] of [[X ? b.y0 : b.x0, -1], [X ? b.y1 : b.x1, 1]]) {
         const t = gableDepth(p), a0 = dir < 0 ? e0 - t : e0 + t - 0.3, [u] = toUV(at(a0 + 0.15)), h = E.eave + R.H(clamp(u, R.u0, R.u1), 0) - 0.24;
         body += hatch(a0, a0 + 0.3, E.wallTop, h);
       }
     }
     const th = 0.24, line = pts.map(q => q[0] + ',' + -q[1]).join(' '), back = [...pts].reverse().map(q => q[0] + ',' + -(q[1] - th)).join(' ');
     body += `<polygon points="${line} ${back}" fill="url(#holz)" stroke="#222" stroke-width="0.03"/>`;
+    if (RAUM && dachInnen) {
+      const { s0, s1, hier } = dachInnen, n = 240, St = Array.from({ length: n + 1 }, (_, i) => s0 + (s1 - s0) * i / n), imAussen = s => wandInnen.some(([a, c]) => (a < s0 + 0.01 || c > s1 - 0.01) && s > a + 0.01 && s < c - 0.01);
+      const lauf = ok => { const out = []; let v = null; St.forEach((s, i) => { const j = ok(s); if (j && v === null) v = i; if ((!j || i === n) && v !== null) { const e = j ? i : i - 1; if (e > v) out.push(St.slice(v, e + 1)); v = null; } }); return out; };
+      /* Verkleidung unter der Schräge */
+      const aufWand = s => E.eave + DH(...Object.values(at(s))) - 0.3 >= E.wallTop - 0.02 || hier(s).h > KNEE;
+      for (const Q of lauf(s => !imAussen(s) && !hier(s).decke && aufWand(s))) body += `<polygon points="${Q.map(s => s.toFixed(3) + ',' + (-(uk - dachInnen.lv.f.height + hier(s).h)).toFixed(3)).join(' ')} ${[...Q].reverse().map(s => s.toFixed(3) + ',' + (-(dachH(s) - th)).toFixed(3)).join(' ')}" fill="#fff" stroke="#222" stroke-width="0.015"/>`;
+      for (const Q of lauf(s => !imAussen(s) && hier(s).decke)) {
+        const oben = s => Math.max(uk + 0.03, Math.min(uk + 0.03 + dick, dachH(s) - th)), a = Q[0], c = Q[Q.length - 1];
+        body += `<polygon points="${a},${-(uk + 0.03)} ${Q.map(s => s.toFixed(3) + ',' + (-oben(s)).toFixed(3)).join(' ')} ${c},${-(uk + 0.03)}" fill="url(#${lang ? 'daemm' : 'holz'})" stroke="#222" stroke-width="0.02"/>` + rect(a, -(uk + 0.03), c - a, 0.03, '#fff', 0.015);
+        /* neben dem offenen Giebel ist der Spitzboden senkrecht zugemacht */
+        for (const [e, r] of [[a, -1], [c, 1]]) { const s = e + r * 0.06; if (s > s0 && s < s1 && hier(s).h > dachInnen.lv.f.height + 0.02) body += rect(Math.min(e, e + r * 0.05), -(dachH(s) - th), 0.05, dachH(s) - th - uk, '#fff', 0.015); }
+        if (lang) for (const m of BM) { const x = m.a[X ? 2 : 0]; if (Math.abs(m.b[X ? 0 : 2] - m.a[X ? 0 : 2]) > 0.3 && x > a + 0.05 && x < c - 0.05) body += rect(x - m.w / 2, -(uk + 0.03 + dick), m.w, dick, 'url(#holz)', 0.02); }
+        decke1 = uk;
+      }
+      body += wandOben.join('');
+      /* Dachfenster, durch das der Schnitt läuft */
+      if (!lang) for (const F of dachfenster(p)) { const c = F.ecken.map(across), q = F.ecken.map(along); if (Math.min(...c) >= cut || Math.max(...c) <= cut) continue; const a = Math.min(...q), b = Math.max(...q); body += `<polygon points="${[[a, 0.02], [b, 0.02], [b, -0.32], [a, -0.32]].map(([s, d]) => s.toFixed(3) + ',' + (-(dachH(s) + d)).toFixed(3)).join(' ')}" fill="#fff" stroke="#222" stroke-width="0.025"/>` + [-0.03, -0.09].map(d => `<line x1="${a}" y1="${-(dachH(a) + d)}" x2="${b}" y2="${-(dachH(b) + d)}" stroke="#222" stroke-width="0.02"/>`).join(''); }
+    }
     lo = Math.min(lo, pts[0][0]); hi = Math.max(hi, pts[pts.length - 1][0]);
     /* geschnittene Pfetten, wenn der Schnitt quer zum First läuft */
     const M = trussMembers(p), ai = X ? 2 : 0, ci = X ? 0 : 2;
     if (M) for (const m of M.members.filter(m => (m.type === 'pfette' || m.type === 'kehl') && Math.abs(m.b[ci] - m.a[ci]) > Math.abs(m.b[ai] - m.a[ai]) && Math.min(m.a[ci], m.b[ci]) <= cut && Math.max(m.a[ci], m.b[ci]) >= cut && m.type === 'pfette')) body += rect(m.a[ai] - m.w / 2, -(m.a[1] + E.eave + m.h / 2), m.w, m.h, 'url(#holz)');
   } else if (R) { if (oben) body += hatch(oben[0], oben[1], E.wallTop, E.wallTop + 0.3, 'url(#daemm)'); top = E.wallTop + 0.38; }
   if (!isFinite(lo)) return '';
-  const hs = [0, ...E.L.slice(1).map(l => l.base), E.wallTop, top].filter((h, i, a) => !i || h - a[i - 1] > 0.05);
+  const hs = [0, ...E.L.slice(1).map(l => l.base), E.wallTop, ...(decke1 ? [decke1] : []), top].filter((h, i, a) => !i || h - a[i - 1] > 0.05);
   const defs = '<defs><pattern id="mw" width="0.14" height="0.14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="0.14" height="0.14" fill="#f6dcd6"/><line x1="0" y1="0" x2="0" y2="0.14" stroke="#a3453a" stroke-width="0.025"/></pattern><pattern id="beton" width="0.11" height="0.11" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="0.11" height="0.11" fill="#cfd2d5"/><line x1="0" y1="0" x2="0" y2="0.11" stroke="#555" stroke-width="0.025"/></pattern><pattern id="daemm" width="0.12" height="0.12" patternUnits="userSpaceOnUse"><rect width="0.12" height="0.12" fill="#fff3c4"/><path d="M0 0L0.06 0.12L0.12 0" fill="none" stroke="#8a7a2a" stroke-width="0.012"/></pattern><pattern id="holz" width="0.09" height="0.09" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="0.09" height="0.09" fill="#f0d9b0"/><line x1="0" y1="0" x2="0" y2="0.09" stroke="#96622f" stroke-width="0.018"/></pattern></defs>';
   const left = labels_ ? 4.6 : 1.9;
   /* Flügel und Anbauten hinter der Schnittebene ragen seitlich hinaus: Blatt breiter, Flügeldach als Umriss */
@@ -4726,13 +4781,14 @@ function sectionSVG(axis, mm = 0, p = proj(), frac = 0.47, labels_ = false) {
     const roofAt = x => { if (!R || R.flat) return top - 0.15; const q = at(x), u = R.ax ? q.x : q.y, v = R.ax ? q.y - R.mz : q.x - R.mx; return E.eave + R.H(clamp(u, R.u0, R.u1), clamp(v, -R.half, R.half)) - 0.12; };
     labels += tag(R && R.flat ? 'Flachdach, gedämmt' : 'Dachdeckung', lo + (hi - lo) * 0.36, roofAt(lo + (hi - lo) * 0.36) + 0.1, top - 0.2);
     if (R && !R.flat) labels += tag('Dachstuhl', lo + (hi - lo) * 0.2, roofAt(lo + (hi - lo) * 0.2) - 0.05, top - 1.1);
+    if (decke1) labels += tag('Zimmerdecke, gedämmt', lo + (hi - lo) * 0.42, decke1 + 0.12, Math.min(decke1 + 0.1, top - 1.6));
     if (E.L[1]) labels += tag('Geschossdecke, Stahlbeton', wand + 0.2, E.L[1].base - 0.12, E.L[1].base + 0.35);
     else if (E.L[0].decke) labels += tag('Decke, Stahlbeton', wand + 0.2, E.wallTop - 0.12, E.wallTop - 0.5);
     labels += tag('Außenwand', wand + 0.18, 1.6, 1.75) + tag('Bodenplatte, gedämmt', lo + 0.9, -0.33, -0.2);
   }
   let s = svgOpen(la - left, -(top + 0.9), ha - la + left + 1.8, top + 2.9, mm, 'Schnitt') + defs + body + labels;
   s += ground(la - 1, lo) + ground(hi, ha + 1);
-  for (const h of [0, ...E.L.slice(1).map(l => l.base), ...(R ? [E.eave, top] : [E.wallTop])]) s += kote(ha + 0.45, -h, level(h));
+  for (const h of [0, ...E.L.slice(1).map(l => l.base), ...(R ? [E.eave, ...(decke1 ? [decke1] : []), top] : [E.wallTop])]) s += kote(ha + 0.45, -h, level(h));
   for (let i = 1; i < hs.length; i++) s += dimLine(la - 0.7, -hs[i - 1], la - 0.7, -hs[i], fmt(hs[i] - hs[i - 1]));
   s += dimLine(la - 1.35, 0, la - 1.35, -top, fmt(top)) + dimLine(lo, 1.2, hi, 1.2, fmt(hi - lo));
   return s + '</svg>';
@@ -4797,7 +4853,7 @@ function modelSVG(persp, p = proj()) {
     }
     const m = wallPoint(w, L / 2); walls.push({ depth: P([m.x, lv.base + lv.H / 2, m.y]).depth, g });
   }
-  const polys = roofPolys(p, E).filter(q => q.pts.every(v => v[1] > 0.5) && !(q.win && (q.pts[0][0] - cx0) * n.x + (q.pts[0][2] - cz0) * n.y < 0)).map(q => ({ ...q, depth: q.pts.reduce((a, v) => a + P(v).depth, 0) / q.pts.length }));
+  const polys = roofPolys(p, E).filter(q => q.pts.every(v => v[1] > 0.5) && !(q.win && (q.pts[0][0] - cx0) * n.x + (q.pts[0][2] - cz0) * n.y < 0)).map(q => ({ ...q, depth: q.fest ? P([q.fest.x, q.fest.y, q.fest.z]).depth + q.fest.k * 1e-3 + (n.y > 0 ? 1 : -1) * size * 0.35 : (q.mitte || q.pts).reduce((a, v) => a + P(v).depth, 0) / (q.mitte || q.pts).length }));
   /* Giebelfenster liegen auf der Giebelwand: auf der zugewandten Seite nach ihr zeichnen */
   for (const q of polys) if (q.win && (q.pts[0][0] - cx0) * n.x + (q.pts[0][2] - cz0) * n.y > 0) q.depth += size * 0.35;
   const key = v => v.map(c => Math.round(c * 100)).join(','), ek = (v, w) => [key(v), key(w)].sort().join(' '), seen = new Map(), edges = t => t.map((v, i) => [v, t[(i + 1) % t.length]]);
@@ -5483,9 +5539,9 @@ const DACH_AUFBAU = 0.3;
 function kopfhoehe(p = proj(), ohneGaube = false) {
   const E = levels(p), lv = E.L[E.L.length - 1]; if (!lv) return () => 2.5;
   if (!lv.knee || !E.roof) return () => lv.f.height;
-  const S = E.roof, G = ohneGaube ? [] : treppenGauben(p), max = lv.f.height, D = dachHoehe(p);
+  const S = E.roof, G = ohneGaube ? [] : treppenGauben(p), GM = ohneGaube ? null : giebelMasse(p), max = lv.f.height, D = dachHoehe(p);
   return (x, y) => {
-    const [u, v] = S.ax ? [x, y - S.mz] : [y, x - S.mx], h = Math.min(max, E.eave + D(x, y) - DACH_AUFBAU - lv.base);
+    const [u, v] = S.ax ? [x, y - S.mz] : [y, x - S.mx], h = Math.min(max, E.eave + Math.max(D(x, y), giebelHoehe(GM, x, y)) - DACH_AUFBAU - lv.base);
     return G.some(g => Math.abs(u - g.u) < g.w / 2 - 0.1 && Math.sign(v) === g.sign && S.half - Math.abs(v) < g.sf + 1.6) ? Math.max(h, 2.2) : h;
   };
 }
@@ -5497,7 +5553,7 @@ function traufWand(p, w) {
 }
 const dachGeschoss = (f, p = proj()) => !!f && unterDach(p, f) && p.floors.some(q => q === f || String(f.id).startsWith(q.id));
 /** Fenster eines Dachgeschosses, die als Dachflächenfenster in der Schräge sitzen */
-function istDachfenster(f, o, p = proj()) { if (o.type !== 'window' || !dachGeschoss(f, p)) return false; const w = f.walls.find(w => w.id === o.wall); return !!w && isOuter(f, w) && traufWand(p, w); }
+function istDachfenster(f, o, p = proj()) { if (o.type !== 'window' || !dachGeschoss(f, p) || (o.giebel && giebelMasse(p))) return false; const w = f.walls.find(w => w.id === o.wall); return !!w && isOuter(f, w) && traufWand(p, w); }
 /** Öffnungen, die wirklich in der Wand sitzen */
 const wandOeffnungen = f => dachGeschoss(f) ? f.openings.filter(o => !istDachfenster(f, o)) : f.openings;
 /** Lage der Dachflächenfenster: je Meter Breite eins, Unterkante gut 90 cm über dem Boden */
@@ -5506,14 +5562,20 @@ function dachfenster(p = proj()) {
   const f = p.floors[p.floors.length - 1]; if (!f || !unterDach(p, f)) return [];
   const S = roofShape(p), H = kopfhoehe(p, true), out = []; if (!S) return out;
   /* wo eine Gaube oder der Friesengiebel sitzt, ist kein Platz für ein Dachfenster */
-  const G = gaubenListe(p).map(g => ({ sign: g.sign, c: g.c, h: g.b / 2 })), gi = giebelLage(p); if (gi) G.push({ sign: 1, c: gi.x, h: 1.8 });
+  const G = gaubenListe(p).map(g => ({ sign: g.sign, c: g.c, h: g.b / 2 })), gi = giebelLage(p); if (gi) G.push({ sign: 1, c: gi.x, h: 1.87 });
   const belegt = m => { const [u, v] = S.ax ? [m.x, m.y - S.mz] : [m.y, m.x - S.mx]; return G.some(g => Math.sign(v) === g.sign && Math.abs(u - g.c) < g.h + 0.55); };
   for (const o of f.openings) if (istDachfenster(f, o, p)) {
     const w = f.walls.find(w => w.id === o.wall); if (dachTeilAktiv && teilVon(p, wallPoint(w, o.pos)) !== dachTeilAktiv) continue; const d = wallDir(w), c = wallPoint(w, o.pos), s = -outside(f, w), n = { x: -d.y * s, y: d.x * s }, k = Math.max(1, Math.round(o.w / 1.05)), b = Math.min(0.94, o.w / k - 0.08);
     /* von der Wand nach innen, bis die Schräge hoch genug ist */
-    let a = w.t / 2 + 0.1; while (a < 2.5 && H(c.x + n.x * a, c.y + n.y * a) < 1.3) a += 0.05;
+    let a = -w.t / 2 - 0.3; while (a < 2.5 && H(c.x + n.x * a, c.y + n.y * a) < 1.3) a += 0.05;
     let e = a + 0.3; while (e < a + 1.2 && H(c.x + n.x * e, c.y + n.y * e) < 2.25) e += 0.05;
-    for (let i = 0; i < k; i++) { const m = wallPoint(w, o.pos + (i - (k - 1) / 2) * o.w / k); if (belegt(m)) continue; const P = (q, z) => ({ x: m.x + d.x * q + n.x * z, y: m.y + d.y * q + n.y * z }); out.push({ o, f, ecken: [P(-b / 2, a), P(b / 2, a), P(b / 2, e), P(-b / 2, e)] }); }
+    /* am Walm ganz auf dieser Dachfläche bleiben, nicht über den Grat: das Fenster rückt so weit zur Mitte */
+    const laengs = S.ax === Math.abs(d.x) > 0.7, hoeheBei = (s, z) => { const q = wallPoint(w, s), [u, v] = S.ax ? [q.x + n.x * z, q.y + n.y * z - S.mz] : [q.y + n.y * z, q.x + n.x * z - S.mx]; return [S.H(u, v), laengs ? S.H((S.u0 + S.u1) / 2, v) : S.H(u, 0)]; };
+    const frei = (s, br) => [-1, 1].every(r => [a, e].every(z => { const [h, soll] = hoeheBei(s + r * br / 2, z); return h > soll - 0.02; }));
+    let pos = null, zahl = k; const teil = o.w / k;
+    for (; zahl >= 1 && pos === null; zahl--) for (let q = 0; q <= 1.6 && pos === null; q += 0.1) for (const r of [-1, 1]) if (pos === null && frei(o.pos + r * q, zahl * teil)) pos = o.pos + r * q;
+    zahl++; if (pos === null) continue;
+    for (let i = 0; i < zahl; i++) { const m = wallPoint(w, pos + (i - (zahl - 1) / 2) * teil); if (belegt(m)) continue; const P = (q, z) => ({ x: m.x + d.x * q + n.x * z, y: m.y + d.y * q + n.y * z }); out.push({ o, f, ecken: [P(-b / 2, a), P(b / 2, a), P(b / 2, e), P(-b / 2, e)] }); }
   }
   return out;
 }
@@ -5614,7 +5676,7 @@ function dachOeffnungen(p, f) {
   };
   for (const o of [...f.openings]) {
     const w = f.walls.find(w => w.id === o.wall); if (!w || o.type !== 'window' || !isOuter(f, w)) continue;
-    if (traufWand(p, w)) { if (o.sill < 0.5) { const b = o.w; Object.assign(o, newOpening('gross', w, o.pos), { id: o.id, w: b }); } continue; }
+    if (o.giebel) continue; if (traufWand(p, w)) { if (o.sill < 0.5) { const b = o.w; Object.assign(o, newOpening('gross', w, o.pos), { id: o.id, w: b }); } continue; }
     if (passt(w, o, o.pos)) continue;
     const r = rooms.find(r => nearRoom(f, o, r)); let ok = null;
     for (const k of o.sill < 0.4 ? ['boden', 'gross', 'fenster', 'klein'] : ['gross', 'fenster', 'klein']) { if (WIN_PRESETS[k][1] > o.w + 0.05) continue; const n = Object.assign(newOpening(k, w, o.pos), { id: o.id }); if (k === 'klein') n.sill = 1.1; f.openings = f.openings.filter(x => x !== o); ok = r && stelle(w, n, r); if (ok) { n.pos = ok.s; f.openings.push(n); break; } }
@@ -5624,6 +5686,7 @@ function dachOeffnungen(p, f) {
     if (!isOuter(f, w) || traufWand(p, w) || f.openings.some(o => o.wall === w.id && nearRoom(f, o, r))) continue;
     for (const k of r.type === 'bad' ? ['klein'] : ['gross', 'fenster', 'klein']) { const o = newOpening(k, w, 0); if (k === 'klein') o.sill = 1.1; const s = stelle(w, o, r); if (s && !f.items.some(i => i.type === 'stair' && wallProj(i, w).d < 1)) { o.pos = s.s; f.openings.push(o); break; } }
   }
+  giebelOeffnung(p, f);
 }
 /** Fenster in den Giebelwänden, genau wie im Grundriss: u = Giebelseite, v = quer zum First */
 function giebelFenster(p) {
@@ -6561,6 +6624,240 @@ function formHinweise(w, L, flaeche) {
   if (num(w.floors) === 1.5) out.push(L.floors.length === 1 ? 'Alles auf einer Ebene geplant. Unter dem Dach ist Platz: Auf der Seite „Dach“ kannst du ihn ausbauen.' : 'Mit zwei vollen Geschossen geplant, damit auch die Flügel gerade Wände haben.');
   const weg = [ex.winter && 'Wintergarten', ex.dachterrasse && 'Dachterrasse', ex.erker && 'Erker', ex.giebel && 'Friesengiebel'].filter(Boolean); if (weg.length) out.push(`Ohne ${weg.join(', ')}: Das passt an diese Hausform nicht. Die Terrasse im Hof kannst du überdachen oder verglasen.`);
   return out;
+}
+
+/* =========================================================
+   Giebel über dem Eingang (Friesengiebel, Zwerchhaus):
+   Die Hauswand läuft durch, die Traufe ist unterbrochen, darüber
+   ein eigenes Dach mit Überstand, das in die Dachfläche läuft.
+   ========================================================= */
+/** Name, Richtpreis */
+const GIEBEL_ART = { haus: ['mit Fenster', 14000], glas: ['verglast bis in die Spitze', 19000], dreieck: ['kleines Dreieck', 7500] };
+const giebelArt = p => GIEBEL_ART[p.roof.giebel] ? p.roof.giebel : 'haus';
+/** Maße oder null, wenn es keinen gibt oder nur das kleine Dreieck passt. Höhen über der Traufe, c = Mitte, z = Außenkante Hauswand */
+function giebelMasse(p) {
+  if (dachTeile(p)) { const T = dachTeile(p)[0]; if (dachTeilAktiv && dachTeilAktiv !== T) return null; if (!dachTeilAktiv) return mitTeil(p, T, () => giebelMasse(p)); }
+  const gi = giebelLage(p), art = giebelArt(p), S = gi && roofShape(p); if (!S || art === 'dreieck') return null;
+  const b = S.R2.b, wand = eaveDrop(p), hoch = unterDach(p, p.floors[p.floors.length - 1]), hs = wand + (hoch ? 1.05 : 1.3), ov = 0.28, half = Math.min(1.5, gi.x - b.x0 - 0.45, b.x1 - gi.x - 0.45); if (half < 1.1 || dachStoss(p, 1, gi.x, half + ov)) return null;
+  const tg = Math.min(clamp(Math.tan(p.roof.pitch * Math.PI / 180), 0.7, 1), (S.H(gi.x, 0) - 0.35 - hs) / half); if (tg < 0.4 || Math.min(S.H(gi.x - half - ov, 0), S.H(gi.x + half + ov, 0)) < hs + 0.05) return null;
+  /* von der Traufe aus: ab welcher Tiefe liegt das Hauptdach so hoch wie h? */
+  const tief = (u, h) => { let a = S.half, e = 0; for (let i = 0; i < 30; i++) { const m = (a + e) / 2; if (S.H(u, m) >= h) e = m; else a = m; } return S.mz + e; };
+  return { art, c: gi.x, half, ov, tg, wand, hs, first: hs + half * tg, z: b.y1 + gableDepth(p), hoch, S, tief, H: (x, z) => S.H(x, z - S.mz) };
+}
+/** Fenster darin, Höhen über der Traufe */
+function giebelLicht(p, M) {
+  const o = p.floors[p.floors.length - 1].openings.find(o => o.giebel), w = M.art === 'glas' ? 2 * M.half - 0.3 : Math.min(1.5, 2 * M.half - 0.7);
+  return { w: M.hoch && o ? Math.min(w, o.w) : w, y0: M.wand + (M.hoch ? -0.3 : 0.2), y1: M.hs - 0.14 };
+}
+/** Schneidet die Dachfläche über dem Eingang bis zur Hauswand aus */
+function giebelKerbe(M, y, z1, quad) {
+  return (arr, a, b, c, d, col) => {
+    if (!(Math.abs(a[2] - z1) < 1e-6 && Math.abs(b[2] - z1) < 1e-6 && Math.abs(a[1] - y) < 1e-6 && Math.abs(b[1] - y) < 1e-6 && a[0] < M.c - M.half && b[0] > M.c + M.half && c[2] < M.z)) return quad(arr, a, b, c, d, col);
+    const k = (z1 - M.z) / (z1 - c[2]), yn = y + (c[1] - y) * k, xa = M.c - M.half, xb = M.c + M.half, L = [a[0] + (d[0] - a[0]) * k, yn, M.z], R = [b[0] + (c[0] - b[0]) * k, yn, M.z];
+    if (arr.poly) return arr.poly([a, [xa, y, z1], [xa, yn, M.z], [xb, yn, M.z], [xb, y, z1], b, c, d], col, [a, b, c, d]);
+    quad(arr, a, [xa, y, z1], [xa, yn, M.z], L, col); quad(arr, [xb, y, z1], b, R, [xb, yn, M.z], col); quad(arr, L, R, c, d, col);
+  };
+}
+function giebelMesh(p, y, solid, tri, quad, glass = solid) {
+  const M = giebelMasse(p); if (!M) return giebelDreieck(p, y, solid, tri, quad, glass);
+  const { c, half, ov, tg, z, tief } = M, st = styleOf(p), glas = M.art === 'glas', plan = !!solid.poly, wandCol = plan ? 'wall' : tx(st ? st.wall : '#d9d4ca', wallMat(p, st ? st.wall : '#d9d4ca')), dachCol = tx(st ? st.top : '#8c4a3c', roofMat(p)), dunkel = rgb(st ? st.top : '#8c4a3c').map(v => v * 0.72), zink = rgb('#8b949c');
+  const modern = ['villa', 'bauhaus', 'pult', 'stadtvilla'].includes(p.style), rahmen = tx(modern ? '#3a3f45' : '#f4f3ef', 0), brett = tx(['friesen', 'schwede'].includes(p.style) || glas && !modern ? '#f4f3ef' : '#3a3d42', 0), wange = glas && !modern ? tx('#f4f3ef', 0) : wandCol;
+  /* Für die Zeichnungen: alle Flächen hängen an einem Bezugspunkt und bekommen eine feste Reihenfolge */
+  let rang = 0; const teil = (s, fn) => { const n = solid.length; fn(); if (plan) for (let i = n; i < solid.length; i++) solid[i].fest = { x: c + s * 0.01, y: y + M.hs, z, k: rang++ }; };
+  const kasten = (x0, x1, y0, y1, z0, z1, col, arr = solid) => { quad(arr, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col); for (const x of [x0, x1]) quad(arr, [x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0], col); for (const yy of [y0, y1]) quad(arr, [x0, yy, z0], [x1, yy, z0], [x1, yy, z1], [x0, yy, z1], col); };
+  const oben = y + M.hs, first = y + M.first, vorn = z + 0.38, lift = 0.05, xe = half + ov, ye = M.hs - ov * tg;
+  for (const s of [-1, 1]) teil(s, () => {
+    const x = c + s * half, zt = tief(x, M.hs), ze = Math.min(tief(c + s * xe, ye), z - 0.05), zf = tief(c, M.first), H = (u, w) => y + M.H(u, w);
+    tri(solid, [x, H(x, z) - 0.05, z], [x, oben, z], [x, oben, zt], wange);                                    /* Seitenwand */
+    if (!plan) quad(solid, [x, H(x, z), z], [x, y, M.S.mz + M.S.half], [x, y - 0.16, M.S.mz + M.S.half], [x, H(x, z) - 0.16, z], brett);   /* Abschluss der unterbrochenen Traufe */
+    const R = (u, h, zz) => [c + s * u, y + h + lift, zz];
+    if (!plan) { quad(solid, R(xe, ye - 0.15, vorn), R(0, M.first - 0.15, vorn), R(0, M.first - 0.15, z), R(xe, ye - 0.15, z), tx('#e4dfd4', 0)); quad(solid, R(xe, ye - 0.15, z), R(half, M.hs - 0.15, z), R(half, M.hs - 0.15, zt), R(xe, ye - 0.15, ze), tx('#e4dfd4', 0)); }
+    quad(solid, R(xe, ye, vorn), R(0, M.first, vorn), R(0, M.first, zf), R(xe, ye, ze), dachCol);
+    /* Kehlblech zwischen beiden Dächern */
+    if (!plan) quad(solid, [c + s * xe, y + ye + lift + 0.012, ze], [c, first + lift + 0.012, zf], [c + s * 0.08, y + M.H(c + s * 0.08, zf) + 0.03, zf], [c + s * (xe + 0.08), y + M.H(c + s * (xe + 0.08), ze) + 0.03, ze], rgb('#5d656c'));
+    kasten(Math.min(c + s * xe, c + s * (xe + 0.11)), Math.max(c + s * xe, c + s * (xe + 0.11)), y + ye - 0.07, y + ye + 0.03, ze, vorn, zink);   /* Rinne */
+  });
+  /* Vorderwand in einem Stück bis unter die Dachflächen */
+  const V = z + 0.004, unten = y + (!plan ? M.wand - 0.02 : M.hoch ? M.wand - KNEE : -0.1), P5 = [[c - half, unten], [c + half, unten], [c + half, oben], [c, first], [c - half, oben]];
+  const flaeche = (P, o, col, arr = solid) => teil(0, () => { for (let i = 1; i < P.length - 1; i++) tri(arr, [P[0][0], P[0][1], z + o], [P[i][0], P[i][1], z + o], [P[i + 1][0], P[i + 1][1], z + o], col); });
+  flaeche(P5, V - z, wandCol);
+  const L = giebelLicht(p, M), x0 = c - L.w / 2, x1 = c + L.w / 2, y0 = y + L.y0, y1 = y + L.y1, F = 0.07, box = (a, b, u, v, o0, o1, col, arr) => teil(0, () => kasten(a, b, u, v, z + o0, z + o1, col, arr));
+  const n = glas ? Math.max(3, Math.round(L.w / 0.68)) : Math.max(1, Math.round(L.w / 0.8)), dunkelGlas = rgb('#3a4650'), glasCol = rgb('#8fc4e0');
+  if (glas) flaeche([[c - half, y0 - 0.12], [c + half, y0 - 0.12], [c + half, oben], [c, first], [c - half, oben]], 0.012, rahmen);
+  /* Fensterband: Rahmen, dahinter dunkler Raum, davor Glas */
+  box(x0, x1, y0, y1, 0.004, 0.05, rahmen);
+  for (let i = 0; i < n; i++) {
+    const a = x0 + F + (L.w - F) * i / n, b = x0 + (L.w - F) * (i + 1) / n; box(a, b, y0 + F, y1 - F, 0.05, 0.052, dunkelGlas); box(a, b, y0 + F, y1 - F, 0.054, 0.058, glasCol, glass);
+    if (glas || ['ostfriesen', 'friesen', 'land', 'schwede', 'gulfhof'].includes(p.style)) { const q = y0 + (y1 - y0) * (glas ? 0.27 : 0.7); box(a, b, q - 0.018, q + 0.018, 0.058, 0.068, rahmen); }
+  }
+  box(x0 - 0.06, x1 + 0.06, y0 - 0.07, y0, 0, 0.1, tx('#d8d4cc', 0));
+  if (glas) {   /* zwei Dreiecke unter den Schrägen mit strahlenförmigen Sprossen */
+    const gy = oben + 0.06, rand = 0.2, hw = half - rand - 0.06 / tg, sp = gy + (hw - 0.05) * tg;
+    if (hw > 0.45) for (const s of [-1, 1]) {
+      const A = [c + s * 0.05, gy], B = [c + s * hw, gy], C = [c + s * 0.05, sp]; flaeche([A, B, C], 0.05, dunkelGlas); flaeche([A, B, C], 0.056, glasCol, glass);
+      for (const k of [0.36, 0.68]) { const E = [B[0] + (C[0] - B[0]) * k, B[1] + (C[1] - B[1]) * k], l = Math.hypot(E[0] - A[0], E[1] - A[1]), q = [-(E[1] - A[1]) / l * 0.016, (E[0] - A[0]) / l * 0.016]; flaeche([[A[0] - q[0], A[1] - q[1]], [E[0] - q[0], E[1] - q[1]], [E[0] + q[0], E[1] + q[1]], [A[0] + q[0], A[1] + q[1]]], 0.066, rahmen); }
+    }
+  } else if (wandCol[3] === 1) box(x0 - 0.1, x1 + 0.1, y1, y1 + 0.14, 0, 0.016, tx('#7a3529', 1));   /* Sturz */
+  /* Ortgangbretter an der Stirn und First */
+  for (const s of [-1, 1]) teil(0, () => { const Q = (u, h) => [c + s * u, y + h + lift, vorn + 0.01]; quad(solid, Q(xe, ye - 0.17), Q(0, M.first - 0.17), Q(0, M.first + 0.03), Q(xe, ye + 0.03), brett); });
+  if (!plan) kasten(c - 0.09, c + 0.09, first + lift - 0.03, first + lift + 0.05, tief(c, M.first) - 0.05, vorn, dunkel);
+}
+/** Kleine Form: Dreieck auf dem Dach mit zwei Dachflächen */
+function giebelDreieck(p, y, solid, tri, quad, glass = solid) {
+  const f = p.floors[0], o = f.openings.find(o => o.preset === 'haustuer'), R2 = roofInfo(p); if (!giebelOk(p)) return;
+  const w = f.walls.find(q => q.id === o.wall), c = wallPoint(w, o.pos), b = R2.b, st = styleOf(p);
+  const half = Math.min(1.8, c.x - b.x0, b.x1 - c.x), rise = half * 1.15, z = b.y1 + w.t / 2 + 0.02, back = z - Math.min(3, rise / Math.tan(clamp(p.roof.pitch, 20, 60) * Math.PI / 180) + 0.5);
+  const col = tx(st ? st.wall : '#9c4634', wallMat(p, st ? st.wall : '#9c4634')), top = tx(st ? st.top : '#2e3135', roofMat(p)), L = [c.x - half, y, z], M = [c.x, y + rise, z], R = [c.x + half, y, z];
+  tri(solid, L, M, R, col);
+  quad(solid, [L[0] - 0.15, y, z + 0.1], [c.x, y + rise + 0.14, z + 0.1], [c.x, y + rise + 0.14, back], [L[0] - 0.15, y, back], top);
+  quad(solid, [c.x, y + rise + 0.14, z + 0.1], [R[0] + 0.15, y, z + 0.1], [R[0] + 0.15, y, back], [c.x, y + rise + 0.14, back], top);
+  /* Fenster: so hoch wie es unter die Schrägen passt, unten frei von Dachkante und Rinne */
+  const lo = eaveDrop(p) + 0.2, h = Math.min(1.1, (rise - lo) * 0.52), br = Math.min(1.2, 2 * half * (1 - (lo + h) / rise) - 0.34); if (h < 0.35 || br < 0.35) return;
+  const n0 = solid.length, g0 = glass.length, x0 = c.x - br / 2, x1 = c.x + br / 2, y0 = y + lo, y1 = y0 + h, F = 0.07, white = rgb('#f5f5f2');
+  const box = (a, b, u, v, o0, o1, farbe, arr = solid) => { const A = z + o0, B = z + o1; quad(arr, [a, u, B], [b, u, B], [b, v, B], [a, v, B], farbe); quad(arr, [a, u, A], [a, u, B], [a, v, B], [a, v, A], farbe); quad(arr, [b, u, A], [b, u, B], [b, v, B], [b, v, A], farbe); quad(arr, [a, v, A], [b, v, A], [b, v, B], [a, v, B], farbe); quad(arr, [a, u, A], [b, u, A], [b, u, B], [a, u, B], farbe); };
+  box(x0, x1, y0, y1, 0, 0.006, rgb('#3a4650')); box(x0 + F, x1 - F, y0 + F, y1 - F, 0.012, 0.016, rgb('#8fc4e0'), glass);
+  for (const [a, b, u, v] of [[x0, x0 + F, y0, y1], [x1 - F, x1, y0, y1], [x0 + F, x1 - F, y0, y0 + F], [x0 + F, x1 - F, y1 - F, y1], [c.x - 0.03, c.x + 0.03, y0 + F, y1 - F]]) box(a, b, u, v, 0, 0.035, white);
+  box(x0 - 0.05, x1 + 0.05, y0 - 0.06, y0, 0, 0.075, tx('#d8d4cc', 0));
+  if (col[3] === 1) box(x0 - 0.06, x1 + 0.06, y1, y1 + 0.12, 0, 0.012, tx('#7a3529', 1));
+  if (solid.poly) { for (let i = n0; i < solid.length; i++) solid[i].win = true; for (let i = g0; i < glass.length; i++) glass[i].win = true; }   /* nur für die Zeichnungen */
+}
+/** Lage der Dachkanten: ze/zf = Tiefe der Kehle an Traufe und First, vorn = Vorderkante Überstand, xe/ye = Traufpunkt */
+function giebelKanten(M) { const xe = M.half + M.ov, ye = M.hs - M.ov * M.tg; return { xe, ye, vorn: M.z + 0.38, ze: Math.min(M.tief(M.c + xe, ye), M.z - 0.05), zf: M.tief(M.c, M.first), kehle: u => M.tief(M.c + u, M.first - Math.abs(u) * M.tg) }; }
+/** Hölzer: Hauptsparren an der Kehle abschneiden, Fußpfette unterbrechen, Kehlsparren und eigenes Dach dazu. Höhen über der Traufe */
+function giebelHolz(p, members, sec) {
+  const M = giebelMasse(p); if (!M) return members;
+  const K = giebelKanten(M), { c, half, tg } = M, out = [], drin = q => Math.abs(q[0] - c) < half && q[2] > K.kehle(q[0] - c) + 0.02;
+  /* Windrispen dürfen nicht unterbrochen sein: auf der Eingangsseite kommen die Kreuze in die freien Felder neben dem Giebel */
+  const vorne = m => m.type === 'rispe' && Math.min(m.a[2], m.b[2]) > M.S.mz - 0.01, R = members.filter(vorne), felder = new Map();
+  for (const m of R) { const z0 = Math.min(m.a[2], m.b[2]), z1 = Math.max(m.a[2], m.b[2]), k = z0.toFixed(2) + z1.toFixed(2), F = felder.get(k) || { z0, z1, a: 1e9, b: -1e9 }; F.a = Math.min(F.a, m.a[0], m.b[0]); F.b = Math.max(F.b, m.a[0], m.b[0]); felder.set(k, F); }
+  for (const F of felder.values()) {
+    const H = z => M.H((F.a + F.b) / 2, z) + 0.035, lang = Math.hypot(F.z1 - F.z0, H(F.z0) - H(F.z1));
+    for (const [a, b, dir] of [[F.a, c - K.xe - 0.1, 1], [c + K.xe + 0.1, F.b, -1]]) {
+      const w = Math.min(b - a, lang * 1.5), q = Math.max(1, Math.ceil(lang / (w * 1.65))); if (w < 0.7) continue; const u0 = dir > 0 ? a : b - w, u1 = u0 + w;
+      for (let i = 0; i < q; i++) { const za = F.z1 + (F.z0 - F.z1) * i / q, zb = F.z1 + (F.z0 - F.z1) * (i + 1) / q; for (const [x, y] of [[u0, u1], [u1, u0]]) out.push({ type: 'rispe', a: [x, H(za), za], b: [y, H(zb), zb], w: 0.07, h: 0.012 }); }
+    }
+  }
+  for (const m of members) {
+    if (vorne(m)) continue;
+    const fuss = m.type === 'pfette' && Math.min(m.a[2], m.b[2]) > M.z - 0.6; if (!fuss && m.type !== 'sparren') { out.push(m); continue; }
+    const n = 120, P = k => m.a.map((v, i) => v + (m.b[i] - v) * k / n); let von = null, ganz = true; const teile = [];
+    for (let k = 0; k <= n + 1; k++) { const ok = k <= n && !drin(P(k)); if (k <= n && !ok) ganz = false; if (ok && von === null) von = k; if (!ok && von !== null) { teile.push([von, k - 1]); von = null; } }
+    if (ganz) out.push(m); else for (const [a, b] of teile) { const A = P(a), B = P(b); if (Math.hypot(...A.map((v, i) => v - B[i])) > 0.25) out.push({ ...m, a: A, b: B }); }
+  }
+  const add = (type, a, b, w, h) => out.push({ type, a, b, w, h }), u = -0.08, dach = du => M.first - Math.abs(du) * tg;
+  for (const s of [-1, 1]) { add('kehlsp', [c + s * K.xe, K.ye - 0.1, K.ze], [c, M.first - 0.1, K.zf], sec[0] + 0.04, sec[1] + 0.02); add('gpfette', [c + s * (half - 0.09), dach(half) - 0.24, M.z], [c + s * (half - 0.09), dach(half) - 0.24, M.tief(c + s * half, M.hs)], 0.12, 0.12); }
+  add('gpfette', [c, M.first - 0.26, K.vorn - 0.05], [c, M.first - 0.26, K.zf + 0.1], 0.1, 0.18);
+  const n = Math.max(2, Math.ceil((K.vorn - 0.1 - K.zf) / 0.7));
+  for (let i = 0; i < n; i++) { const z = K.vorn - 0.05 - (K.vorn - 0.1 - K.zf) * i / n, du = z >= K.ze ? K.xe : K.xe * (z - K.zf) / (K.ze - K.zf); if (du > 0.2) for (const s of [-1, 1]) add('gsparren', [c + s * du, dach(du) + u, z], [c, M.first + u, z], 0.08, 0.14); }
+  return out;
+}
+/** Gemauerte Giebelwand mit Fensteröffnung für die Rohbau-Ansicht mit Dachstuhl */
+function giebelRohbau(p, y, solid, quad) {
+  const M = giebelMasse(p); if (!M) return; const L = giebelLicht(p, M), st = styleOf(p), wand = st ? st.wall : '#d9d4ca', col = tx(wand, wallMat(p, wand)), z0 = M.z - 2 * gableDepth(p), z1 = M.z, c = M.c, w = L.w / 2, dach = x => M.first - Math.abs(x - c) * M.tg - 0.14;
+  const stueck = (a, b, u, v) => { const Q = [[a, u(a)], [b, u(b)], [b, v(b)], [a, v(a)]]; for (const z of [z0, z1]) quad(solid, ...Q.map(q => [q[0], y + q[1], z]), col); Q.forEach((q, i) => { const r = Q[(i + 1) % 4]; quad(solid, [q[0], y + q[1], z0], [r[0], y + r[1], z0], [r[0], y + r[1], z1], [q[0], y + q[1], z1], col); }); };
+  const k = h => () => h; stueck(c - M.half, c - w, k(M.wand), dach); stueck(c + w, c + M.half, k(M.wand), dach); stueck(c - w, c, k(L.y1), dach); stueck(c, c + w, k(L.y1), dach); if (L.y0 > M.wand) stueck(c - w, c + w, k(M.wand), k(L.y0));
+}
+/** Mengen gegenüber dem Dach ohne Giebel (m², m) */
+function giebelMengen(p) {
+  const M = giebelMasse(p); if (!M) return null; const K = giebelKanten(M), z1 = M.S.mz + M.S.half, n = 40; let aus = 0;
+  for (let i = 0; i < n; i++) { const du = -M.half + 2 * M.half * (i + 0.5) / n, z = K.kehle(du), y = M.H(M.c + du, z); aus += Math.hypot(z1 - z, y) * 2 * M.half / n; }
+  const schraeg = Math.hypot(1, M.tg), neu = 2 * K.xe * schraeg * ((K.vorn - K.ze) + (K.vorn - K.zf)) / 2;
+  return { neu, aus, area: neu - aus, gutter: 2 * (K.vorn - K.ze) - 2 * M.half, ridge: K.vorn - K.zf, verge: 2 * K.xe * schraeg, kehle: 2 * Math.hypot(K.xe, M.first - K.ye, K.ze - K.zf) };
+}
+/** Schnitt quer zum First: Dachlinie über dem Giebel, wenn der Schnitt hindurchläuft */
+function giebelSchnittLinie(M, x, eave, pts) {
+  if (!M || Math.abs(x - M.c) >= M.half) return pts; const K = giebelKanten(M), h = M.first - Math.abs(x - M.c) * M.tg, z = K.kehle(x - M.c);
+  return [...pts.filter(q => q[0] < z - 0.01), [z, eave + h], [K.vorn, eave + h]];
+}
+/** Geschnittene Giebelwand mit Fenster, dazu das Dach dahinter in der Seitenansicht. Liefert [dahinter, geschnitten] */
+function giebelSchnitt(p, M, x, eave, wallTop, hatch) {
+  const K = giebelKanten(M), L = giebelLicht(p, M), z0 = M.z - 2 * gableDepth(p), Y = h => -(eave + h), h = M.first - Math.abs(x - M.c) * M.tg - 0.24;
+  if (Math.abs(x - M.c) >= M.half) {
+    if (M.c < x) return ['', '']; const P = (Q, f) => `<polygon points="${Q.map(q => q[0] + ',' + Y(q[1])).join(' ')}" fill="${f}" stroke="#777" stroke-width="0.015"/>`;
+    return [P([[M.z, M.H(M.c, M.z)], [M.z, M.hs], [M.tief(M.c - M.half, M.hs), M.hs]], '#fff') + P([[K.ze, K.ye], [K.vorn, K.ye], [K.vorn, M.first], [K.zf, M.first]], '#eceef0'), ''];
+  }
+  let g = hatch(z0, M.z, wallTop, eave + h);
+  if (Math.abs(x - M.c) < L.w / 2) {
+    g += rect(z0 - 0.02, Y(L.y1), M.z - z0 + 0.04, L.y1 - L.y0, '#fff', 0); for (const q of [(z0 + M.z) / 2 - 0.04, (z0 + M.z) / 2 + 0.04]) g += `<line x1="${q}" y1="${Y(L.y0)}" x2="${q}" y2="${Y(L.y1)}" stroke="#222" stroke-width="0.02"/>`;
+    for (const q of [L.y0, L.y1]) g += `<line x1="${z0}" y1="${Y(q)}" x2="${M.z}" y2="${Y(q)}" stroke="#222" stroke-width="0.03"/>`;
+  }
+  return ['', g];
+}
+/** Schnitt längs zum First: Blick auf die Innenseite des Giebels */
+function giebelInnen(p, M, eave) {
+  const L = giebelLicht(p, M), Y = h => -(eave + h), i = M.half - 0.12, f = M.first - 0.3, hs = f - i * M.tg, n = M.art === 'glas' ? Math.max(3, Math.round(L.w / 0.68)) : Math.max(1, Math.round(L.w / 0.8));
+  let g = `<polygon points="${[[M.c - i, M.wand], [M.c - i, hs], [M.c, f], [M.c + i, hs], [M.c + i, M.wand]].map(q => q[0] + ',' + Y(q[1])).join(' ')}" fill="#fff" stroke="#777" stroke-width="0.02"/>` + rect(M.c - L.w / 2, Y(L.y1), L.w, L.y1 - L.y0, '#fff', 0.02, '#444');
+  for (let k = 0; k < n; k++) g += rect(M.c - L.w / 2 + 0.05 + (L.w - 0.05) * k / n, Y(L.y1) + 0.05, (L.w - 0.05) / n - 0.05, L.y1 - L.y0 - 0.1, '#e3edf4', 0.012, '#444');
+  if (M.art === 'glas') { const gy = M.hs + 0.06, hw = Math.min(M.half - 0.2 - 0.06 / M.tg, i - (gy - hs) / M.tg - 0.05); if (hw > 0.45) for (const s of [-1, 1]) g += `<polygon points="${[[M.c + s * 0.05, gy], [M.c + s * hw, gy], [M.c + s * 0.05, gy + (hw - 0.05) * M.tg]].map(q => q[0] + ',' + Y(q[1])).join(' ')}" fill="#e3edf4" stroke="#444" stroke-width="0.015"/>`; }
+  return g;
+}
+/** Lichte Höhe unter diesem Dach, gemessen ab Traufe – oder 0 */
+function giebelHoehe(M, x, y) { return M && y > M.S.mz && y < M.z && Math.abs(x - M.c) < M.half ? M.hs + (M.half - Math.abs(x - M.c)) * M.tg : 0; }
+/** Das Fenster gehört auch in den Grundriss des Dachgeschosses: sitzt es dort im Raum, wird es eingetragen */
+function giebelOeffnung(p, f = p.floors[p.floors.length - 1]) {
+  f.openings = f.openings.filter(o => !o.giebel); const M = giebelMasse(p); if (!M || !M.hoch) return;
+  const w = f.walls.find(w => { const d = wallDir(w), q = wallProj({ x: M.c, y: M.S.R2.b.y1 }, w); return isOuter(f, w) && Math.abs(d.x) > 0.9 && q.d < 0.3; }); if (!w) return;
+  const pos = wallProj({ x: M.c, y: M.S.R2.b.y1 }, w).s, L = giebelLicht(p, M), innen = -outside(f, w) * (w.t / 2 + 0.15), d = wallDir(w), rooms = findRooms(f);
+  const raum = s => { const a = wallPoint(w, s); return rooms.find(r => inPoly({ x: a.x - d.y * innen, y: a.y + d.x * innen }, r.poly)); }, R = raum(pos); if (!R) return;
+  let k = 0; while (k < L.w / 2 && raum(pos - k - 0.05) === R && raum(pos + k + 0.05) === R) k += 0.05;
+  const b = Math.floor(Math.min(L.w, 2 * k) * 20) / 20; if (b < 0.6) return;
+  f.openings = f.openings.filter(o => o.wall !== w.id || o.type !== 'window' || Math.abs(o.pos - pos) >= (o.w + b) / 2 + 0.05);
+  f.openings.push(Object.assign(newOpening('fenster', w, pos), { w: b, sill: 0.9, h: Math.round((L.y1 - L.y0) * 100) / 100, giebel: true }));
+}
+/** Auswahl auf der Dach-Seite */
+function giebelAuswahl(p) {
+  if (!giebelOk(p)) return '';
+  const an = (p.extras || []).includes('giebel'), klein = an && giebelArt(p) !== 'dreieck' && !giebelMasse(p);
+  return `<label>Giebel über dem Eingang<select data-ch="giebelArt">${opt([['', 'keiner'], ...Object.entries(GIEBEL_ART).map(([k, v]) => [k, v[0]])], an ? giebelArt(p) : '')}</select></label>${klein ? '<p class="warn">Für den großen Giebel ist hier zu wenig Platz, deshalb kommt das kleine Dreieck.</p>' : ''}`;
+}
+const giebelPreis = p => GIEBEL_ART[giebelMasse(p) ? giebelArt(p) : 'dreieck'][1];
+CHG.giebelArt = el => {
+  const p = proj(); p.extras = (p.extras || []).filter(k => k !== 'giebel'); if (el.value) { p.extras.push('giebel'); p.roof.giebel = el.value; }
+  if (giebelWeicht(p)) toast('Dort sitzt schon die Gaube über der Treppe.');
+  giebelOeffnung(p); roomCache.clear(); save(); render();
+};
+
+/* =========================================================
+   Zimmerdecke im ausgebauten Dach: lichte Höhe, Deckenbalken und
+   Innenwände bis unter Decke oder Dachschräge – für Schnitte, Dachstuhl, Holzliste
+   ========================================================= */
+/** (x, y) → { h: lichte Höhe über dem Boden, decke: liegt hier die waagerechte Zimmerdecke? } */
+function dachRaum(p, E) {
+  const lv = E.L[E.L.length - 1]; if (!lv || !lv.knee || !E.roof) return null;
+  const K = kopfhoehe(p), D = dachHoehe(p), GM = giebelMasse(p), max = lv.f.height;
+  return (x, y) => {
+    /* unter dem verglasten Giebel ist der Raum bis in die Spitze offen */
+    if (GM && GM.art === 'glas') { const g = giebelHoehe(GM, x, y); if (g > D(x, y) + 0.02) return { h: E.eave + g - DACH_AUFBAU - lv.base, decke: false }; }
+    const h = K(x, y); return { h, decke: h >= max - 0.005 };
+  };
+}
+/** Deckenbalken je Sparrenpaar; Unterkante = Raumhöhe des Dachgeschosses. at = Stabhöhen über der Traufe, lift = Verschiebung im 3D */
+function deckenBalken(p, S, sup, stations, sec, drop, lift, add) {
+  if (!sup.knee || S.pult || S.flat) return 0;
+  const rand = S.o + gableDepth(p); stations = stations.filter(u => u > S.u0 + rand && u < S.u1 - rand);   // nur zwischen den Giebelwänden
+  const f = p.floors.filter(f => f.walls.length).pop(), unten = drop - KNEE + f.height + 0.03; let n = 0;
+  const reicht = (u, y) => { let v = S.half; while (v > 0 && S.H(u, v) - sec[1] / 2 < y) v -= 0.02; return v; };
+  let gap = 0; for (const u of stations) { const v = reicht(u, unten + 0.1), P = [-v, ...sup.along.map(w => w.v).filter(q => Math.abs(q) < v), v].sort((a, b) => a - b); if (v > 0.4) for (let i = 1; i < P.length; i++) gap = Math.max(gap, P[i] - P[i - 1]); }
+  const h = gap > 4 ? 0.24 : gap > 3 ? 0.2 : 0.16;
+  for (const u of stations) { const y = unten + h / 2, v = reicht(u, y); if (v > 0.4) { add('balken', S.world(u + sec[0] / 2 + 0.04, -v, y - lift), S.world(u + sec[0] / 2 + 0.04, v, y - lift), 0.08, h); n++; } }
+  return n;
+}
+/** 3D-Rohbau mit Dachstuhl: Giebelwände bis unter die Sparren, Innenwände bis unter Decke oder Schräge, mit Öffnungen */
+function rohbauWand(p, f, w, base, solid, quad, col) {
+  const E = levels(p), R = dachRaum(p, E), D = dachHoehe(p), d = wallDir(w), L = wallLen(w), aussen = isOuter(f, w); if (!R || (aussen && traufWand(p, w))) return false;
+  const T = trussMembers(p), sp = T ? T.sec[1] * 1.6 : 0.3, n = { x: -d.y * w.t / 2, y: d.x * w.t / 2 }, t2 = aussen ? w.t / 2 : 0, unten = E.L[E.L.length - 1].base;
+  const hoch = s => { const q = wallPoint(w, s); return aussen ? E.eave + D(q.x, q.y) - sp + (T ? T.lift || 0 : 0) - unten : R(q.x, q.y).h; };
+  const O = wandOeffnungen(f).filter(o => o.wall === w.id).map(o => ({ a: o.pos - o.w / 2, b: o.pos + o.w / 2, y0: o.sill, y1: o.sill + o.h }));
+  const stueck = (a, b, u, o) => {
+    if (b - a < 0.005) return; const ya = Math.max(u, o ? Math.min(o, hoch(a)) : hoch(a)), yb = Math.max(u, o ? Math.min(o, hoch(b)) : hoch(b)); if (ya - u < 0.01 && yb - u < 0.01) return;
+    const A = wallPoint(w, a), B = wallPoint(w, b), P = (q, k, y) => [q.x + n.x * k, base + y, q.y + n.y * k];
+    for (const k of [-1, 1]) quad(solid, P(A, k, u), P(B, k, u), P(B, k, yb), P(A, k, ya), col);
+    quad(solid, P(A, -1, ya), P(B, -1, yb), P(B, 1, yb), P(A, 1, ya), col); quad(solid, P(A, -1, u), P(B, -1, u), P(B, 1, u), P(A, 1, u), col);
+    quad(solid, P(A, -1, u), P(A, 1, u), P(A, 1, ya), P(A, -1, ya), col); quad(solid, P(B, -1, u), P(B, 1, u), P(B, 1, yb), P(B, -1, yb), col);
+  };
+  const X = [-t2, L + t2, ...O.flatMap(o => [o.a, o.b])]; for (let s = 0; s < L; s += 0.3) X.push(s); X.push(L / 2); X.sort((a, b) => a - b);
+  for (let i = 1; i < X.length; i++) { const a = X[i - 1], b = X[i], m = (a + b) / 2, o = O.find(o => m > o.a && m < o.b); if (!o) stueck(a, b, 0); else { stueck(a, b, 0, o.y0); stueck(a, b, o.y1); } }
+  return true;
 }
 
 /* =========================================================
