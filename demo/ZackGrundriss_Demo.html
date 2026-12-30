@@ -9,8 +9,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312646f'/%3E%3Cpath d='M12 16h40v34H12zM12 34h22M34 16v34' fill='none' stroke='%23fff' stroke-width='4.5'/%3E%3Cpath d='M34 34a12 12 0 0 1 12 12' fill='none' stroke='%23ffc233' stroke-width='3.5'/%3E%3C/svg%3E">
 <script>window.__ZG_DEMO__=true;</script>
 <style>
-:root{--bg:#c9ced3;--card:#e2e5e8;--paper:#d9dde1;--room:#eaecee;--ink:#1d252c;--muted:#4f5b66;--line:#aeb6bd;--grid:#cbd0d5;--grid2:#b9c0c6;--g:#12646f;--g2:#0d4d56;--side:#26333d;--sidetext:#dde3e8}
-[data-theme=dunkel]{--bg:#1b2126;--card:#242c33;--paper:#1f262c;--room:#2b343c;--ink:#e3e8ec;--muted:#9aa7b2;--line:#3d4852;--grid:#283138;--grid2:#333d45;--g:#3fa9b6;--g2:#6cc4cf;--side:#12181d;--sidetext:#cfd7de}
+:root{--bg:#c9ced3;--card:#e2e5e8;--paper:#d9dde1;--room:#eaecee;--ink:#1d252c;--muted:#434e58;--line:#aeb6bd;--grid:#cbd0d5;--grid2:#b9c0c6;--g:#12646f;--knopf:#12646f;--rot:#a32b22;--gruen:#1f6b3f;--gelb:#7a5200;--g2:#0d4d56;--side:#26333d;--sidetext:#dde3e8}
+[data-theme=dunkel]{--bg:#1b2126;--card:#242c33;--paper:#1f262c;--room:#2b343c;--ink:#e3e8ec;--muted:#9aa7b2;--line:#3d4852;--grid:#283138;--grid2:#333d45;--g:#3fa9b6;--knopf:#1b727e;--rot:#f3938a;--gruen:#7fd0a0;--gelb:#e3b95f;--g2:#6cc4cf;--side:#12181d;--sidetext:#cfd7de}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 'Segoe UI',system-ui,sans-serif}
 body{display:flex;flex-direction:column}
@@ -20,7 +20,7 @@ nav{width:218px;flex:none;background:var(--side);color:var(--sidetext);overflow-
 .brand{padding:4px 8px 10px}.brand b{display:block;font-size:19px}.brand small{opacity:.7;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grp span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.55;margin:12px 8px 4px}
 .nv{display:flex;gap:8px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:6px 8px;border-radius:7px;cursor:pointer}
-.nv i{font-style:normal;width:20px;text-align:center}.nv:hover{background:#ffffff14}.nv.on{background:var(--g);color:#fff}
+.nv i{font-style:normal;width:20px;text-align:center}.nv:hover{background:#ffffff14}.nv.on{background:var(--knopf);color:#fff}
 .foot{font-size:11px;opacity:.55;padding:8px}
 main{flex:1;min-width:0;overflow:auto;padding:18px 22px}
 main.full{padding:0;overflow:hidden}
@@ -32,8 +32,8 @@ h2{margin:0;font-size:24px}h3{margin:0 0 10px;font-size:16px}h4{margin:12px 0 6p
 .btn,.chip{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
 .chip{padding:5px 10px;font-size:13.5px;white-space:nowrap}
 .btn:hover,.chip:hover{border-color:var(--g)}
-.btn.primary,.chip.on{background:var(--g);border-color:var(--g);color:#fff}
-.btn.danger{color:#a32b22}.btn.small{font-size:12px;padding:3px 9px;float:right}
+.btn.primary,.chip.on{background:var(--knopf);border-color:var(--knopf);color:#fff}
+.btn.danger{color:var(--rot)}.btn.small{font-size:12px;padding:3px 9px;float:right}
 .chip.wide{display:block;width:100%;text-align:left;margin:4px 0;white-space:normal}
 .link{border:0;background:none;color:var(--g2);font:inherit;text-decoration:underline;cursor:pointer;padding:0 3px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
@@ -65,7 +65,7 @@ main:not(.full) .tabs{margin:10px 0 0;flex-wrap:wrap}
 .issues button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:7px 10px;cursor:pointer}.issues span{display:block;font-size:12.5px;color:var(--muted)}
 .warn{background:#f0d9a8;color:#4a3200;border-radius:8px;padding:8px 12px}
 .answer{border-radius:8px;padding:10px 14px;margin:8px 0}.answer:empty{display:none}.answer.rot{background:#e9bcb6;color:#4d100b}.answer.gelb{background:#f0d9a8;color:#4a3200}.answer.gruen{background:#bcdcc6;color:#0f3a20}
-.good{color:#1f6b3f}.mid{color:#8a5d00}.bad{color:#a32b22}
+.good{color:var(--gruen)}.mid{color:var(--gelb)}.bad{color:var(--rot)}
 .bars div{display:grid;grid-template-columns:130px 1fr 100px;gap:10px;align-items:center;margin:4px 0}.bars i{height:12px;background:var(--g);border-radius:6px;min-width:3px}.bars b{text-align:right}
 .chart{display:flex;align-items:flex-end;gap:2px;height:140px;margin-bottom:10px}.chart i{flex:1;background:var(--g);min-height:1px;border-radius:2px 2px 0 0}
 .progress{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.progress i{display:block;height:100%;background:var(--g)}
@@ -129,7 +129,7 @@ svg.bauz{display:block;max-width:100%;height:auto;border-radius:6px}
 .plankopf{width:100%;border-collapse:collapse;margin-top:4mm;font-size:8.5pt}.plankopf th,.plankopf td{border:.3mm solid #222;padding:1mm 2mm;text-align:left}.plankopf th{width:26mm;background:#eee}
 #print .blatt{break-after:page;page-break-after:always}#print .blatt:last-child{break-after:auto;page-break-after:auto}#print .blatt svg{margin:2mm auto}
 .blattbild svg{display:block;width:100%;height:auto;border:1px solid #888}
-#print .blatt > svg{margin:0;width:841mm;height:593mm;max-width:none}
+#print .blatt.a1{height:593mm;overflow:hidden}#print .blatt.a1 > svg{display:block;margin:0;width:841mm;height:593mm;max-width:none}
 </style>
 </head>
 <body>
@@ -138,7 +138,7 @@ svg.bauz{display:block;max-width:100%;height:auto;border-radius:6px}
 /* ZackGrundriss – eine Datei, offline, ohne Abo. © 2026 Michael Gieser – Osteel */
 const IS_DEMO = !!window.__ZG_DEMO__;
 const APPNAME = 'ZackGrundriss';
-const VERSION = '1.17';
+const VERSION = '1.18';
 const DB_NAME = 'zackgrundriss' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -198,13 +198,19 @@ function normalize(d) {
     p.floors = objs(p.floors); if (!p.floors.length) p.floors = [newFloor('Erdgeschoss')];
     for (const k of ['xray', 'defects', 'offers']) if (p[k] != null) p[k] = objs(p[k]);
     if (p.extra != null) p.extra = Array.isArray(p.extra) ? p.extra.filter(x => x != null) : [];
+    for (const k of ['build', 'energy', 'recht', 'zeit', 'look', 'dach', 'raumbuch']) if (p[k] != null) { if (!isObj(p[k]) || Array.isArray(p[k])) delete p[k]; else for (const q of Object.keys(p[k])) if (p[k][q] === null) delete p[k][q]; }
+    if (p.build && p.build.soil != null && !Object.prototype.hasOwnProperty.call(SOILS, p.build.soil)) delete p.build.soil;
+    if (p.energy && p.energy.persons != null) p.energy.persons = clamp(num(p.energy.persons), 1, 1000);
+    if (p.roof && p.roof.gauben) { if (isObj(p.roof.gauben)) p.roof.gauben.n = clamp(num(p.roof.gauben.n), 0, 20); else delete p.roof.gauben; }
     if (p.energy != null && p.energy.heat != null && !Object.prototype.hasOwnProperty.call(HEATS, p.energy.heat)) delete p.energy.heat;
     p.roof = Object.assign({ type: 'sattel', pitch: 38, over: 0.5, show: true }, p.roof);
     if (!ROOF_TYPES.some(t => t[0] === p.roof.type)) p.roof.type = 'sattel';
     p.roof.pitch = isFinite(parseFloat(p.roof.pitch)) ? clamp(num(p.roof.pitch), 0, 75) : 38; p.roof.over = isFinite(parseFloat(p.roof.over)) ? clamp(num(p.roof.over), 0, 3) : 0.5;
     p.xray = p.xray || []; p.north = num(p.north); p.lat = p.lat == null ? 53.54 : num(p.lat); p.lon = p.lon == null ? 7.19 : num(p.lon); p.kind = p.kind || 'neubau';
-    p.floors.forEach((f, i) => { for (const k of ['walls', 'openings', 'items', 'elec', 'labels']) f[k] = objs(f[k]); f.name = typeof f.name === 'string' && f.name ? f.name : 'Stockwerk ' + (i + 1); f.height = num(f.height) || 2.5; });
+    p.floors.forEach((f, i) => { for (const k of ['walls', 'openings', 'items', 'elec', 'labels']) f[k] = objs(f[k]); f.name = typeof f.name === 'string' && f.name ? f.name : 'Stockwerk ' + (i + 1); f.height = num(f.height) || 2.5; for (const i of f.items) if (i.rot != null && typeof i.rot !== 'number') i.rot = num(i.rot); });
   }
+  /* Raumbuch bis 1.17: Einträge hingen am Raumnamen, jetzt am Raum */
+  for (const p of d.projects) if (p.raumbuch) for (const f of p.floors) for (const l of f.labels) { const e = p.raumbuch[f.id + '|' + l.name]; if (e && l.id && !p.raumbuch[l.id]) p.raumbuch[l.id] = { ...e }; }
   if (!d.projects.some(p => p.id === d.active)) d.active = d.projects[0].id;
   d.prices = Object.assign({}, PRICES_DEFAULT, d.prices);
   d.settings = Object.assign({ theme: 'hell', company: '', name: '' }, d.settings);
@@ -1033,6 +1039,14 @@ const roomOf = (f, p) => findRooms(f).find(r => inPoly(p, r.poly));
 const soft = ['chair', 'plant', 'night', 'coffee'];
 
 /** Wohn-Check. access: false = normal, true = mit Rollator/Rollstuhl */
+/** Räume eines oberen Geschosses, die man über Treppe und Türen erreicht */
+function erreichteRaeume(p, f) {
+  const R = findRooms(f), an = q => R.find(r => inPoly(q, r.poly)), unten = p.floors[p.floors.indexOf(f) - 1], da = new Set();
+  for (const t of unten ? unten.items.filter(i => i.type === 'stair') : []) for (const q of [treppeAustritt(t), t]) { const r = an(q); if (r) { da.add(r); break; } }
+  const paare = f.openings.filter(o => o.type !== 'window').map(o => { const w = wallById(f, o.wall); if (!w) return []; const m = wallPoint(w, o.pos), d = wallDir(w), k = w.t / 2 + 0.12; return [1, -1].map(s => an({ x: m.x - d.y * k * s, y: m.y + d.x * k * s })); }).filter(([a, b]) => a && b);
+  for (let neu = true; neu;) { neu = false; for (const [a, b] of paare) if (da.has(a) !== da.has(b)) { da.add(a); da.add(b); neu = true; } }
+  return da;
+}
 function wohnCheck(p = proj(), access = false) {
   const out = [];
   const add = (level, f, where, text, fix) => out.push({ level, floor: f.name, floorId: f.id, x: where.x, y: where.y, text, fix });
@@ -1096,6 +1110,10 @@ function wohnCheck(p = proj(), access = false) {
         if (min < need - 0.005) add('gelb', f, r.center, `${r.name}: nur ${fmt(min * 100, 0)} cm breit.`, `Mindestens ${need * 100} cm sind angenehm.`);
       }
       if (r.type === 'schlafen' && !items.some(i => ['wardrobe'].includes(i.type) && inPoly(i, r.poly))) add('gelb', f, r.center, `${r.name}: noch kein Platz für Kleidung.`, 'Schrank einplanen.');
+    }
+    if (p.floors.indexOf(f) > 0 && rooms.length && p.floors[p.floors.indexOf(f) - 1].walls.length) {
+      if (!p.floors[p.floors.indexOf(f) - 1].items.some(i => i.type === 'stair')) add('rot', f, rooms[0].center, `${f.name}: Hierher führt keine Treppe.`, 'Im Geschoss darunter eine Treppe setzen.');
+      else { const da = erreichteRaeume(p, f); for (const r of rooms) if (!da.has(r) && !['balkon', 'winter'].includes(r.type) && !out.some(x => x.floorId === f.id && x.text === `${r.name}: keine Tür.`)) add('rot', f, r.center, `${r.name}: von der Treppe aus nicht erreichbar.`, 'Tür setzen oder für dieses Haus eine eigene Treppe einplanen.'); }
     }
     for (const s of items.filter(i => i.type === 'stair')) {
       const T = treppe(s, f.height), n = T.n, rise = T.rise, going = T.a, step = 2 * rise + going;
@@ -1345,17 +1363,17 @@ function quantities(p = proj()) {
   p.floors.forEach((f, ix) => {
     const rooms = findRooms(f, 'nachher');
     for (const r of rooms) {
-      const per = polyLen(r.poly), doors = f.openings.filter(o => nearRoom(f, o, r)).reduce((s, o) => s + o.w * o.h, 0);
+      const wand = raumWand(p, f, r);
       q.area += r.area; q.living += wofl(r);
-      if (r.type !== 'balkon') { q.paint += Math.max(0, per * f.height - doors) + r.area; q.ceiling += r.area; q.floors[r.mat] = (q.floors[r.mat] || 0) + r.area; }
+      if (r.type !== 'balkon') { q.paint += wand + r.area; q.ceiling += r.area; q.floors[r.mat] = (q.floors[r.mat] || 0) + r.area; }
       if (ix === 0 && r.type !== 'balkon') q.slab += Math.abs(polyArea(r.axis));
       if (ix > 0 && r.type !== 'balkon') q.deck += Math.abs(polyArea(r.axis));
       if (f === oberstes && r.type !== 'balkon' && r.type !== 'winter') q.deck += Math.abs(polyArea(r.axis));
-      if (r.type !== 'balkon') q.plaster += Math.max(0, per * f.height - doors);
+      if (r.type !== 'balkon') q.plaster += wand;
     }
     for (const w of f.walls) {
-      const openA = f.openings.filter(o => o.wall === w.id).reduce((s, o) => s + o.w * o.h, 0), a = Math.max(0, wallLen(w) * f.height - openA);
-      if (w.status === 'abriss') { q.demolish += wallLen(w) * f.height; if (w.load) q.loadDemolish++; continue; }
+      const schraeg = dachGeschoss(f, p), hoch = wandHoehe(p, f, w), openA = f.openings.filter(o => o.wall === w.id && !(schraeg && istDachfenster(f, o, p))).reduce((s, o) => s + o.w * o.h, 0), a = Math.max(0, wallLen(w) * hoch - openA);
+      if (w.status === 'abriss') { q.demolish += wallLen(w) * hoch; if (w.load) q.loadDemolish++; continue; }
       if (umbau && w.status !== 'neu') continue;
       if (isOuter(f, w, 'nachher')) q.wallOut += a; else q.wallIn += a;
     }
@@ -1635,7 +1653,7 @@ function sideHtml() {
   if (o && sel.k === 'wall') return `<h3>Wand</h3>${field('Länge (m)', 'wLen', fmt(wallLen(o)))}<label>Stärke<select data-ch="wT">${opt([[0.115, '11,5 cm'], [0.175, '17,5 cm'], [0.24, '24 cm'], [0.365, '36,5 cm'], [0.49, '49 cm']], o.t)}</select></label>
     ${proj().kind === 'umbau' ? `<label>Beim Umbau<select data-ch="wStatus">${opt([['bestand', 'bleibt (Bestand)'], ['neu', 'neu bauen'], ['abriss', 'abreißen']], o.status)}</select></label>` : ''}
     <label class="ck"><input type="checkbox" data-ch="wLoad"${o.load ? ' checked' : ''}> tragende Wand</label>${o.load && o.status === 'abriss' ? '<p class="warn">Tragende Wand: Nur mit Statiker öffnen!</p>' : ''}
-    <button class="btn" data-act="xrayOpen" data-id="${o.id}">🩻 Röntgenblick</button> <button class="btn danger" data-act="del">Löschen</button>`;
+    <button class="btn" data-act="xrayOpen" data-id="${esc(o.id)}">🩻 Röntgenblick</button> <button class="btn danger" data-act="del">Löschen</button>`;
   if (o && sel.k === 'open') return `<h3>${o.type === 'window' ? 'Fenster' : o.type === 'door' ? 'Tür' : 'Durchgang'}</h3>${field('Breite (m)', 'oW', fmt(o.w, 3))}${field('Höhe (m)', 'oH', fmt(o.h))}${o.type === 'window' ? field('Brüstung (m)', 'oS', fmt(o.sill)) : ''}
     ${o.type === 'door' ? '<div class="row"><button class="btn" data-act="hinge">Anschlag links/rechts</button><button class="btn" data-act="swing">Nach innen/außen</button></div>' : ''}
     ${proj().kind === 'umbau' ? `<label class="ck"><input type="checkbox" data-ch="oRenew"${o.renew ? ' checked' : ''}> wird erneuert</label>` : ''}<button class="btn danger" data-act="del">Löschen</button>`;
@@ -1949,7 +1967,7 @@ function craftSheets(p = proj()) {
 PAGES.craft = () => title('Handwerker-Mappe', 'Jeder bekommt sein Blatt mit Mengen. Ein Klick zum Drucken.') +
   `<div class="row"><button class="btn primary" data-act="printCraft" data-k="">🖨 Alle Blätter drucken</button></div>` +
   craftSheets().map(s => card(`${s.name} <button class="btn small" data-act="printCraft" data-k="${s.id}">drucken</button>`, table(s.head, s.rows.map(r => r.map(esc))) + (s.note ? `<p class="muted small">${s.note}</p>` : ''))).join('') +
-  card('Angebote vergleichen', table(['Gewerk', 'Firma', 'Preis', 'Notiz', ''], (proj().offers || []).slice().sort((a, b) => a.trade.localeCompare(b.trade) || a.price - b.price).map((o, i, all) => [esc(o.trade), (i === 0 || all[i - 1].trade !== o.trade ? '⭐ ' : '') + esc(o.firm), eur(o.price), esc(o.note), `<button class="link" data-act="offerDel" data-id="${o.id}">löschen</button>`]), 'Noch keine Angebote.') + '<button class="btn" data-act="offerAdd">＋ Angebot eintragen</button>');
+  card('Angebote vergleichen', table(['Gewerk', 'Firma', 'Preis', 'Notiz', ''], (proj().offers || []).slice().sort((a, b) => a.trade.localeCompare(b.trade) || a.price - b.price).map((o, i, all) => [esc(o.trade), (i === 0 || all[i - 1].trade !== o.trade ? '⭐ ' : '') + esc(o.firm), eur(o.price), esc(o.note), `<button class="link" data-act="offerDel" data-id="${esc(o.id)}">löschen</button>`]), 'Noch keine Angebote.') + '<button class="btn" data-act="offerAdd">＋ Angebot eintragen</button>');
 /* --- An alles gedacht --- */
 PAGES.todo = () => {
   const done = proj().done || {}, extra = proj().extra || [], all = TODOS.flatMap(([g, l]) => l).concat(extra), n = all.filter(t => done[t]).length;
@@ -1964,7 +1982,7 @@ PAGES.defects = () => {
   const l = proj().defects || [];
   return title('Mängel & Gewährleistung', 'Foto, Firma, Frist – nichts geht unter.') +
     card('', `<div class="row"><button class="btn primary" data-act="defectAdd">＋ Mangel eintragen</button><button class="btn" data-act="printDefects">🖨 Liste drucken</button></div>` +
-      table(['', 'Mangel', 'Firma', 'Gesehen', 'Frist', 'Foto'], l.map(d => [`<input type="checkbox" data-ch="defectDone" data-id="${d.id}"${d.done ? ' checked' : ''} title="erledigt">`, (d.done ? '<s>' : (d.due && d.due < today() ? '<b class="bad">' : '')) + esc(d.text) + (d.done ? '</s>' : d.due && d.due < today() ? ' – überfällig</b>' : ''), esc(d.firm), deDate(d.date), deDate(d.due), d.photo ? `<img class="thumb" src="${photoCache.get(d.photo) || ''}" alt="Foto">` : '']), 'Keine Mängel eingetragen.')) +
+      table(['', 'Mangel', 'Firma', 'Gesehen', 'Frist', 'Foto'], l.map(d => [`<input type="checkbox" data-ch="defectDone" data-id="${esc(d.id)}"${d.done ? ' checked' : ''} title="erledigt">`, (d.done ? '<s>' : (d.due && d.due < today() ? '<b class="bad">' : '')) + esc(d.text) + (d.done ? '</s>' : d.due && d.due < today() ? ' – überfällig</b>' : ''), esc(d.firm), deDate(d.date), deDate(d.due), d.photo ? `<img class="thumb" src="${photoCache.get(d.photo) || ''}" alt="Foto">` : '']), 'Keine Mängel eingetragen.')) +
     card('Gewährleistung', `<div class="form">${field('Abnahme am', 'handover', proj().handover || '', 'date')}</div>${proj().handover ? `<p>Gewährleistung am Bauwerk (BGB, 5 Jahre) bis <b>${deDate(addMonths(proj().handover, 60))}</b>. Bei VOB/B-Verträgen oft nur 4 Jahre (bis ${deDate(addMonths(proj().handover, 48))}).</p><button class="btn" data-act="ics">📅 Erinnerung für den Kalender</button>` : '<p class="muted">Datum der Abnahme eintragen, dann rechne ich die Frist.</p>'}`);
 };
 /* --- Projekte & Varianten --- */
@@ -1972,7 +1990,7 @@ PAGES.variants = () => {
   const rows = data.projects.map(p => {
     const c = costs(p), ch = wohnCheck(p), r = dayRoutes(p);
     return [`<b>${esc(p.name)}</b>${p.id === data.active ? ' <small class="muted">(offen)</small>' : ''}`, fmt(c.q.living, 1) + ' m²', eur(c.sum), checkScore(ch) + ' / 100', fmt(r.reduce((s, x) => s + (x.kmYear || 0), 0), 1) + ' km', fmt(heatCalc(p).load, 1) + ' kW',
-      `<button class="link" data-act="pOpen" data-id="${p.id}">öffnen</button> <button class="link" data-act="pDup" data-id="${p.id}">als Variante kopieren</button> <button class="link" data-act="pName" data-id="${p.id}">umbenennen</button> <button class="link" data-act="pDel" data-id="${p.id}">löschen</button>`];
+      `<button class="link" data-act="pOpen" data-id="${esc(p.id)}">öffnen</button> <button class="link" data-act="pDup" data-id="${esc(p.id)}">als Variante kopieren</button> <button class="link" data-act="pName" data-id="${esc(p.id)}">umbenennen</button> <button class="link" data-act="pDel" data-id="${esc(p.id)}">löschen</button>`];
   });
   return title('Projekte & Varianten', 'Kopiere dein Haus, ändere etwas, vergleiche.') +
     `<div class="row"><button class="btn primary" data-act="pNew">＋ Neues Projekt</button><button class="btn" data-act="pTemplate">📐 Aus Vorlage</button></div>` +
@@ -2157,7 +2175,9 @@ function planDXF(f, o = exp) {
 const dxfBytes = s => new Blob([Uint8Array.from(s, c => c.charCodeAt(0) & 255)], { type: 'application/dxf' });
 function printHtml(html, size = 'A4 portrait', margin = '12mm') {
   let p = $('#print'); if (!p) { p = document.createElement('div'); p.id = 'print'; document.body.appendChild(p); }
-  p.innerHTML = `<style>@page{size:${size};margin:${margin}}</style>` + html;
+  /* Browser kennen nur A3 bis A5 beim Namen: Blattgröße deshalb immer in Millimetern */
+  const [blatt, lage] = size.split(' '), B = PAPER[blatt], mass = B ? (lage === 'portrait' ? [B[1], B[0]] : B).map(v => v + 'mm').join(' ') : size;
+  p.innerHTML = `<style>@page{size:${mass};margin:${margin}}</style>` + html;
   window.__lastPrint = p.innerHTML; setTimeout(() => window.print(), 60);
 }
 const printHead = what => `<h1>${esc(proj().name)} – ${what}</h1><p>${esc([data.settings.company, data.settings.name].filter(Boolean).join(' · '))} Stand ${deDate(today())}</p>`;
@@ -2190,27 +2210,34 @@ async function snapshot() {
 }
 /** Prüft eine Sicherung. Liefert Fehlertext oder '' */
 function checkBackup(s) {
+  try { return backupFehler(s); } catch (e) { return 'Die Sicherung ist beschädigt.'; }
+}
+function backupFehler(s) {
   if (!s || typeof s !== 'object' || s.app !== APPNAME) return 'Das ist keine Sicherung von ' + APPNAME + '.';
   if (num(String(s.version).split('.')[0]) > num(VERSION.split('.')[0])) return 'Die Sicherung stammt aus einer neueren Version. Bitte erst die App aktualisieren.';
   const d = s.data; if (!d || !Array.isArray(d.projects) || !d.projects.length) return 'Die Sicherung ist unvollständig (keine Projekte).';
   const ids = new Set(), fin = (...v) => v.every(x => typeof x === 'number' && isFinite(x));
-  const once = id => { if (typeof id !== 'string' || !id || ids.has(id)) return false; ids.add(id); return true; };
+  const gross = 5000, mass = (...v) => fin(...v) && v.every(x => Math.abs(x) <= gross);
+  const once = id => { if (typeof id !== 'string' || !/^[\w.-]{1,80}$/.test(id) || ids.has(id)) return false; ids.add(id); return true; };
   for (const p of d.projects) {
     if (!p || !once(p.id) || typeof p.name !== 'string') return 'Ein Projekt ist beschädigt oder doppelt.';
     if (!Array.isArray(p.floors) || !p.floors.length) return 'Ein Projekt hat keine Stockwerke.';
     for (const k of ['xray', 'defects', 'offers', 'extra']) if (p[k] != null && !Array.isArray(p[k])) return 'Die Sicherung ist beschädigt (' + k + ').';
-    if (p.site != null && !(Array.isArray(p.site.poly) && p.site.poly.every(q => q && fin(q.x, q.y)) && Array.isArray(p.site.objects) && p.site.objects.every(q => q && fin(q.x, q.y, q.w, q.d) && typeof q.name === 'string') && (p.site.build == null || Array.isArray(p.site.build) && p.site.build.every(q => q && fin(q.x, q.y))))) return 'Das Grundstück in der Sicherung ist beschädigt.';
+    if (p.site != null && !(Array.isArray(p.site.poly) && p.site.poly.every(q => q && mass(q.x, q.y)) && Array.isArray(p.site.objects) && p.site.objects.every(q => q && mass(q.x, q.y, q.w, q.d) && typeof q.name === 'string') && (p.site.build == null || Array.isArray(p.site.build) && p.site.build.every(q => q && mass(q.x, q.y))))) return 'Das Grundstück in der Sicherung ist beschädigt.';
     if (p.build != null && !(typeof p.build === 'object' && (p.build.wall == null || WALLS[p.build.wall]) && (p.build.soil == null || SOILS[p.build.soil]) && (p.build.snow == null || SNOW[p.build.snow]))) return 'Die Angaben zur Bauweise in der Sicherung sind beschädigt.';
     if (p.look != null && !(typeof p.look === 'object' && ['wall', 'top'].every(k => p.look[k] == null || /^#[0-9a-f]{6}$/i.test(p.look[k])))) return 'Die Farben in der Sicherung sind beschädigt.';
-    if (p.aussen != null && !(Array.isArray(p.aussen) && p.aussen.every(q => q && fin(q.x, q.y, q.w, q.d) && typeof q.name === 'string'))) return 'Balkone oder Terrassen in der Sicherung sind beschädigt.';
+    if (p.aussen != null && !(Array.isArray(p.aussen) && p.aussen.every(q => q && mass(q.x, q.y, q.w, q.d) && typeof q.name === 'string'))) return 'Balkone oder Terrassen in der Sicherung sind beschädigt.';
     if (p.extras != null && !Array.isArray(p.extras)) return 'Die Sicherung ist beschädigt (Extras).';
+    for (const k of ['defects', 'offers']) if ((p[k] || []).some(x => !x || typeof x !== 'object' || x.id != null && !/^[\w.-]{1,80}$/.test(x.id))) return 'Die Sicherung ist beschädigt (' + k + ').';
     for (const f of p.floors) {
       if (!f || !once(f.id)) return 'Ein Stockwerk ist beschädigt oder doppelt.';
+      if (f.height != null && !(num(f.height) >= 0 && num(f.height) <= 50)) return 'Ein Stockwerk hat eine ungültige Höhe.';
+      if ((f.labels || []).some(l => !l || !mass(l.x, l.y))) return 'Ein Raumname hat ungültige Werte.';
       for (const k of ['walls', 'openings', 'items', 'elec', 'labels']) if (f[k] != null && !Array.isArray(f[k])) return 'Die Sicherung ist beschädigt (' + k + ').';
-      for (const w of f.walls || []) if (!once(w.id) || !fin(w.x1, w.y1, w.x2, w.y2, w.t)) return 'Eine Wand hat ungültige Werte.';
-      for (const o of f.openings || []) if (!once(o.id) || !fin(o.pos, o.w, o.h, o.sill)) return 'Eine Tür oder ein Fenster hat ungültige Werte.';
-      for (const i of f.items || []) if (!once(i.id) || !fin(i.x, i.y, i.w, i.d, i.h) || !/^#[0-9a-f]{6}$/i.test(i.color)) return 'Ein Möbelstück hat ungültige Werte.';
-      for (const e of f.elec || []) if (!once(e.id) || !fin(e.x, e.y) || !ELEC[e.type]) return 'Ein Elektro-Punkt hat ungültige Werte.';
+      for (const w of f.walls || []) if (!once(w.id) || !mass(w.x1, w.y1, w.x2, w.y2, w.t)) return 'Eine Wand hat ungültige Werte.';
+      for (const o of f.openings || []) if (!once(o.id) || !mass(o.pos, o.w, o.h, o.sill)) return 'Eine Tür oder ein Fenster hat ungültige Werte.';
+      for (const i of f.items || []) if (!once(i.id) || !mass(i.x, i.y, i.w, i.d, i.h) || !/^#[0-9a-f]{6}$/i.test(i.color)) return 'Ein Möbelstück hat ungültige Werte.';
+      for (const e of f.elec || []) if (!once(e.id) || !mass(e.x, e.y) || !ELEC[e.type]) return 'Ein Elektro-Punkt hat ungültige Werte.';
     }
     for (const x of p.xray || []) if (!x || !Array.isArray(x.lines) || !Array.isArray(x.photos) || x.lines.some(l => !LINE_TYPES[l.type] || !Array.isArray(l.pts))) return 'Der Röntgenblick in der Sicherung ist beschädigt.';
   }
@@ -2246,8 +2273,9 @@ const activate = id => { data.active = id; floorIx = 0; sel = null; stage = 'nac
 const findP = el => data.projects.find(p => p.id === el.dataset.id);
 /** Kopie eines Projekts mit neuen Kennungen */
 function copyProject(p, name) {
-  const c = J(p); c.id = uid(); c.name = name; const map = {};
-  for (const f of c.floors) { f.id = uid(); for (const w of f.walls) { const id = uid(); map[w.id] = id; w.id = id; } for (const o of f.openings) { o.id = uid(); o.wall = map[o.wall]; } for (const k of ['items', 'elec', 'labels']) for (const x of f[k]) x.id = uid(); }
+  const c = J(p); c.id = uid(); c.name = name; const map = {}, neu = {};
+  for (const f of c.floors) { const alt = f.id; f.id = uid(); neu[alt] = f.id; for (const w of f.walls) { const id = uid(); map[w.id] = id; w.id = id; } for (const o of f.openings) { o.id = uid(); o.wall = map[o.wall]; } for (const k of ['items', 'elec', 'labels']) for (const x of f[k]) { const id = uid(); neu[x.id] = id; x.id = id; } }
+  if (c.raumbuch) c.raumbuch = Object.fromEntries(Object.entries(c.raumbuch).map(([k, v]) => { const [a, ...b] = k.split('|'); return [[neu[a] || a, ...b].join('|'), v]; }));
   for (const x of c.xray) x.wall = map[x.wall];
   for (const k of ['defects', 'offers']) for (const x of c[k] || []) x.id = uid();
   return c;
@@ -2283,7 +2311,7 @@ Object.assign(ACTS, {
     (proj().defects = proj().defects || []).push(d); save(); render();
   },
   printDefects: () => printHtml(printHead('Mängelliste') + printTable(['Mangel', 'Firma', 'Gesehen', 'Frist', 'Erledigt'], (proj().defects || []).map(d => [esc(d.text), esc(d.firm), deDate(d.date), deDate(d.due), d.done ? 'ja' : ''])) + (proj().defects || []).filter(d => d.photo).map(d => `<figure><img src="${photoCache.get(d.photo)}" style="max-width:80mm"><figcaption>${esc(d.text)}</figcaption></figure>`).join('')),
-  ics: () => { const end = addMonths(proj().handover, 57).replace(/-/g, ''); download(`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ZackGrundriss//DE\r\nBEGIN:VEVENT\r\nUID:${uid()}@zackgrundriss\r\nDTSTAMP:${today().replace(/-/g, '')}T000000Z\r\nDTSTART;VALUE=DATE:${end}\r\nSUMMARY:Gewährleistung prüfen – noch 3 Monate (${proj().name.replace(/[\r\n,;]/g, ' ')})\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`, 'Gewaehrleistung.ics', 'text/calendar'); },
+  ics: () => { const end = addMonths(proj().handover, 57).replace(/-/g, ''); download(`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ZackGrundriss//DE\r\nBEGIN:VEVENT\r\nUID:${uid()}@zackgrundriss\r\nDTSTAMP:${today().replace(/-/g, '')}T000000Z\r\nDTSTART;VALUE=DATE:${end}\r\nSUMMARY:Gewährleistung prüfen – noch 3 Monate\r\nDESCRIPTION:${proj().name.replace(/[\r\n,;\\]/g, ' ').slice(0, 30)}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`, 'Gewaehrleistung.ics', 'text/calendar'); },
   printCraft: el => printHtml(craftSheets().filter(s => !el.dataset.k || s.id === el.dataset.k).map(s => `<section class="brk">${printHead(s.name)}${printTable(s.head, s.rows.map(r => r.map(esc)))}<p>${s.note}</p></section>`).join('')),
   pNew: async () => { const n = await ask('Neues Projekt', 'Name', 'Neues Haus'); if (!n) return; const p = newProject(n); data.projects.push(p); normalize(data); activate(p.id); go('plan'); fitView(); },
   pTemplate: async () => { const k = await openModal('Vorlage wählen', '<p>Ein fertiger Start, den du umbauen kannst.</p>', [['Abbrechen', null], ['Bungalow', 'bungalow', 'primary'], ['Familienhaus (2 Stockwerke)', 'familie', 'primary'], ['2-Zimmer-Wohnung', 'wohnung', 'primary']]); if (!k) return; const p = template(k); data.projects.push(p); normalize(data); activate(p.id); go('plan'); fitView(); },
@@ -2619,6 +2647,7 @@ function planGuete(p, villa) {
   const sum = f => rooms.filter(f).reduce((s, r) => s + r.area, 0), wohn = sum(r => LIVING.includes(r.type)), haus = /^Treppenhaus/;
   /* viel Verkehrsfläche und große Abstellräume gehen vom Wohnraum ab */
   const flur = sum(r => r.type === 'flur' && !haus.test(r.name)), th = sum(r => haus.test(r.name));
+  if (list.some(x => x.level === 'rot')) note += 5000;   /* nur anbieten, wenn es nichts Besseres gibt */
   note += Math.max(0, flur / (wohn || 1) - 0.22) * 60 + th / (wohn || 1) * 60;
   for (const r of rooms) {
     const x = r.poly.map(q => q.x), y = r.poly.map(q => q.y), a = Math.max(...x) - Math.min(...x), b = Math.max(...y) - Math.min(...y), k = Math.min(a, b), l = Math.max(a, b);
@@ -2629,12 +2658,23 @@ function planGuete(p, villa) {
   }
   return note;
 }
+/** Ausgebautes Dach: Neigung in kleinen Schritten anheben, bis man oben an jeder Treppe aufrecht steht */
+function dachHoechGenug(p) {
+  const f = p.floors[p.floors.length - 1], unten = p.floors[p.floors.length - 2]; if (!unten || !unterDach(p, f)) return;
+  const ok = () => { roomCache.clear(); const H = kopfhoehe(p); return unten.items.filter(i => i.type === 'stair').every(t => { const q = treppeAustritt(t); return H(q.x, q.y) >= 1.95; }); };
+  const alt = p.roof.pitch; for (let g = alt; g <= 48; g++) { p.roof.pitch = g; if (ok()) return; } p.roof.pitch = alt; roomCache.clear();
+}
 const GUETE_ZAHL = 120, gueteSpeicher = new Map();
+/** Grenzabstand aus der echten Höhe: Reicht er nicht, das Haus versetzen; geht das nicht, kostet es Punkte */
+function abstandHalten(w, L, p) {
+  if (!L.pos || !p.site || !L.fp) return 0; const fehlt = Math.max(0, ...grenzAbstaende(p).filter(g => !g.ok).map(g => g.soll - g.e)); if (!fehlt) return 0;
+  const pos = placeRect(buildable({ ...w, side: num(w.side) + fehlt + 0.06 }), L.fp.W, L.fp.D); if (pos) { L.pos = pos; return 0; } return 30;
+}
 /** Qualität vor Tempo: die besten Entwürfe vollständig bauen, prüfen und danach sortieren. Ergebnisse werden gemerkt. */
 function besteEntwuerfe(w, list, verschieden, auch) {
-  const top = list.slice(0, GUETE_ZAHL).map(L => {
-    try { const p = buildProject(w, L), g = planGuete(p, !!(STYLES[w.style] || {}).villa); for (const f of p.floors) for (const k of roomCache.keys()) if (k.startsWith(f.id)) roomCache.delete(k); return { ...L, guete: g, penalty: L.penalty + g }; } catch (e) { console.warn(e); return { ...L, guete: 999, penalty: L.penalty + 999 }; }
-  }).sort((a, b) => a.penalty - b.penalty), out = [];
+  let top = list.slice(0, GUETE_ZAHL).map(L => {
+    try { const p = buildProject(w, L), g = planGuete(p, !!(STYLES[w.style] || {}).villa) + abstandHalten(w, L, p); for (const f of p.floors) for (const k of roomCache.keys()) if (k.startsWith(f.id)) roomCache.delete(k); return { ...L, guete: g, penalty: L.penalty + g }; } catch (e) { console.warn(e); return { ...L, guete: 9999, penalty: L.penalty + 9999 }; }
+  }).sort((a, b) => a.penalty - b.penalty); const out = []; if (top.some(c => c.guete < 5000)) top = top.filter(c => c.guete < 5000);
   for (const c of top) { if (out.every(x => verschieden(x, c))) out.push(c); if (out.length === 4) break; }
   if (auch) for (const c of top) { if (out.length >= 4) break; if (c.penalty < 900 && !out.includes(c) && out.every(x => auch(x, c))) out.push(c); }
   return out;
@@ -2856,7 +2896,7 @@ function buildProject(w, L, name) {
   if (pos) { p.site = siteFor(w, L, pos, fp); parkAutomat(p, w); }
   /* nicht baubaren Giebel weder zeichnen noch berechnen */
   if ((p.extras || []).includes('giebel') && !giebelOk(p)) p.extras = p.extras.filter(k => k !== 'giebel');
-  schraegAnpassen(p);
+  dachHoechGenug(p); schraegAnpassen(p);
   return p;
 }
 /** Grundstück in Haus-Koordinaten (Haus beginnt bei 0/0) */
@@ -2907,6 +2947,7 @@ function proposalFacts0(w, L) {
   if (L.typ === 'diele' && w.treppe === 'g' && num(w.floors) === 1.5) notes.push('Podesttreppe statt gerader Treppe: Unter der Dachschräge wäre oben zu wenig Kopfhöhe.');
   if (L.multi) notes.push(multiNotes({ ...L, flatArea: rooms.reduce((s, r) => s + wofl(r), 0) / L.n }));
   if (!L.pos) notes.push('Passt so nicht aufs Grundstück (Grenzabstände).');
+  else if (p.site) { const g = grenzAbstaende(p).filter(a => !a.ok); if (g.length) notes.push(`Abstand zur Grenze: ${fmt(Math.min(...g.map(a => a.e)), 2)} m, bei dieser Höhe sind ${fmt(Math.max(...g.map(a => a.soll)), 2)} m nötig.`); }
   if (built / plot > num(w.grz) + 0.001) notes.push(`Überbaut ${fmt(built / plot * 100, 0)} % – erlaubt sind ${fmt(num(w.grz) * 100, 0)} %.`);
   if (num(w.budget) > 0 && cost > num(w.budget)) notes.push(`${eur(cost - num(w.budget))} über dem Budget.`);
   const missing = Object.keys(EXTRAS).filter(k => w.extras[k] && ['garage', 'doppelgarage', 'carport', 'pool', 'terrasse', 'balkon', 'dachterrasse', 'pergola'].includes(k) && !(isMulti(w) && (k === 'terrasse' || k === 'balkon')) && !(p.site && p.site.objects.some(o => o.type === { terrasse: 'terrace', balkon: 'balcony', doppelgarage: 'garage', dachterrasse: 'roofterrace' }[k] || o.type === k)));
@@ -2923,6 +2964,15 @@ let genStep = 0, genList = null;
 const facade = s => { const two = s.floors === 2, h = two ? 34 : s.floors === 1 ? 18 : 22, y = 62 - h, rise = s.roof === 'flach' ? 0 : Math.max(8, Math.tan(s.pitch * Math.PI / 180) * 24);
   const roof = s.roof === 'flach' ? `<rect x="13" y="${y - 4}" width="74" height="5" fill="${s.top}"/>` : s.roof === 'pult' ? `<polygon points="12,${y} 88,${y - 14} 88,${y}" fill="${s.top}"/>` : s.roof === 'walm' ? `<polygon points="10,${y} 32,${y - rise} 68,${y - rise} 90,${y}" fill="${s.top}"/>` : `<polygon points="10,${y} 50,${y - rise} 90,${y}" fill="${s.top}"/>`;
   return s.villa ? `<svg viewBox="0 0 100 66" aria-hidden="true"><rect x="34" y="20" width="56" height="22" fill="${s.wall}" stroke="#0004"/><rect x="32" y="17" width="60" height="4" fill="${s.top}"/><rect x="8" y="42" width="66" height="20" fill="${s.wall}" stroke="#0004"/><rect x="6" y="40" width="70" height="3" fill="${s.top}"/><path d="M8 33H34M8 33V40M16 33V40M24 33V40M32 33V40" stroke="#6c7a86" fill="none"/>${[12, 27, 42, 57].map(x => `<rect x="${x}" y="46" width="13" height="16" fill="#8fc4e0" stroke="#fff"/>`).join('')}${[42, 60, 76].map(x => `<rect x="${x}" y="25" width="10" height="13" fill="#8fc4e0" stroke="#fff"/>`).join('')}<rect x="4" y="62" width="92" height="3" fill="#7b9468"/><rect x="72" y="61" width="22" height="4" fill="#4fb0dd"/></svg>` : `<svg viewBox="0 0 100 66" aria-hidden="true"><rect x="16" y="${y}" width="68" height="${h}" fill="${s.wall}" stroke="#0004"/>${roof}<rect x="45" y="48" width="10" height="14" fill="#4d3b2f"/>${[24, 34, 60, 70].map(x => `<rect x="${x}" y="48" width="7" height="${s.win === 'boden' ? 14 : 8}" fill="#8fc4e0" stroke="#fff"/>` + (two ? `<rect x="${x}" y="${y + 5}" width="7" height="8" fill="#8fc4e0" stroke="#fff"/>` : '')).join('')}${s.giebel ? `<polygon points="36,${y} 50,${y - 17} 64,${y}" fill="${s.wall}" stroke="${s.top}" stroke-width="3"/><circle cx="50" cy="${y - 5}" r="3" fill="#8fc4e0" stroke="#fff"/>` : ''}<rect x="4" y="62" width="92" height="3" fill="#7b9468"/></svg>`; };
+/** Kein Vorschlag: ausprobieren, welcher einzelne Verzicht hilft, und genau den nennen */
+function wasHilft(w) {
+  const V = [];
+  if (w.access) V.push(['„Stufenlos“ abwählen', { access: false }]); if (!w.open) V.push(['Küche offen planen', { open: true }]);
+  if (num(w.office)) V.push(['auf das Arbeitszimmer verzichten', { office: 0 }]); if (num(w.guest)) V.push(['auf das Gästezimmer verzichten', { guest: 0 }]); if (num(w.kids) > 1) V.push(['ein Kinderzimmer weniger', { kids: num(w.kids) - 1 }]);
+  if (num(w.floors) === 1) V.push(['zwei Geschosse nehmen', { floors: 2 }]); if (Object.values(w.extras || {}).some(Boolean)) V.push(['die Extras weglassen', { extras: {} }]); if (num(w.area) > 100) V.push(['etwas weniger Wohnfläche', { area: Math.round(num(w.area) * 0.8) }]);
+  const gut = V.filter(([, x]) => { const v = { ...J(w), ...x }; try { return (isMulti(v) ? unitLayouts(v) : singleProposals(v)).length; } catch (e) { return false; } }).slice(0, 3).map(v => v[0]);
+  return gut.length ? gut.join(' oder ') + '.' : 'weniger Zimmer, mehr Stockwerke oder keine Extras probieren.';
+}
 const GSTEPS = ['Grundstück', 'Wünsche', 'Baustil', 'Extras', 'Vorschläge'];
 PAGES.gen = () => {
   const w = wish();
@@ -2937,7 +2987,7 @@ PAGES.gen = () => {
   if (genStep === 3) body = card('Darf es etwas mehr sein?', (isMulti(w) ? `<p class="muted">Beim ${BTYPES[w.btype]} zählen ${btypeOf(w) === 'mfh' ? 'Aufzug, Terrasse und Balkon' : 'Terrasse und Balkon'}. Balkone und Terrassen kommen vor die Balkontüren.</p>` : '') + `<div class="form">${Object.entries(EXTRAS).filter(([k]) => !isMulti(w) || k === 'terrasse' || k === 'balkon' || (k === 'aufzug' && btypeOf(w) === 'mfh')).map(([k, e]) => `<label class="ck"><input type="checkbox" data-ch="gx" data-k="${k}"${(isMulti(w) && (k === 'terrasse' || k === 'balkon') ? w.extras[k] !== false : w.extras[k]) ? ' checked' : ''}> ${e[0]}${e[1] ? ` <small class="muted">ca. ${eur(e[1])}</small>` : ''}</label>`).join('')}</div>`) + aussenWunsch(w) + parkWunsch(w);
   if (genStep === 4) {
     genList = proposals(w).map(L => ({ L, f: proposalFacts(w, L) }));
-    body = genList.length ? `<div class="props">${genList.map((x, i) => card(`Vorschlag ${i + 1} · ${x.L.form ? FORMNAME[x.L.form.art] + ' · ' : x.L.typ === 'diele' ? 'Zentrale Diele · ' : ''}${fmt(x.L.form ? x.L.fp.W : x.L.W, 1)} × ${fmt(x.L.form ? x.L.fp.D : x.L.D, 1)} m`, `<div class="two">${x.f.p.floors.map((fl, k) => `<div><small class="muted">${esc(fl.name)}</small><div class="mini"><canvas id="g${i}_${k}"></canvas></div></div>`).join('')}</div><p><b>${fmt(x.f.living, 0)} m² Wohnfläche</b> · ca. ${eur(x.f.cost)} · Wohn-Note ${x.f.score}</p>${x.f.notes.map(n => `<p class="warn">${esc(n)}</p>`).join('')}<button class="btn primary" data-act="gTake" data-i="${i}">✔ Diesen Plan erstellen</button>`)).join('')}</div>` : card('', '<p>Mit diesen Wünschen finde ich keinen Grundriss. Weniger Zimmer, mehr Stockwerke oder keine Extras probieren.</p>');
+    body = genList.length ? `<div class="props">${genList.map((x, i) => card(`Vorschlag ${i + 1} · ${x.L.form ? FORMNAME[x.L.form.art] + ' · ' : x.L.typ === 'diele' ? 'Zentrale Diele · ' : ''}${fmt(x.L.form ? x.L.fp.W : x.L.W, 1)} × ${fmt(x.L.form ? x.L.fp.D : x.L.D, 1)} m`, `<div class="two">${x.f.p.floors.map((fl, k) => `<div><small class="muted">${esc(fl.name)}</small><div class="mini"><canvas id="g${i}_${k}"></canvas></div></div>`).join('')}</div><p><b>${fmt(x.f.living, 0)} m² Wohnfläche</b> · ca. ${eur(x.f.cost)} · Wohn-Note ${x.f.score}</p>${x.f.notes.map(n => `<p class="warn">${esc(n)}</p>`).join('')}<button class="btn primary" data-act="gTake" data-i="${i}">✔ Diesen Plan erstellen</button>`)).join('')}</div>` : card('', `<p>Mit diesen Wünschen finde ich keinen Grundriss.</p><p><b>So klappt es:</b> ${esc(wasHilft(w))}</p>`);
   }
   return title('Bauplan-Automat', 'Grundstück und Wünsche rein – fertiger Plan raus.') +
     `<div class="row">${GSTEPS.map((s, i) => `<button class="chip${genStep === i ? ' on' : ''}" data-act="gStep" data-i="${i}">${i + 1}. ${s}</button>`).join('')}<button class="chip dice${genStep === 5 ? ' on' : ''}" data-act="roll">🎲 Zufallshaus</button></div>` + (genStep === 5 ? diceView() : body) +
@@ -4020,7 +4070,8 @@ function unitLayouts(w) {
   /* alles auf einer Ebene braucht deutlich breitere Häuser */
   const flach = num(u.floors) === 1, [from, to] = t === 'mfh' ? [7, 16] : t === 'reihen' ? [6.5, flach ? 18 : 10] : [6.5, flach ? 20 : 13];
   useWall(u);
-  for (let W = from; W <= to + 0.01; W += 0.25) for (let order = 0; order < 4; order++) for (const mirror of [false, true]) for (const vorn of t === 'mfh' || !flach ? [0, 1] : [0]) { const L = layout(u, { W, order, mirror, vorn }); if (L) list.push(L); }
+  const suche = (a, b) => { for (let W = a; W <= b + 0.01; W += 0.25) for (let order = 0; order < 4; order++) for (const mirror of [false, true]) for (const vorn of t === 'mfh' || !flach ? [0, 1, 2] : [0]) { const L = layout(u, { W, order, mirror, vorn }); if (L) list.push(L); } };
+  suche(from, to); if (!list.length && t !== 'mfh') suche(to + 0.25, 20);   /* viele Wünsche: lieber ein breiteres Haus als gar keins */
   /* Reihenhäuser sind schmal und tief */
   if (t === 'reihen') for (const L of list) L.penalty += Math.max(0, L.W - 7.5) * 8 - Math.abs(L.W / L.D - 1.3) * 6 + Math.abs(L.W / L.D - 0.7) * 4;
   return list.sort((a, b) => a.penalty - b.penalty);
@@ -4070,7 +4121,7 @@ function multiProject(w, L, name) {
   p.btype = t; p.units = n;
   p.build = Object.assign(buildCfg(), { wall: w.wall });
   p.energy = { persons: clamp(n * (t === 'mfh' ? 2 : Math.max(1, Math.round(num(w.persons)))), 1, 400) };
-  schraegAnpassen(p);
+  dachHoechGenug(p); schraegAnpassen(p);
   const pos = L.pos || placeRect(buildable(w), L.fp.W, L.fp.D);
   if (pos) { p.site = multiSite(w, L, pos); parkAutomat(p, w); }
   balkoneAnTueren(p, { terrasse: w.extras.terrasse !== false, balkon: w.extras.balkon !== false }, w);
@@ -4990,7 +5041,7 @@ function planSheets(p = proj()) {
   return sheets;
 }
 Object.assign(ACTS, {
-  blattPrint: () => printHtml(planSheets().map(s => `<section class="blatt">${s}</section>`).join(''), 'A1 landscape', '0'),
+  blattPrint: () => printHtml(planSheets().map(s => `<section class="blatt a1">${s}</section>`).join(''), 'A1 landscape', '0'),
   blattSvg: i => download(planSheets()[+i], fileName('Planblatt-' + (+i + 1)) + '.svg', 'image/svg+xml')
 });
 
@@ -5643,7 +5694,9 @@ function schraegOk(it, H) {
 /** Raum als Rechteck mit den halben Wandstärken – oder null bei verwinkelten Räumen */
 function raumRect(r) {
   const X = P => [Math.min(...P.map(q => q.x)), Math.max(...P.map(q => q.x)), Math.min(...P.map(q => q.y)), Math.max(...P.map(q => q.y))], [x0, x1, y0, y1] = X(r.axis), [a, b, c, d] = X(r.poly);
-  return Math.abs(polyArea(r.poly)) < (b - a) * (d - c) * 0.97 ? null : { x0, x1, y0, y1, tl: a - x0, tr: x1 - b, tt: c - y0, tb: y1 - d, type: r.type, name: r.name };
+  /* liegen auf einer Seite dicke und dünne Wände in einer Flucht, zählt die dickste */
+  const dick = (k, v) => Math.max(0, ...r.walls.filter(w => Math.abs(w[k + 1] - v) < 0.03 && Math.abs(w[k + 2] - v) < 0.03).map(w => w.t / 2));
+  return Math.abs(polyArea(r.poly)) < (b - a) * (d - c) * 0.97 ? null : { x0, x1, y0, y1, tl: Math.max(a - x0, dick('x', x0)), tr: Math.max(x1 - b, dick('x', x1)), tt: Math.max(c - y0, dick('y', y0)), tb: Math.max(y1 - d, dick('y', y1)), type: r.type, name: r.name };
 }
 const imRaum = (f, r) => f.items.filter(i => inPoly(i, r.poly));
 function drempelSchrank(f, R) { for (const b of [2, 1.6, 1.2]) { const it = placeFurniture(f, R, 'wardrobe', { w: b, d: 0.55, h: 1.1, front: 0.6 }); if (it) { it.name = 'Drempelschrank'; return it; } } return null; }
@@ -5761,23 +5814,94 @@ function dachBauen(p, wahl) {
     }
     roomCache.clear(); if (w.art === 'wohnen') { schraegAnpassen(p); if (g.extras.includes('giebel') && !p.extras.includes('giebel')) info.push('Der Friesengiebel entfällt, weil dort jetzt die Gaube über der Treppe sitzt.'); if (treppenGauben(p).length) info.push('Über der Treppe sitzt eine Gaube, damit man oben aufrecht ankommt.'); }
     if (w.art !== 'terrasse' && w.balkon && w.art === 'wohnen') dachBalkon(p, w, info);
+    if (w.art !== 'terrasse') { dachTueren(p); dachLicht(p); dachMoebel(p); }
+    if (p.site && grenzAbstaende(p).some(a => !a.ok)) info.push('Achtung: Das Haus ist jetzt höher. Der Abstand zur Grenze reicht nicht mehr ganz, siehe „Baurecht & Nachweise“.');
     p.dach.gebaut = g; roomCache.clear(); return info;
   } catch (e) { for (const k of Object.keys(p)) delete p[k]; Object.assign(p, vorher); roomCache.clear(); throw e; }
 }
+/** Räume, die man von der Treppe aus nicht erreicht, bekommen eine Tür – am liebsten zum Flur */
+function dachTueren(p) {
+  const f = p.floors[p.floors.length - 1];
+  for (let n = 0; n < 12; n++) {
+    roomCache.clear(); const R = findRooms(f), da = erreichteRaeume(p, f), zu = R.filter(r => !da.has(r) && r.type !== 'balkon'); if (!zu.length || !da.size) return; let best = null;
+    for (const r of zu) for (const w of r.walls) { if (isOuter(f, w)) continue; for (const q of da) { if (!q.walls.includes(w) || /^Treppenhaus/.test(q.name)) continue;
+      for (let s = 0.6; s <= wallLen(w) - 0.6; s += 0.1) { const o = newOpening('tuer', w, Math.round(s * 100) / 100); if (![-0.42, 0.42].every(k => nearRoom(f, { ...o, pos: s + k }, r) && nearRoom(f, { ...o, pos: s + k }, q)) || f.openings.some(x => x.wall === w.id && Math.abs(x.pos - s) < (x.w + o.w) / 2 + 0.05)) continue;
+        for (const swing of [1, -1]) for (const hinge of [0, 1]) { Object.assign(o, { swing, hinge }); const S = doorSector(doorGeo(f, { ...o }), o.w), Z = rectPts(wallPoint(w, s).x, wallPoint(w, s).y, o.w, 1.4, Math.atan2(wallDir(w).y, wallDir(w).x) * 180 / Math.PI), T = [...f.items.filter(i => i.type === 'stair'), ...(p.floors[p.floors.length - 2] || { items: [] }).items.filter(i => i.type === 'stair')]; if (T.some(i => convexHit(itemPts(i), S, 0.02) || convexHit(itemPts(i), Z, 0.02))) continue;
+          const stoert = f.items.filter(i => convexHit(itemPts(i), S, 0.02) || convexHit(itemPts(i), Z, 0.02)), note = stoert.length * 3 + (q.type === 'flur' ? 0 : q.type === 'bad' ? 9 : 4) + Math.abs(s - wallLen(w) / 2) * 0.1; if (!best || note < best.note) best = { note, o: { ...o }, stoert }; } } } }
+    if (!best) return; f.items = f.items.filter(i => !best.stoert.includes(i)); f.openings.push(best.o);
+  }
+}
+/** Wohnräume mit zu wenig Licht bekommen weitere Fenster (an der Traufe Dachfenster); ohne Außenwand wird es ein Abstellraum */
+function dachLicht(p) {
+  const f = p.floors[p.floors.length - 1]; roomCache.clear(); const schraeg = dachGeschoss(f, p), H = kopfhoehe(p, true);
+  /* Einheiten ohne Rettungsfenster: der größte Wohnraum bekommt eins, auch wenn das Licht schon reicht */
+  const rettung = new Set(); if (p.floors.length > 1) for (const e of einheiten(p, f)) { const L = e.rooms.filter(r => LIVING.includes(r.type)); if (L.length && !L.some(r => f.openings.some(o => rettungsFenster(o) && isOuter(f, f.walls.find(w => w.id === o.wall) || {}) && nearRoom(f, o, r)))) L.forEach(r => rettung.add(r)); }
+  for (const r of findRooms(f)) {
+    if (!LIVING.includes(r.type)) continue; const da = () => f.openings.filter(o => o.type === 'window' && nearRoom(f, o, r)).reduce((s, o) => s + o.w * o.h, 0);
+    const fuellen = () => { for (let n = 0; n < 4 && da() < r.area / 8; n++) {
+      let best = null;
+      for (const w of r.walls) { if (!isOuter(f, w)) continue; const d = wallDir(w), innen = -outside(f, w) * (w.t / 2 + 0.05), traufe = schraeg && traufWand(p, w);
+        for (const k of ['gross', 'fenster', 'klein']) { const o = newOpening(k, w, 0); if (k === 'klein') o.sill = 1.1;
+          for (let s = o.w / 2 + 0.15; s <= wallLen(w) - o.w / 2 - 0.15; s += 0.1) { o.pos = Math.round(s * 100) / 100;
+            if (![-0.5, 0.5].every(q => nearRoom(f, { ...o, pos: o.pos + q * (o.w + 0.1) }, r)) || f.openings.some(x => x.wall === w.id && Math.abs(x.pos - o.pos) < (x.w + o.w) / 2 + 0.15)) continue;
+            if (schraeg && !traufe && ![-0.5, 0, 0.5].every(q => { const a = wallPoint(w, o.pos + q * o.w); return H(a.x - d.y * innen, a.y + d.x * innen) >= o.sill + o.h + 0.08; })) continue;
+            const zu = f.items.filter(i => i.h > o.sill + 0.3 && wallProj(i, w).d < i.d / 2 + w.t / 2 + 0.15 && Math.abs(wallProj(i, w).s - o.pos) < (o.w + i.w) / 2 - 0.1).length, note = o.w * o.h * 2 - zu * 4 - Math.abs(o.pos - wallLen(w) / 2) * 0.05; if (!best || note > best.note) best = { note, o: { ...o } }; } } }
+      if (!best) break; f.openings.push(best.o);
+    } };
+    fuellen(); if (da() < r.area / 8) {   /* kleine Fenster können im Weg sein: einmal ganz neu verteilen, das Bessere gewinnt */
+      const alt = f.openings, hell = da(); f.openings = alt.filter(o => o.type !== 'window' || o.giebel || !nearRoom(f, o, r)); fuellen(); if (da() <= hell + 0.05) f.openings = alt;
+    }
+    if (rettung.has(r)) { const alt = f.openings, ok = () => f.openings.some(o => rettungsFenster(o) && nearRoom(f, o, r)); if (!ok()) { f.openings = alt.filter(o => o.type !== 'window' || o.giebel || !nearRoom(f, o, r)); fuellen(); if (!ok()) f.openings = alt; } }
+    if (!da() && r.label && !/^W\d/.test(r.name)) { r.label.name = r.name.replace(/[^·]*$/, m => (m[0] === ' ' ? ' ' : '') + 'Abstellraum'); r.label.type = 'abstell'; f.items = f.items.filter(i => i.type === 'stair' || !inPoly(i, r.poly)); }
+  }
+  roomCache.clear();
+}
+/** Steht nach dem Umbau noch ein Möbel in der Wand, vor einer Tür oder in einem anderen, bekommt es einen neuen Platz */
+function dachMoebel(p) {
+  const f = p.floors[p.floors.length - 1]; roomCache.clear(); const Z = f.openings.filter(o => o.type === 'door').map(o => doorSector(doorGeo(f, o), o.w - 0.02)), fest = i => ['stair', 'column', 'chimney'].includes(i.type) || i.name === 'Aufzug', sitz = (a, b) => a.type === 'chair' && b.type === 'table' || b.type === 'chair' && a.type === 'table';
+  const klemmt = (i, L) => !fest(i) && (visibleWalls(f).some(w => convexHit(itemPts(i), wallPoly(w), 0.04)) || Z.some(z => convexHit(itemPts(i), z, 0.03)) || L.some(x => x !== i && !sitz(i, x) && convexHit(itemPts(i), itemPts(x), 0.03)) || f.openings.some(o => { if (o.type !== 'window' || i.h <= o.sill + 0.3) return false; const w = f.walls.find(x => x.id === o.wall), q = w && wallProj(i, w); return q && q.d < i.d / 2 + w.t / 2 + 0.15 && Math.abs(q.s - o.pos) < (o.w + i.w) / 2 - 0.1; }));
+  const weg = []; for (const i of [...f.items]) if (klemmt(i, f.items)) { f.items = f.items.filter(x => x !== i); weg.push(i); } if (!weg.length) return;
+  schraege = kopfhoehe(p); try { for (const i of weg) { const r = findRooms(f).find(r => inPoly(i, r.poly)), Q = r && raumRect(r), neu = Q && placeFurniture(f, Q, i.type, { w: i.w, d: i.d }); if (neu) { Object.assign(neu, { name: i.name, color: i.color }); if (klemmt(neu, f.items)) f.items = f.items.filter(x => x !== neu); } } } finally { schraege = null; }
+}
 /** Treppe ins neue Geschoss: vorhandene Treppe an gleicher Stelle weiterführen, sonst einen Platz suchen */
 function dachTreppe(p, g, mfh, neu) {
-  const n = p.floors.length - (neu ? 1 : 0), f = p.floors[n - 1], unten = p.floors[n - 2], da = f.items.filter(i => i.type === 'stair'); if (da.length) return da;
+  const n = p.floors.length - (neu ? 1 : 0), f = p.floors[n - 1], unten = p.floors[n - 2], da = f.items.filter(i => i.type === 'stair'), ohne = haeuserOhneTreppe(p, f, da); if (da.length && !ohne.length) return da;
   const vor = unten ? unten.items.filter(i => i.type === 'stair') : [];
-  if (vor.length) { const L = vor.map(t => ({ ...J(t), id: uid(), dachTreppe: true })); f.items = f.items.filter(i => i.type === 'stair' || !L.some(t => convexHit(itemPts(i), itemPts(t), 0.02))); f.items.push(...L); return L; }
+  if (vor.length && !da.length) { const L = vor.map(t => ({ ...J(t), id: uid(), dachTreppe: true })); f.items = f.items.filter(i => i.type === 'stair' || !L.some(t => convexHit(itemPts(i), itemPts(t), 0.02))); f.items.push(...L); return L; }
   if (mfh) throw new Error('Im Treppenhaus ist noch keine Treppe. Plane das Haus im Bauplan-Automaten mit mindestens zwei Geschossen.');
-  const T = treppePlatz(p, f, neu); if (!T) throw new Error('Für eine Treppe nach oben ist kein Platz frei. Mach den Flur oder einen Raum etwas größer (etwa 2,0 × 3,5 m frei) und versuch es noch einmal.');
+  /* jedes Haus einer Reihe bekommt seine eigene Treppe, möglichst spiegelgleich */
+  const B = bounds({ floors: [f] }), n2 = ohne.length ? hausZahl(p) : 1, W = (B.x1 - B.x0) / n2, out = [...da]; let erste = null;
+  for (const k of ohne) {
+    const drin = r => n2 === 1 || Math.floor((r.center.x - B.x0) / W) === k, T = erste && treppeGespiegelt(p, f, erste, B, W, drin) || treppePlatz(p, f, neu, drin);
+    if (!T) throw new Error(TREPPE_VOLL); if (!erste) erste = { it: J(T.it), k }; out.push(dachTreppeSetzen(f, g, neu, T)); roomCache.clear();
+  }
+  return out;
+}
+const TREPPE_VOLL = 'Für eine Treppe nach oben ist kein Platz frei. Mach den Flur oder einen Raum etwas größer (etwa 2,0 × 3,5 m frei) und versuch es noch einmal.';
+/** Häuser nebeneinander: 1 bei Einfamilien- und Mehrfamilienhaus */
+const hausZahl = p => (p.btype === 'doppel' || p.btype === 'reihen') && p.units > 1 ? p.units : 1;
+/** Nummern der Häuser, in denen noch keine Treppe steht */
+function haeuserOhneTreppe(p, f, L) {
+  const n = hausZahl(p), B = bounds({ floors: [f] }), W = (B.x1 - B.x0) / n;
+  return Array.from({ length: n }, (_, k) => k).filter(k => !L.some(t => n === 1 || Math.floor((t.x - B.x0) / W) === k));
+}
+/** Treppe des ersten Hauses in ein Nachbarhaus übertragen, wenn dort derselbe Raum liegt */
+function treppeGespiegelt(p, f, { it, k: von }, B, W, drin) {
+  for (const q of findRooms(f).filter(drin)) for (const spiegel of [true, false]) {
+    const k = Math.floor((q.center.x - B.x0) / W), u = it.x - B.x0 - von * W, t = { ...J(it), id: uid(), x: Math.round((B.x0 + k * W + (spiegel ? W - u : u)) * 100) / 100 };
+    if (spiegel) { t.rot = (360 - (it.rot || 0)) % 360; if (treppenForm(it)) t.spiegel = !it.spiegel; }
+    if (treppePasst(f, q, t, treppeRaum(f, q))) return { it: t, raum: q };
+  }
+  return null;
+}
+function dachTreppeSetzen(f, g, neu, T) {
   const it = Object.assign(T.it, { dachTreppe: true });
   if (T.raum.type !== 'flur') {   /* der Raum wird zum Treppenraum, in beiden Geschossen */
-    const labels = f.labels.filter(l => inPoly(l, T.raum.poly)), items = imRaum(f, T.raum); g.raeume = [{ floor: f.id, items, labels }];
+    const labels = f.labels.filter(l => inPoly(l, T.raum.poly)), items = imRaum(f, T.raum); (g.raeume || (g.raeume = [])).push({ floor: f.id, items, labels });
     f.items = f.items.filter(i => !items.includes(i)); f.labels = f.labels.filter(l => !labels.includes(l)); f.labels.push({ id: uid(), x: T.raum.center.x, y: T.raum.center.y, name: 'Treppe', type: 'flur', mat: T.raum.mat, dachTreppe: true });
     if (neu) { neu.items = neu.items.filter(i => !inPoly(i, T.raum.poly)); neu.labels = neu.labels.filter(l => !inPoly(l, T.raum.poly)); neu.labels.push({ id: uid(), x: T.raum.center.x, y: T.raum.center.y, name: 'Treppe', type: 'flur', mat: 'Parkett' }); }
-  } else { const im = f.items.filter(i => convexHit(itemPts(i), itemPts(it), 0.02)); if (im.length) { g.raeume = [{ floor: f.id, items: im, labels: [] }]; f.items = f.items.filter(i => !im.includes(i)); } if (neu) neu.items = neu.items.filter(i => !convexHit(itemPts(i), itemPts(it), 0.02) && dist(i, treppeAustritt(it)) > 0.9); }
-  f.items.push(it); return [it];
+  } else { const im = f.items.filter(i => convexHit(itemPts(i), itemPts(it), 0.02)); if (im.length) { (g.raeume || (g.raeume = [])).push({ floor: f.id, items: im, labels: [] }); f.items = f.items.filter(i => !im.includes(i)); } if (neu) neu.items = neu.items.filter(i => !convexHit(itemPts(i), itemPts(it), 0.02) && dist(i, treppeAustritt(it)) > 0.9); }
+  f.items.push(it); return it;
 }
 /** Erreicht man von a alle Türen des Raums, ohne über das Hindernis zu laufen? (Raster 10 cm, 35 cm Körperbreite je Seite) */
 function wegFrei(r, a, ziele, hindernis) {
@@ -5788,24 +5912,29 @@ function wegFrei(r, a, ziele, hindernis) {
   while (Q.length) { const [i, j] = Q.pop(); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + u, y = j + v; if (x < 0 || y < 0 || x >= W || y >= D || G[y * W + x] || !frei(x, y)) continue; G[y * W + x] = 1; Q.push([x, y]); } }
   return ziele.every(q => { const [i, j] = z(q); for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) { const x = i + di, y = j + dj; if (x >= 0 && y >= 0 && x < W && y < D && G[y * W + x]) return true; } return false; });
 }
-function treppePlatz(p, f, neu) {
+/** Was eine Treppe in diesem Raum frei lassen muss: Türen, Schwenkbereiche, Wände */
+function treppeRaum(f, r) {
+  const tueren = f.openings.filter(o => o.type !== 'window' && nearRoom(f, o, r));
+  return { tueren, zonen: f.openings.filter(o => o.type === 'door').map(o => doorSector(doorGeo(f, o), o.w)), ziele: tueren.map(o => { const w = f.walls.find(w => w.id === o.wall), c = wallPoint(w, o.pos), d = wallDir(w), k = w.t / 2 + 0.45, a = { x: c.x - d.y * k, y: c.y + d.x * k }; return inPoly(a, r.poly) ? a : { x: c.x + d.y * k, y: c.y - d.x * k }; }) };
+}
+function treppePasst(f, r, it, { tueren, zonen, ziele }) {
+  const P = itemPts(it), aus = treppeAustritt(it), an = treppeAntritt(it); if (!tueren.length || !inPoly(aus, r.poly) || !inPoly(an, r.poly)) return false;
+  if (P.some(q => !inPoly({ x: q.x + (it.x - q.x) * 0.02, y: q.y + (it.y - q.y) * 0.02 }, r.poly)) || zonen.some(Z => convexHit(P, Z, 0.02)) || visibleWalls(f).some(v => convexHit(P, wallPoly(v), 0.03))) return false;
+  return wegFrei(r, an, ziele, P) && wegFrei(r, aus, ziele, P);
+}
+function treppePlatz(p, f, neu, drin = () => true) {
   const H = neu ? kopfhoehe(p, true) : () => 2.5, rang = { flur: 0, abstell: 1, buero: 2, kind: 3, schlafen: 4, essen: 5, wohnen: 6 }, h = f.height, w2 = 1.95;
-  const rooms = findRooms(f).filter(r => rang[r.type] != null && r.area > 5).sort((a, b) => rang[a.type] - rang[b.type] || a.area - b.area);
+  const rooms = findRooms(f).filter(r => rang[r.type] != null && r.area > 5 && drin(r)).sort((a, b) => rang[a.type] - rang[b.type] || a.area - b.area);
   const formen = [['', 0.95, treppenLaenge(f, 2.8, 3.6)], ['p', w2, treppeTiefeP(h + 0.25, w2)], ['u', w2, treppeTiefeU(h + 0.25, w2)]];
   for (const r of rooms) {
-    const xs = r.poly.map(q => q.x), ys = r.poly.map(q => q.y), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], tueren = f.openings.filter(o => o.type !== 'window' && nearRoom(f, o, r)); if (!tueren.length) continue;
-    const ziele = tueren.map(o => { const w = f.walls.find(w => w.id === o.wall), c = wallPoint(w, o.pos), d = wallDir(w), k = w.t / 2 + 0.45, a = { x: c.x - d.y * k, y: c.y + d.x * k }; return inPoly(a, r.poly) ? a : { x: c.x + d.y * k, y: c.y - d.x * k }; });
-    const zonen = f.openings.filter(o => o.type === 'door').map(o => doorSector(doorGeo(f, o), o.w));
+    const xs = r.poly.map(q => q.x), ys = r.poly.map(q => q.y), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], frei = treppeRaum(f, r); if (!frei.tueren.length) continue;
     if (r.type === 'wohnen' && r.area < 25) continue;
     for (const [form, w, d] of formen) for (const rot of [0, 180, 90, 270]) {
       const quer = rot % 180 !== 0, bx = quer ? d : w, by = quer ? w : d; if (bx > x1 - x0 - 0.02 || by > y1 - y0 - 0.02) continue;
       const X = [], Y = []; for (let x = x0 + bx / 2 + 0.01; x <= x1 - bx / 2; x += 0.2) X.push(x); X.push(x1 - bx / 2 - 0.01); for (let y = y0 + by / 2 + 0.01; y <= y1 - by / 2; y += 0.2) Y.push(y); Y.push(y1 - by / 2 - 0.01);
       for (const x of X) for (const y of Y) {
         const rand = quer ? y - by / 2 < y0 + 0.05 || y + by / 2 > y1 - 0.05 : x - bx / 2 < x0 + 0.05 || x + bx / 2 > x1 - 0.05; if (!rand) continue;
-        const it = Object.assign(newItem(form ? 'stair' + form : 'stair', Math.round(x * 100) / 100, Math.round(y * 100) / 100), { rot, w, d }), P = itemPts(it);
-        const aus = treppeAustritt(it), an = treppeAntritt(it); if (!inPoly(aus, r.poly) || !inPoly(an, r.poly) || H(aus.x, aus.y) < 2) continue;
-        if (P.some(q => !inPoly({ x: q.x + (it.x - q.x) * 0.02, y: q.y + (it.y - q.y) * 0.02 }, r.poly)) || zonen.some(Z => convexHit(P, Z, 0.02)) || visibleWalls(f).some(v => convexHit(P, wallPoly(v), 0.03))) continue;
-        if (!wegFrei(r, an, ziele, P) || !wegFrei(r, aus, ziele, P)) continue;
+        const it = Object.assign(newItem(form ? 'stair' + form : 'stair', Math.round(x * 100) / 100, Math.round(y * 100) / 100), { rot, w, d }), aus = treppeAustritt(it); if (H(aus.x, aus.y) < 2 || !treppePasst(f, r, it, frei)) continue;
         return { it, raum: r };
       }
     }
@@ -5915,7 +6044,7 @@ function dachWohnungen(p, f, info) {
 /** Einfamilien-, Doppel- und Reihenhaus: Räume nach Wunsch verteilen und einrichten */
 function dachRaeume(p, f, w, info) {
   const B = bounds({ floors: [f] }), n = p.btype === 'doppel' || p.btype === 'reihen' ? Math.max(1, p.units || 1) : 1, teil = r => clamp(Math.floor((r.center.x - B.x0) / ((B.x1 - B.x0) / n)), 0, n - 1), fest = r => r.type === 'flur' || r.type === 'winter' || r.type === 'balkon';
-  const wet = r => r.type === 'bad';
+  const wet = r => r.type === 'bad', schmal = r => { const x = r.poly.map(q => q.x), y = r.poly.map(q => q.y); return Math.min(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)); };
   if (w.offen) {   /* leichte Wände zwischen den Wohnräumen weg: ein großes Studio */
     const R = findRooms(f), seite = (q, k) => { const m = wallPoint(q, wallLen(q) / 2), d = wallDir(q), a = k * (q.t / 2 + 0.1); return R.find(r => inPoly({ x: m.x - d.y * a, y: m.y + d.x * a }, r.poly)); };
     const weg = f.walls.filter(q => !isOuter(f, q) && [1, -1].every(k => { const r = seite(q, k); return r && !fest(r) && !wet(r); }) && teil(seite(q, 1)) === teil(seite(q, -1))).map(q => q.id);
@@ -5926,7 +6055,7 @@ function dachRaeume(p, f, w, info) {
     let R = findRooms(f).filter(r => !fest(r) && teil(r) === k).sort((a, b) => b.area - a.area); const nimm = r => { R = R.filter(x => x !== r); return r; }, plan = [], vor = n > 1 ? `Haus ${k + 1} · ` : '';
     if (w.bad) { const r = R.find(wet) || [...R].reverse().find(r => r.area >= 4 && r.area < 16) || null; if (r && R.length > 1) plan.push([nimm(r), 'Bad', 'bad', 'bad']); else fehlt.add('Bad'); }
     if (w.wohn) { const r = R[0]; if (r) plan.push([nimm(r), w.kueche === 'offen' ? 'Wohnen & Kochen' : 'Wohnen', 'wohnen', 'wohnen']); else fehlt.add('Wohnzimmer'); }
-    const schlaf = clamp(Math.round(num(w.schlaf)), 0, 4), zimmer = []; for (let i = 0; i < schlaf; i++) { const r = R[0]; if (r && r.area >= 6.5) zimmer.push(nimm(r)); else { fehlt.add(schlaf > 1 ? `${schlaf - i} von ${schlaf} Schlafzimmern` : 'Schlafzimmer'); break; } }
+    const schlaf = clamp(Math.round(num(w.schlaf)), 0, 4), zimmer = []; for (let i = 0; i < schlaf; i++) { const r = R[0]; if (r && r.area >= 8 && schmal(r) >= 2.1) zimmer.push(nimm(r)); else { fehlt.add(schlaf > 1 ? `${schlaf - i} von ${schlaf} Schlafzimmern` : 'Schlafzimmer'); break; } }
     zimmer.forEach((r, i) => plan.push([r, i ? `Zimmer ${i + 1}` : 'Schlafen', i ? 'kind' : 'schlafen', i ? 'kind' : 'eltern']));
     if (w.kueche === 'extra' || w.kueche === 'offen' && !w.wohn) { const r = R[0]; if (r && r.area >= 4.5) plan.push([nimm(r), 'Küche', 'kueche', 'kueche']); else fehlt.add('eigene Küche'); }
     if (w.buero) { const r = R[0]; if (r && r.area >= 5) plan.push([nimm(r), 'Arbeiten', 'buero', 'buero']); else fehlt.add('Arbeitszimmer'); }
@@ -6137,10 +6266,11 @@ function vollgeschosse(p) {
 /** Umbauter Raum: Geschosse und Dach */
 function umbauterRaum(p) {
   const F = p.floors.filter(f => f.walls.length), E = levels(p), S = roofShape(p); if (!F.length) return { geschosse: 0, dach: 0, sum: 0 };
-  let geschosse = 0; F.forEach((f, i) => { const lv = E.L[i]; geschosse += aussenFlaeche(f) * (lv.H + lv.decke); });
-  geschosse += aussenFlaeche(F[0]) * 0.2; let dach = 0;
-  if (S && !S.flat) { const H = dachHoehe(p), R = findRooms(F[F.length - 1]).filter(r => r.type !== 'balkon'), b = bounds({ floors: [F[F.length - 1]] }), s = 0.25; let n = 0;
-    for (let x = b.x0 + s / 2; x < b.x1; x += s) for (let y = b.y0 + s / 2; y < b.y1; y += s) if (R.some(r => inPoly({ x, y }, r.axis))) { dach += H(x, y); n++; } dach = n ? dach / n * aussenFlaeche(F[F.length - 1]) : 0; }
+  /* oberstes Geschoss und Dach zusammen bis zur Dachfläche messen, damit nichts doppelt zählt */
+  let geschosse = aussenFlaeche(F[0]) * 0.2, dach = 0; const schraeg = S && !S.flat, letztes = F.length - 1; F.forEach((f, i) => { const lv = E.L[i]; if (i < letztes || !schraeg) geschosse += aussenFlaeche(f) * (lv.H + lv.decke); });
+  if (schraeg) { const H = dachHoehe(p), f = F[letztes], lv = E.L[letztes], voll = lv.H + lv.decke, A = aussenFlaeche(f), R = findRooms(f).filter(r => r.type !== 'balkon'), b = bounds({ floors: [f] }), s = 0.25; let n = 0, u = 0, o = 0;
+    for (let x = b.x0 + s / 2; x < b.x1; x += s) for (let y = b.y0 + s / 2; y < b.y1; y += s) if (R.some(r => inPoly({ x, y }, r.axis))) { const h = Math.max(0, E.eave + H(x, y) - lv.base); u += Math.min(h, voll); o += Math.max(0, h - voll); n++; }
+    geschosse += n ? u / n * A : voll * A; dach = n ? o / n * A : 0; }
   return { geschosse, dach, sum: geschosse + dach };
 }
 /** Grenzabstand: 0,4 × Höhe, mindestens 3 m – jeder Punkt der Außenwand gegen jede Grenze (nicht zur Straße) */
@@ -6191,9 +6321,9 @@ function rechtTabellen(p) {
       ...(w.G ? [['Grundstück', fmt(w.G, 0) + ' m²', '', ''], ['GRZ: Haus und Terrassen', z(w.grz1), 'höchstens ' + z(num(w.R.grz)), ampel(w.grz1 <= num(w.R.grz) + 0.005)], ['GRZ mit Garagen, Stellplätzen, Wegen', z(w.grz2), 'höchstens ' + z(w.max2), ampel(w.grz2 <= w.max2 + 0.005)], ['GFZ: Vollgeschosse', z(w.gfz), 'höchstens ' + z(num(w.R.gfz)), ampel(w.gfz <= num(w.R.gfz) + 0.005)]] : []),
       ['Vollgeschosse', String(w.nV), 'höchstens ' + num(w.R.vg), ampel(w.nV <= num(w.R.vg))], ['Überbaute Fläche (Haus)', fmt(w.haus, 1) + ' m²', '', ''], ['Geschossfläche der Vollgeschosse', fmt(w.gf, 1) + ' m²', '', ''], ['Wohnfläche', fmt(wf, 1) + ' m²', '', ''],
       ['Umbauter Raum (Brutto-Rauminhalt)', fmt(B.sum, 0) + ' m³', `Geschosse ${fmt(B.geschosse, 0)}, Dach ${fmt(B.dach, 0)}`, ''], ['Gebäudeklasse', String(K.k), 'oberster Fußboden ' + fmt(K.h, 2) + ' m', '']],
-    geschosse: w.V.map(v => [v.f.name, fmt(v.A, 1) + ' m²', fmt(v.anteil * 100, 0) + ' %', v.voll ? 'ja' : 'nein']),
+    geschosse: w.V.map(v => [esc(v.f.name), fmt(v.A, 1) + ' m²', fmt(v.anteil * 100, 0) + ' %', v.voll ? 'ja' : 'nein']),
     grenzen: GA.map(g => [g.seite, fmt(g.e, 2) + ' m', fmt(g.soll, 2) + ' m', ampel(g.ok)]),
-    rettung: RW.map(r => [r.f.name + (r.name ? ' · ' + r.name : ''), r.ok ? 'Fenster in: ' + r.raum : 'kein Fenster groß genug', ampel(r.ok)]),
+    rettung: RW.map(r => [esc(r.f.name + (r.name ? ' · ' + r.name : '')), r.ok ? 'Fenster in: ' + esc(r.raum) : 'kein Fenster groß genug', ampel(r.ok)]),
     melder: RM.map(({ f, r }) => [f.name, r.name]) };
 }
 PAGES.recht = () => {
@@ -6226,7 +6356,7 @@ function bauzeiten(p) {
   add('fli', 'Fliesen und Bäder', w(3), [['trock']]); add('mal', 'Maler und Bodenbeläge', w(3), [['fli', -1]]); add('end', 'Türen, Treppe, Küche, Endmontage', w(2), [['mal']]); if (!umbau) add('auss', 'Außenanlagen und Stellplätze', 3, [['fass'], ['mal', -2]], 'Zufahrt, Terrasse, Garten');
   add('puf', 'Puffer für Verzögerungen', 3, umbau ? [['end']] : [['end'], ['auss']], 'Wetter, Lieferzeiten', 'warten'); add('ab', 'Abnahme und Einzug', 1, [['puf']], 'Mängel ins Protokoll', 'amt'); return T;
 }
-const zeitStart = p => p.zeit && /^\d{4}-\d\d-\d\d$/.test(p.zeit.start || '') ? p.zeit.start : today();
+const zeitStart = p => p.zeit && /^\d{4}-\d\d-\d\d$/.test(p.zeit.start || '') && !isNaN(new Date(p.zeit.start + 'T12:00:00')) ? p.zeit.start : today();
 const plusWochen = (iso, w) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + Math.round(w * 7)); return isoOf(d); };
 function zeitSVG(T, start) {
   const ende = Math.max(...T.map(t => t.start + t.dauer)), L = 250, W = 760, z = 26, s = W / ende, H = T.length * z + 34, col = { bau: '#2f7f8a', amt: '#7a6aa8', warten: '#b9b4a8' }; let g = `<svg class="bauz" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L + W + 10} ${H}" width="100%" font-family="Arial" font-size="12" style="background:#fff">`;
@@ -6243,10 +6373,22 @@ PAGES.zeit = () => {
 
 /* ---------- Raumbuch ---------- */
 const RB_STD = { bad: ['Fliesen bis 2,00 m, Rest gestrichen', 'glatt, Feuchtraumfarbe'], kueche: ['gestrichen, Fliesenspiegel', 'glatt, weiß'], abstell: ['gestrichen', 'glatt, weiß'], keller: ['Beton, gestrichen', 'Beton'] };
-const rbKey = (f, r) => f.id + '|' + r.name;
+/** Der Eintrag hängt am Raum selbst; „Geschoss|Name“ stammt aus Versionen bis 1.17 */
+const rbKey = (f, r) => r.label ? r.label.id : f.id + '|' + r.name;
+/** Wandfläche eines Raums; unter der Schräge nur so hoch, wie die Wand wirklich ist */
+function raumWand(p, f, r) {
+  const schraeg = dachGeschoss(f, p), O = f.openings.filter(o => nearRoom(f, o, r) && !(schraeg && istDachfenster(f, o, p))).reduce((s, o) => s + o.w * o.h, 0); if (!schraeg) return Math.max(0, polyLen(r.poly) * f.height - O);
+  const H = kopfhoehe(p, true); let A = 0; r.poly.forEach((a, i) => { const b = r.poly[(i + 1) % r.poly.length], L = dist(a, b), n = Math.max(1, Math.ceil(L / 0.1)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; A += Math.max(0, H(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) * L / n; } });
+  return Math.max(0, A - O);
+}
+/** Mittlere Höhe einer Wand: unter dem Dach folgt sie der Schräge */
+function wandHoehe(p, f, w) {
+  if (!dachGeschoss(f, p)) return f.height; const H = kopfhoehe(p, true), auf = isOuter(f, w) ? DACH_AUFBAU : 0, n = Math.max(1, Math.ceil(wallLen(w) / 0.1)); let s = 0;
+  for (let k = 0; k < n; k++) { const q = wallPoint(w, wallLen(w) * (k + 0.5) / n); s += clamp(H(q.x, q.y) + auf, 0, f.height); } return s / n;
+}
 function raumbuch(p) {
   const B = p.raumbuch || {}; return p.floors.flatMap(f => findRooms(f, 'nachher').filter(r => r.type !== 'balkon').map(r => {
-    const std = RB_STD[r.type] || ['gestrichen', 'glatt, weiß'], e = B[rbKey(f, r)] || {}, O = f.openings.filter(o => nearRoom(f, o, r)), per = polyLen(r.poly), wand = Math.max(0, per * f.height - O.reduce((s, o) => s + o.w * o.h, 0)), E = f.elec.filter(x => inPoly(x, r.poly) || r.walls.some(w => wallProj(x, w).d < w.t / 2 + 0.2) && r.poly.some((q, i) => segProj(x, q, r.poly[(i + 1) % r.poly.length]).d < 0.15));
+    const std = RB_STD[r.type] || ['gestrichen', 'glatt, weiß'], e = B[rbKey(f, r)] || B[f.id + '|' + r.name] || {}, O = f.openings.filter(o => nearRoom(f, o, r)), per = polyLen(r.poly), wand = raumWand(p, f, r), E = f.elec.filter(x => inPoly(x, r.poly) || r.walls.some(w => wallProj(x, w).d < w.t / 2 + 0.2) && r.poly.some((q, i) => segProj(x, q, r.poly[(i + 1) % r.poly.length]).d < 0.15));
     return { f, r, key: rbKey(f, r), per, wand, wandB: e.wand ?? std[0], decke: e.decke ?? std[1], notiz: e.notiz || '', fenster: O.filter(o => o.type === 'window').length, tueren: O.filter(o => o.type !== 'window').length, dosen: E.filter(x => x.type === 'socket').length };
   }));
 }
@@ -6262,7 +6404,9 @@ Object.assign(CHG, {
   recht: el => { const p = proj(); p.recht = p.recht || {}; p.recht[el.dataset.k] = clamp(num(el.value), 0, el.dataset.k === 'flaeche' ? 1e6 : el.dataset.k === 'vg' ? 50 : 10); save(); render(); },
   rechtDoc: el => { const p = proj(); p.recht = p.recht || {}; p.recht.docs = Object.assign({}, p.recht.docs, { [el.dataset.k]: el.checked }); save(); },
   zeitStart: el => { proj().zeit = { start: el.value }; save(); render(); },
-  rb: el => { const p = proj(); p.raumbuch = p.raumbuch || {}; const e = p.raumbuch[el.dataset.id] || (p.raumbuch[el.dataset.id] = {}); e[el.dataset.k] = el.value.trim(); save(); }
+  rb: el => { const p = proj(); p.raumbuch = p.raumbuch || {}; let id = el.dataset.id; const x = raumbuch(p).find(q => q.key === id);
+    if (x && !x.r.label) { const l = { id: uid(), x: x.r.center.x, y: x.r.center.y, name: x.r.name, type: '', mat: '' }; x.f.labels.push(l); p.raumbuch[l.id] = { ...p.raumbuch[id] }; $$('[data-ch="rb"]').forEach(i => { if (i.dataset.id === id && i !== el) i.dataset.id = l.id; }); el.dataset.id = id = l.id; }
+    const e = p.raumbuch[id] || (p.raumbuch[id] = {}); e[el.dataset.k] = el.value.trim(); save(); }
 });
 Object.assign(ACTS, {
   rechtDruck: () => { const p = proj(), T = rechtTabellen(p), klar = L => L.map(r => r.map(c => c === '✅' ? 'in Ordnung' : c === '⚠️' ? 'klären' : esc(c))); printHtml(printHead('Baurecht und Nachweise') + printTable(['Wert', 'Plan', 'Vorgabe / Hinweis', ''], klar(T.zahlen)) + '<h2>Geschosse</h2>' + printTable(['Geschoss', 'Fläche außen', '2,20 m hoch', 'Vollgeschoss'], klar(T.geschosse)) + (T.grenzen.length ? '<h2>Grenzabstände</h2>' + printTable(['Seite', 'Abstand', 'nötig', ''], klar(T.grenzen)) : '') + (T.rettung.length ? '<h2>Zweiter Rettungsweg</h2>' + printTable(['Geschoss', 'Fenster', ''], klar(T.rettung)) : '') + `<p>Rauchmelder: ${T.melder.length} Stück · Stellplätze: ${T.park}</p><p>Richtwerte nach niedersächsischem Recht, kein amtlicher Nachweis.</p>`); },
