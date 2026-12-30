@@ -138,7 +138,7 @@ svg.bauz{display:block;max-width:100%;height:auto;border-radius:6px}
 /* ZackGrundriss – eine Datei, offline, ohne Abo. © 2026 Michael Gieser – Osteel */
 const IS_DEMO = !!window.__ZG_DEMO__;
 const APPNAME = 'ZackGrundriss';
-const VERSION = '1.20';
+const VERSION = '1.21';
 const DB_NAME = 'zackgrundriss' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -4384,7 +4384,7 @@ function trussMembers(p = proj(), d = null) {
   if (dachTeilAktiv) { const M = trussMembersTeil(p, d); if (M && dachTeilAktiv.neben) M.members = fluegelHolz(p, M); else if (M && !['flach', 'pult'].includes(p.roof.type)) M.members = hauptOffen(p, M); return M; }
   const L = T.map(t => mitTeil(p, t, () => trussMembers(p, t.neben ? null : d))).filter(Boolean), M = L[0]; if (!M) return null;
   const kehle = L.map(m => m.statik && m.statik.kehle).filter(Boolean).sort((a, b) => b.use - a.use)[0];
-  return { ...M, members: pfettenEnden(p, L.flatMap(m => m.members)), statik: { ...M.statik, kehle } };
+  return { ...M, members: firstPortale(p, pfettenEnden(p, gratStuecke(p, L.flatMap(m => m.members))), L.map(m => m.statik)), statik: { ...M.statik, kehle } };
 }
 /** Ein Dachteil: erst mit üblichen Querschnitten aufstellen, dann nach Last bemessen und mit den richtigen Hölzern neu aufstellen */
 function trussMembersTeil(p = proj(), d = null) {
@@ -4414,6 +4414,8 @@ function trussRoh(p, d, holz = {}) {
   }
   const stations = row(u0 + 0.07, u1 - 0.07, 0.75);
   /* Sparren: von der Traufe bis First oder Grat */
+  /* Schifter, die nicht bis über die Hauswand reichen, hätten kein Auflager */
+  const stumm = half - wallV + 0.12;
   for (const u of stations) {
     const dist = Math.min(u - u0, u1 - u);
     if (pult) { add('sparren', at(u, half, under), at(u, -half, under), sec[0], sec[1]); continue; }
@@ -4422,20 +4424,25 @@ function trussRoh(p, d, holz = {}) {
       if (hip) end = half * Math.max(0, 1 - dist / k);
       else if (t === 'krueppel' && dist < k) end = vc * (1 - dist / k);
       if (t === 'mansard') { add('sparren', at(u, s * half, under), at(u, s * vk, under), sec[0], sec[1]); add('sparren', at(u, s * vk, under), at(u, 0, under), sec[0], sec[1]); }
-      else if (half - end > 0.15) add('sparren', at(u, s * half, under), at(u, s * end, under), sec[0], sec[1]);
+      else if (half - end > (hip ? stumm : 0.15)) add('sparren', at(u, s * half, under), at(u, s * end, under), sec[0], sec[1]);
     }
   }
   /* Schifter auf den Walmflächen und Gratsparren */
   if (hip || t === 'krueppel') for (const [ue, dir] of [[u0, 1], [u1, -1]]) {
     const vmax = hip ? half : vc;
     /* beim Walm trifft jeder Schifter am Grat auf den passenden Sparren */
-    const paare = hip ? stations.map(u => u - u0).filter(x => x < half - 0.2).flatMap(x => [half - x, x - half]).concat(0) : row(-vmax + 0.2, vmax - 0.2, 0.75);
+    const w = hip ? stations.map(u => half * (1 - (u - u0) / k)).filter(v => v > 0.06 && k * (1 - v / half) > stumm) : [], paare = hip ? w.flatMap(v => [v, -v]).concat(w.length && Math.min(...w) < 0.32 ? [] : 0) : row(-vmax + 0.2, vmax - 0.2, 0.75);
     for (const v of paare) { const len = k * (1 - Math.abs(v) / vmax); add('sparren', at(ue, v, under), at(ue + dir * len, v, under), sec[0], sec[1]); }
-    for (const s of [-1, 1]) add('grat', world(ue, s * vmax, (hip ? 0 : yc) - 0.1), world(ue + dir * k, 0, rise - 0.1), gb, gh);
+    /* Oberkante genau unter der Dachhaut: beide Flächen fallen vom Grat weg */
+    const gl = Math.hypot(k, vmax), gt = (rise - (hip ? 0 : yc)) / gl, tief = gh / 2 * Math.hypot(1, gt) + gb / 2 * Math.max(rise / half * k, (rise - (hip ? 0 : yc)) / k * vmax) / gl;
+    for (const s of [-1, 1]) add('grat', world(ue, s * vmax, (hip ? 0 : yc) - tief), world(ue + dir * k, 0, rise - tief), gb, gh);
   }
   /* Pfetten: First, Fuß, bei langen Sparren auch Mitte */
   const uA = hip || t === 'krueppel' ? u0 + k : u0 + 0.04, uB = hip || t === 'krueppel' ? u1 - k : u1 - 0.04;
-  if (!pult && uB - uA > 0.2) add('pfette', world(uA, 0, rise - sec[1] - 0.08), world(uB, 0, rise - sec[1] - 0.08), 0.06, 0.2), M.length && M[M.length - 1].type === 'pfette' && (M[M.length - 1].bohle = true);
+  /* Walmdach ohne Mittelpfetten: Der First trägt selbst und steht auf Pfosten, auch dort, wo die Grate zusammentreffen */
+  const firstTrag = hip && !purlin && !roofSupport(p, S).knee, fy = rise - sec[1] + 0.02 - ph / 2;
+  if (firstTrag) { if (uB - uA > 0.2) add('pfette', world(uA, 0, fy), world(uB, 0, fy), pb, ph), M[M.length - 1].type === 'pfette' && (M[M.length - 1].first = true); }
+  else if (!pult && uB - uA > 0.2) add('pfette', world(uA, 0, rise - sec[1] - 0.08), world(uB, 0, rise - sec[1] - 0.08), 0.06, 0.2), M.length && M[M.length - 1].type === 'pfette' && (M[M.length - 1].bohle = true);
   const vp = wallV + Math.max(0, T - 0.07), cos = Math.cos(clamp(p.roof.pitch, 0, 60) * Math.PI / 180);
   const plate = H((u0 + u1) / 2, vp) - sec[1] / 2 * (1 + 1 / cos) - 0.03, uW0 = u0 + o - T, uW1 = u1 - o + T;
   /* so viel liegt der Stuhl im 3D höher, damit die Fußpfette auf der Mauerkrone aufliegt */
@@ -4466,6 +4473,7 @@ function trussRoh(p, d, holz = {}) {
       for (const s of [-1, 1]) { const e = clamp(u + s * L, a, b), l = Math.abs(e - u); if (L > 0.25 && l > 0.25) add('kopf', world(u, v, top - l), world(e, v, top), 0.1, 0.1); }
     }
   };
+  if (firstTrag && fy - ph / 2 - foot > 0.3) { if (uB - uA > 0.6) posts(uA, uB, 0, fy - ph / 2); else { const u = (uA + uB) / 2; add('stiel', world(u, 0, foot), world(u, 0, uB - uA > 0.2 ? fy - ph / 2 : rise - sec[1] - 0.18), sq, sq); } }
   const [v1, v2] = mittelPfetten(p, S, sup);
   const vm = Math.max(v1, v2);
   if (t === 'mansard') for (const s of [-1, 1]) { add('pfette', world(pA(vk), s * vk, yk - sec[1] + 0.04 - ph / 2), world(pB(vk), s * vk, yk - sec[1] + 0.04 - ph / 2), pb, ph); posts(uW0, uW1, s * vk, yk - sec[1] + 0.04 - ph); }
@@ -4497,7 +4505,7 @@ function trussRoh(p, d, holz = {}) {
     if (pult) cross(a, b, half - 0.1, -half + 0.1, y, slope * 2);
     else for (const s of [1, -1]) if (t === 'mansard') { cross(a, b, s * (half - 0.1), s * vk, y, slope); cross(a, b, s * vk, s * 0.1, y, slope); } else cross(a, b, s * (half - 0.1), s * 0.1, y, slope);
   }
-  return { members: gaubenHolz(p, giebelHolz(p, M, sec), sec, S), lift, sec, e: stations.length > 1 ? stations[1] - stations[0] : 0.75, purlin, S };
+  return { members: gaubenHolz(p, giebelHolz(p, M, sec), sec, S), lift, sec, e: stations.length > 1 ? stations[1] - stations[0] : 0.75, purlin, firstTrag, S };
 }
 /** Stab mit rechteckigem Querschnitt in das 3D-Netz */
 function beamMesh(solid, quad, A, B, w, h, col) {
@@ -6510,7 +6518,7 @@ Object.assign(ACTS, {
    Dach aus mehreren Teilen: L-, U-, T- und Z-Häuser, Flügel und niedrigere Anbauten.
    Jeder Teil ist ein Rechteck; alle Dach-Rechnungen laufen Teil für Teil.
    ========================================================= */
-let dachTeilAktiv = null;
+let dachTeilAktiv = null, dachGrund = null;   /* dachGrund = Dach des ganzen Hauses, solange für einen Teil gerechnet wird */
 /** Größte gefüllte Rechtecke eines Rasters. drin(i, j) = Zelle gefüllt; xs, ys = Rasterlinien */
 function rasterRechtecke(xs, ys, drin) {
   const X = xs.length - 1, Y = ys.length - 1, P = Array.from({ length: X + 1 }, () => new Array(Y + 1).fill(0)), voll = (a, b, c, d) => P[b][d] - P[a][d] - P[b][c] + P[a][c] === (b - a) * (d - c), out = [];
@@ -6529,7 +6537,7 @@ const dachMerker = new WeakMap();
 /** Hauptdach und Flügel des obersten Geschosses – oder null, wenn ein einziges Rechteck reicht */
 function dachTeile(p) {
   const f = p.floors[p.floors.length - 1]; if (!f || f.walls.length < 6 || p.roof.type === 'ohne') return null;
-  const R0 = findRooms(f, 'nachher'); if (!R0.length) return null; const m = dachMerker.get(R0), t = p.roof.type; if (m && t in m) return m[t];
+  const R0 = findRooms(f, 'nachher'); if (!R0.length) return null; const m = dachMerker.get(R0), t = dachTeilAktiv && dachGrund ? dachGrund.type : p.roof.type; if (m && t in m) return m[t];
   const { R, xs, ys, Z } = rasterVon(f), merke = v => { dachMerker.set(R0, Object.assign(dachMerker.get(R0) || {}, { [t]: v })); return v; };
   if (!R.length || xs.length > 60 || ys.length > 60) return merke(null);
   const zellen = q => { let s = 0; for (let i = q.a; i < q.b; i++) for (let j = q.c; j < q.d; j++) if (!da[i][j]) s += (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]); return s; }, da = Z.map(c => c.map(() => false)), nimm = q => { for (let i = q.a; i < q.b; i++) for (let j = q.c; j < q.d; j++) da[i][j] = true; };
@@ -6542,7 +6550,8 @@ function dachTeile(p) {
     if (!best) break; nimm(best.q); out.push({ ...best.q, neu: best.n });
   }
   if (!out.length) return merke(null);
-  const haupt = { b: { x0: H.x0, x1: H.x1, y0: H.y0, y1: H.y1 }, ax }, teile = [haupt];
+  /* Zeltdach mit Flügel: überall gleiche Neigung wie beim Walm, sonst entsteht zwischen Flügel und Hauptdach eine waagerechte Rinne */
+  const haupt = { b: { x0: H.x0, x1: H.x1, y0: H.y0, y1: H.y1 }, ax, ...(t === 'zelt' ? { typ: 'walm' } : {}) }, teile = [haupt];
   for (const q of out) {
     const b = { x0: q.x0, x1: q.x1, y0: q.y0, y1: q.y1 }, l = H.x0 - b.x0 > 0.1, r = b.x1 - H.x1 > 0.1, o = H.y0 - b.y0 > 0.1, u = b.y1 - H.y1 > 0.1, laengsY = (o || u) && !((l || r) && b.y1 - b.y0 < b.x1 - b.x0);
     if (t === 'flach') { teile.push({ b, ax: !laengsY, neben: true, neu: q.neu, seiten: 1 }); continue; }
@@ -6557,8 +6566,8 @@ function dachTeile(p) {
 }
 /** Eine Rechnung nur für einen Dachteil ausführen */
 function mitTeil(p, t, fn) {
-  if (!t) return fn(); const alt = dachTeilAktiv, R = p.roof; dachTeilAktiv = t; if (t.typ && t.typ !== R.type) p.roof = { ...R, type: t.typ };
-  try { return fn(); } finally { dachTeilAktiv = alt; p.roof = R; }
+  if (!t) return fn(); const alt = dachTeilAktiv, R = p.roof, G = dachGrund; dachGrund = alt && G ? G : R; dachTeilAktiv = t; p.roof = t.typ && t.typ !== dachGrund.type ? { ...dachGrund, type: t.typ } : dachGrund;
+  try { return fn(); } finally { dachTeilAktiv = alt; p.roof = R; dachGrund = G; }
 }
 const jeDachteil = (p, fn) => { const T = dachTeilAktiv ? null : dachTeile(p); if (!T) return fn(); T.forEach(t => mitTeil(p, t, fn)); };
 /** Dachteil über einem Punkt: ein Flügel nur dort, wo er aus dem Hauptbau herausragt */
@@ -6590,7 +6599,10 @@ function stabStuecke(m, ok) {
 function fluegelOben(p, t = null) {
   const T = dachTeile(p), H = mitTeil(p, T[0], () => roofShape(p)), e = 0.02, hoch = (S, q) => { const [u, v] = S.ax ? [q[0], q[2] - S.mz] : [q[2], q[0] - S.mx]; return u < S.u0 - 0.001 || u > S.u1 + 0.001 || Math.abs(v) > S.half + 0.001 ? -1 : S.H(clamp(u, S.u0, S.u1), clamp(v, -S.half, S.half)); };
   const F = T.slice(1).filter(x => !t || x === t).map(x => ({ S: mitTeil(p, x, () => roofShape(p)), rest: fluegelRest(p, x) }));
-  return q => F.some(({ S, rest }) => { const h = hoch(S, q); return h >= 0 && h > hoch(H, q) + 0.01 && rest([[q[0] - e, q[2] - e], [q[0] + e, q[2] - e], [q[0] + e, q[2] + e], [q[0] - e, q[2] + e]]).length > 0; });
+  /* Beide Dächer in einer Fläche (Flügel bündig mit der Hauswand): Wer weiter oben höher ist, bekommt die ganze Falllinie. So laufen die Sparren von der Traufe bis zum First durch */
+  const oben = (S, q) => { const d = 0.02, steil = S => [hoch(S, [q[0] + d, 0, q[2]]) - hoch(S, [q[0] - d, 0, q[2]]), hoch(S, [q[0], 0, q[2] + d]) - hoch(S, [q[0], 0, q[2] - d])], schief = ([a, b]) => Math.min(Math.abs(a), Math.abs(b)) > 0.1 * Math.max(Math.abs(a), Math.abs(b)); let g = steil(S); if (schief(g)) g = steil(H); if (schief(g)) return false;   /* genau auf dem Grat gilt die Richtung des anderen Dachs */
+    const [gx, gz] = g, l = Math.max(Math.abs(gx), Math.abs(gz)); if (l < 1e-4 || l > 0.5) return false; const r = Math.abs(gx) > Math.abs(gz) ? [Math.sign(gx), 0] : [0, Math.sign(gz)]; for (let s = 0.05; s < 12; s += 0.1) { const x = [q[0] + r[0] * s, 0, q[2] + r[1] * s], a = hoch(S, x), b = hoch(H, x); if (Math.abs(a - b) > 0.012) return a > b; if (a < 0) return false; } return false; };
+  return q => F.some(({ S, rest }) => { const h = hoch(S, q), g = hoch(H, q); if (h < 0) return false; if (g >= 0 && Math.abs(h - g) <= 0.01) return !S.pult && !S.flat && oben(S, q); return h > g + 0.01 && rest([[q[0] - e, q[2] - e], [q[0] + e, q[2] - e], [q[0] + e, q[2] + e], [q[0] - e, q[2] + e]]).length > 0; });
 }
 /** Holz eines Flügels: nur die Stücke außerhalb des Hauptdachs (ein Flügel kann auf beiden Seiten herausragen) */
 function stabAussen(p, m) {
@@ -6610,10 +6622,46 @@ function kehlLinien(p, t) {
   }
   return out;
 }
+/** Nur die Stücke einer Linie, an denen die Dachfläche wirklich knickt: r = 1 Kehle (innen), −1 Grat (außen) */
+function knickStuecke(p, K, r) {
+  const D = dachHoehe(p), out = []; let lauf = [];
+  for (let i = 1; i < K.length; i++) {
+    const [a, b] = [K[i - 1], K[i]], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, n = [-(b[2] - a[2]) / l * 0.2, (b[0] - a[0]) / l * 0.2], knick = q => (D(q[0] + n[0], q[2] + n[1]) + D(q[0] - n[0], q[2] - n[1]) - 2 * D(q[0], q[2])) * r > 0.02;
+    const T = stabStuecke({ a, b }, knick); if (!T.length) { if (lauf.length) out.push(lauf); lauf = []; continue; }
+    for (const m of T) { const nah = lauf.length && dist3({ a: lauf[lauf.length - 1], b: m.a }) < 0.25; if (nah) lauf.push(m.b); else { if (lauf.length) out.push(lauf); lauf = [m.a, m.b]; } }
+  }
+  if (lauf.length) out.push(lauf); return out.filter(L => L.slice(1).reduce((s, q, i) => s + dist3({ a: L[i], b: q }), 0) > 0.6);
+}
+/** Gratsparren, unter dem die Fläche glatt weiterläuft, gibt es nicht: nur das Stück mit echtem Knick bleibt, sein unteres Ende steht auf einem Pfosten */
+function gratStuecke(p, H) {
+  const out = [], s0 = H.find(m => m.type === 'stiel');
+  for (const m of H) {
+    if (m.type !== 'grat') { out.push(m); continue; }
+    for (const [a, b] of knickStuecke(p, [m.a, m.b], -1)) {
+      out.push({ ...m, a, b }); if (dist3({ a, b: m.a }) < 0.3 || !s0) continue;
+      const u = a[1] < b[1] ? a : b, y = u[1] - m.h / 2; if (y - s0.a[1] > 0.4 && !H.some(s => s.type === 'stiel' && Math.hypot(s.b[0] - u[0], s.b[2] - u[2]) < 0.5)) out.push({ type: 'stiel', a: [u[0], s0.a[1], u[2]], b: [u[0], y, u[2]], w: s0.w, h: s0.h });
+    }
+  }
+  return out;
+}
 /** Abgeschnittene Pfetten bekommen an der Kehle einen eigenen Pfosten */
 function pfettenStuetzen(M, T, out, sperr = []) {
   const s0 = M.members.find(m => m.type === 'stiel'); if (!s0) return;
-  for (const t of T) [t.a, t.b].forEach((q, i) => { if (!t.ab || !t.ab[i]) return; const e = i ? t.a : t.b, l = dist3(t) || 1, r = SP => { let w = Math.min(0.1, l / 3); const P = w => [0, 1, 2].map(k => q[k] + (e[k] - q[k]) * w / l); while (w < Math.min(1.3, l - 0.1) && SP.some(r => { const x = P(w); return x[0] > r.x0 && x[0] < r.x1 && x[2] > r.y0 && x[2] < r.y1; })) w += 0.05; return P(w); }, x = r(sperr), oben = x[1] - t.h / 2; if (oben - s0.a[1] > 0.3) out.push({ type: 'stiel', a: [x[0], s0.a[1], x[2]], b: [x[0], oben, x[2]], w: s0.w, h: s0.h }); });
+  for (const t of T) [t.a, t.b].forEach((q, i) => { if (!t.ab || !t.ab[i]) return; const e = i ? t.a : t.b, l = dist3(t) || 1, r = SP0 => { const SP = t.first ? [] : SP0; let w = Math.min(0.1, l / 3); const P = w => [0, 1, 2].map(k => q[k] + (e[k] - q[k]) * w / l); while (w < Math.min(1.3, l - 0.1) && SP.some(r => { const x = P(w); return x[0] > r.x0 && x[0] < r.x1 && x[2] > r.y0 && x[2] < r.y1; })) w += 0.05; return P(w); }, x = r(sperr), oben = x[1] - t.h / 2; if (oben - s0.a[1] > 0.3) out.push({ type: 'stiel', a: [x[0], s0.a[1], x[2]], b: [x[0], oben, x[2]], w: s0.w, h: s0.h }); });
+}
+/** Ein Pfosten unter dem First, der im Durchgang zum Flügel stünde, wird zum Türrahmen: zwei Pfosten daneben und ein Querholz, auf dem der First liegt */
+function firstPortale(p, H, statik = []) {
+  const sperr = dachDurchgaenge(p), F = H.filter(m => m.type === 'pfette' && m.first); if (!sperr.length || !F.length) return H;
+  const im = q => sperr.some(r => q[0] > r.x0 - 0.05 && q[0] < r.x1 + 0.05 && q[2] > r.y0 - 0.05 && q[2] < r.y1 + 0.05), weg = new Set(), neu = [], b = 0.8, r = portalMass(statik);
+  for (const m of H) {
+    if (m.type !== 'stiel' || !im(m.b)) continue;
+    const f = F.find(f => { const l = dist3(f), d = v3.minus(f.b, f.a).map(v => v / l), t = v3.mal(v3.minus(m.b, f.a), d); return t > -0.3 && t < l + 0.3 && Math.hypot(...[0, 2].map(i => f.a[i] + d[i] * t - m.b[i])) < 0.1; }); if (!f) continue;
+    const l = dist3(f), n = [-(f.b[2] - f.a[2]) / l, (f.b[0] - f.a[0]) / l], P = (s, y) => [m.b[0] + n[0] * s, y, m.b[2] + n[1] * s], y = m.b[1] - r.h / 200 + 0.03;
+    weg.add(m); for (const k of H) if (k.type === 'kopf' && Math.hypot(k.a[0] - m.b[0], k.a[2] - m.b[2]) < 0.05) weg.add(k);
+    if (neu.some(x => x.type === 'pfette' && Math.hypot((x.a[0] + x.b[0]) / 2 - m.b[0], (x.a[2] + x.b[2]) / 2 - m.b[2]) < 0.6)) continue;
+    neu.push({ type: 'pfette', a: P(-b - 0.1, y), b: P(b + 0.1, y), w: r.b / 100, h: r.h / 100, riegel: true }); for (const s of [-b, b]) neu.push({ ...m, a: P(s, m.a[1]), b: P(s, y - r.h / 200) });
+  }
+  return H.filter(m => !weg.has(m)).concat(neu);
 }
 /** Letzte Kontrolle am fertigen Dachstuhl: kein Pfettenende ohne Pfosten, Querpfette oder Nachbar */
 function pfettenEnden(p, H) {
@@ -6624,7 +6672,7 @@ function pfettenEnden(p, H) {
 /** Holz eines Flügels bis zur Kehle, dazu die Kehlsparren */
 function fluegelHolz(p, M) {
   const out = []; for (const m of M.members) { const T = stabAussen(p, m); out.push(...T); if (m.type === 'pfette' && m.h > 0.15 && !m.bohle) pfettenStuetzen(M, T, out, dachDurchgaenge(p)); }
-  const L = kehlLinien(p, dachTeilAktiv), st = L.map(K => K.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - K[i][0], q[2] - K[i][2]), 0)); if (!L.length) return out;
+  const L = kehlLinien(p, dachTeilAktiv).flatMap(K => knickStuecke(p, K, 1)), st = L.map(K => K.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - K[i][0], q[2] - K[i][2]), 0)); if (!L.length) return out;
   const g = kehleMass(p, Math.max(...st), Math.round(M.sec[1] * 100)); M.statik = { ...M.statik, kehle: g };
   for (const K of L) for (let i = 1; i < K.length; i++) out.push({ type: 'kehle', a: [K[i - 1][0], K[i - 1][1] - g.h / 200, K[i - 1][2]], b: [K[i][0], K[i][1] - g.h / 200, K[i][2]], w: g.b / 100, h: g.h / 100 });
   return out;
@@ -7370,7 +7418,7 @@ function dachStatik(p, M) {
   const st = M.members.filter(m => m.type === 'stiel'), pf = M.members.filter(m => m.type === 'pfette' && m.h > 0.15 && !m.bohle);
   const innen = S.t === 'mansard' ? [S.vk] : S.pult ? [0] : mittelPfetten(p, S);
   /* Der First eines Sparrenpaars trägt keine senkrechte Last: das obere Feld geht ganz auf die Pfette, vom unteren 5/8 */
-  const breite = S.pult ? 1.25 * wand : Math.max(...innen.map(v => v + 0.625 * (wand - v)));
+  const breite = M.firstTrag ? wand : S.pult ? 1.25 * wand : Math.max(...innen.map(v => v + 0.625 * (wand - v)));
   let feld = 0, zug = 0;
   for (const m of pf) {
     const L = laenge(m), d = [0, 1, 2].map(i => (m.b[i] - m.a[i]) / L), P = [...st.map(s => s.b), ...pf.filter(x => x !== m).flatMap(x => [x.a, x.b])].filter(b => { const t = d.reduce((s, v, i) => s + v * (b[i] - m.a[i]), 0); return t > -0.2 && t < L + 0.2 && Math.hypot(...[0, 2].map(i => m.a[i] + d[i] * t - b[i])) < 0.12 && Math.abs(m.a[1] + d[1] * t - b[1]) < 0.35; }).map(b => d.reduce((s, v, i) => s + v * (b[i] - m.a[i]), 0)).sort((a, b) => a - b);
@@ -7382,12 +7430,16 @@ function dachStatik(p, M) {
   }
   const hmin = Math.round(M.sec[1] * 100), schraeg = (a, gestuetzt) => { /* a = Länge der Schräge im Grundriss je Richtung; Dreieckslast aus den Schiftern beider Seiten */
     const l = a * Math.SQRT2, Q = a * a / 2, f = gestuetzt ? 0.0234 : 0.128, lf = gestuetzt ? l / 2 : l; return { l: lf / Math.cos(Math.atan(Math.tan(clamp(p.roof.pitch, 5, 60) * Math.PI / 180) / Math.SQRT2)), ...balkenWahl(GRATE, f * q.d * Q * l, q.d * Q * (gestuetzt ? 0.5 : 0.667), lf, q.k * Q / l * (gestuetzt ? 0.75 : 1), hmin) }; };
-  if (['walm', 'zelt', 'krueppel'].includes(S.t)) out.grat = schraeg(S.t === 'krueppel' ? Math.min(S.vc, S.k) : wand, S.t !== 'krueppel' && pf.length > 0);
+  if (['walm', 'zelt', 'krueppel'].includes(S.t)) out.grat = schraeg(S.t === 'krueppel' ? Math.min(S.vc, S.k) : wand, S.t !== 'krueppel' && pf.length > 0 && !M.firstTrag);
   return out;
 }
 /** Kehlsparren am Anschluss eines Flügels: gestützt an der Mauer und oben am First des Flügels */
 function kehleMass(p, l, hmin) {
   const q = dachLast(p), a = l / Math.SQRT2, Q = a * a / 2; return { l, ...balkenWahl(GRATE, 0.128 * q.d * Q * l, 0.667 * q.d * Q, l, q.k * Q / l, hmin) };
+}
+/** Querholz über dem Durchgang: Einzellast des Firstpfostens in der Mitte zwischen zwei Pfosten (Achsabstand 1,6 m) */
+function portalMass(L) {
+  const l = 1.6, N = Math.max(0, ...L.filter(s => s && s.stiel).map(s => s.stiel.N)); return { l, N, ...balkenWahl(PFETTEN, N * l / 4, N / 2, l, 1.6 * N / 1.4 / l) };
 }
 /** Gerade durchgehende Öffnungen vom Hauptdach in die Flügel, im Grundriss: hier steht kein Pfosten */
 function dachDurchgaenge(p) {
@@ -7405,7 +7457,7 @@ function holzListe(M) {
   const G = new Map();
   for (const m of M.members) {
     const l = Math.hypot(m.b[0] - m.a[0], m.b[1] - m.a[1], m.b[2] - m.a[2]), b = Math.round(m.w * 100), h = Math.round(m.h * 100), lauf = m.type === 'pfette', stufe = m.type === 'sparren' ? Math.ceil(l * 2 - 0.02) / 2 : 0;
-    const name = lauf ? (m.bohle ? 'Firstbohle' : m.h > 0.15 ? (M.S.t === 'mansard' ? 'Knickpfetten' : 'Mittelpfetten') : 'Fußpfetten / Schwellen') : HOLZNAMEN[m.type] + (stufe ? ` bis ${fmt(stufe, 1)} m` : ''), key = [name, b, h].join();
+    const name = lauf ? (m.bohle ? 'Firstbohle' : m.first ? 'Firstpfetten' : m.riegel ? 'Querholz am Durchgang' : m.h > 0.15 ? (M.S.t === 'mansard' ? 'Knickpfetten' : 'Mittelpfetten') : 'Fußpfetten / Schwellen') : HOLZNAMEN[m.type] + (stufe ? ` bis ${fmt(stufe, 1)} m` : ''), key = [name, b, h].join();
     const g = G.get(key) || G.set(key, { name, b, h, sum: 0, stk: 0, lauf, stufe, steel: m.type === 'rispe', rang: ['sparren', 'grat', 'kehle', 'pfette', 'stiel'].indexOf(m.type) }).get(key); g.sum += l; g.stk++;
   }
   return [...G.values()].sort((a, b) => (a.rang + 9) % 9 - (b.rang + 9) % 9 || b.stufe - a.stufe).map(g => { const n = g.lauf ? 1 : g.stk, len = g.stufe || (g.lauf ? g.sum : g.sum / g.stk); return { name: g.name, b: g.b, h: g.steel ? 0.2 : g.h, len, n, m3: g.steel ? 0 : g.b * g.h / 1e4 * len * n, steel: g.steel }; });
@@ -7413,7 +7465,7 @@ function holzListe(M) {
 /** Zeilen für die Dach-Seite: was trägt wie weit und wie stark ist es ausgelastet */
 function dachStatikRows(M, r) {
   const T = M.statik || {}, z = (name, x, l) => x ? [[name, fmt(l ?? x.l, 2) + ' m', `<b>${x.b} × ${x.h} cm</b>`, x.zuGross ? 'zu groß – Statiker' : fmt(x.use * 100, 0) + ' %']] : [];
-  return [...(r && r.section ? z('Sparren', r.section, r.l) : r ? [['Sparren', fmt(r.l, 2) + ' m', '–', 'zu groß – Statiker']] : []), ...z(M.S.t === 'mansard' ? 'Knickpfette zwischen den Pfosten' : 'Mittelpfette zwischen den Pfosten', T.pfette), ...z('Pfosten (Höhe)', T.stiel), ...z('Gratsparren', T.grat), ...z('Kehlsparren', T.kehle)];
+  return [...(r && r.section ? z('Sparren', r.section, r.l) : r ? [['Sparren', fmt(r.l, 2) + ' m', '–', 'zu groß – Statiker']] : []), ...z(M.S.t === 'mansard' ? 'Knickpfette zwischen den Pfosten' : M.firstTrag ? 'Firstpfette zwischen den Pfosten' : 'Mittelpfette zwischen den Pfosten', T.pfette), ...z('Pfosten (Höhe)', T.stiel), ...z('Gratsparren', T.grat), ...z('Kehlsparren', T.kehle)];
 }
 
 /* =========================================================
