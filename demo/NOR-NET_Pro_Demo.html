@@ -4,6 +4,8 @@
     <!--
     © 2026 NOR::NET Pro. Alle Rechte vorbehalten. Autor: Michael Gieser - Osteel. Kontakt: WhatsApp @zacksoftware, E-Mail zackservice@t-online.de.
 
+    NOR::NET Pro v22.5 DEMO – Bauplan und Rackansicht zoomen und verschieben (Leertaste + Mausrad bzw. Ziehen, Knöpfe, zwei Finger) (30.12.2026).
+
     NOR::NET Pro v22.4 DEMO – Grundriss-Bild in der Etagenansicht (laden, ersetzen, entfernen, Größe, Sichtbarkeit, Maßstab, WLAN-Ausleuchtung),
     automatische Skalierung auf großen Bildschirmen (Auswahl „Anzeige“), Rückgängig stellt Verknüpfungen wieder her,
     beschädigte Rückgängig-Einträge und falsche Firmendaten in Sicherungen werden abgefangen (21.12.2026).
@@ -125,7 +127,7 @@
     -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NOR::NET Pro v22.4 DEMO – Netzwerkdokumentation</title>
+    <title>NOR::NET Pro v22.5 DEMO – Netzwerkdokumentation</title>
     <!-- FontAwesome wird online geladen (Icons fehlen ohne Internet). Für Offline-Betrieb ein lokales Stylesheet einbinden. -->
     <!-- Tailwind CSS 4.3 – lokal vorkompiliert und eingebettet (kein CDN, funktioniert offline).
          Neue Tailwind-Klassen im Code erfordern einen erneuten Build. -->
@@ -574,6 +576,20 @@ body.min-h-screen{min-height:calc(100vh / var(--nnz,1))}
 .nnbg-btn.del{color:#be123c}.dark .nnbg-btn.del{color:#fb7185}
 .nnbg-hint{color:#64748b;font-size:11px}.dark .nnbg-hint{color:#94a3b8}
 .fp-bg{position:absolute;left:0;top:0;max-width:none;pointer-events:none;user-select:none;z-index:0}
+/* v22.5: Bauplan-Zoom */
+.fp-stage{position:absolute;left:0;top:0;transform-origin:0 0}
+#floorplanCanvas{--fpz:1;background-size:calc(30px * var(--fpz)) calc(30px * var(--fpz));background-attachment:local}
+.fp-zoomable{touch-action:pan-x pan-y}
+.fp-zoomable.fp-space,.fp-zoomable.fp-space *{cursor:grab !important}
+.fp-zoomable.fp-pan,.fp-zoomable.fp-pan *{cursor:grabbing !important}
+/* Rack rollt in seinem eigenen Bereich statt mit der ganzen Seite, sonst geht Einpassen und Schieben nicht */
+#rackScroll{contain:size;min-height:420px}
+#tabContent-racks,#tabContent-floorplans{contain:size;min-height:220px}
+#rackContainer{align-self:flex-start}
+#rackContainer>*{flex-shrink:0}
+.fpz-grp{display:inline-flex;align-items:center;gap:4px}
+.fpz-grp .nnbg-btn{padding:4px 9px}
+#fpZoomTxt,#rkZoomTxt{min-width:54px;justify-content:center}
 </style>
 <script id="nn-v223-zoom">
 /* v22.4: Auto-Skalierung. Auf Bildschirmen über Full-HD wird die ganze Oberfläche vergrößert (nie verkleinert).
@@ -610,7 +626,7 @@ body.min-h-screen{min-height:calc(100vh / var(--nnz,1))}
             </div>
             <div>
                 <h1 class="font-bold text-base text-slate-900 dark:text-white leading-tight tracking-tight flex items-center gap-2">
-                    NOR::NET <span class="text-xs px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-400 font-semibold border border-indigo-200 dark:border-indigo-800/50">Pro Edition (v22.4)</span><span class="text-xs px-2 py-0.5 rounded nn-demo-pill">DEMO</span>
+                    NOR::NET <span class="text-xs px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-400 font-semibold border border-indigo-200 dark:border-indigo-800/50">Pro Edition (v22.5)</span><span class="text-xs px-2 py-0.5 rounded nn-demo-pill">DEMO</span>
                 </h1>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Rack, Port Mapping, dokumentierte Topologie, IPAM, Digital Twin & draw.io Export</p>
             </div>
@@ -917,11 +933,17 @@ body.min-h-screen{min-height:calc(100vh / var(--nnz,1))}
                                 </button>
                             </div>
                         </div>
-                        <div id="rackRealTools"></div>
+                        <div class="flex items-center gap-3"><span class="fpz-grp" title="Leertaste halten und Mausrad drehen: zoomen. Leertaste halten und ziehen: Rack verschieben.">
+                            <button type="button" class="nnbg-btn" onclick="app.rkZoomStep(-1)" title="Verkleinern" aria-label="Verkleinern"><i class="fa-solid fa-minus"></i></button>
+                            <button type="button" class="nnbg-btn" id="rkZoomTxt" onclick="app.rkZoomTo(1)" title="Zurück auf 100 %">100 %</button>
+                            <button type="button" class="nnbg-btn" onclick="app.rkZoomStep(1)" title="Vergrößern" aria-label="Vergrößern"><i class="fa-solid fa-plus"></i></button>
+                            <button type="button" class="nnbg-btn" onclick="app.rkZoomFit()" title="Ganzes Rack zeigen">Einpassen</button>
+                        </span>
+                        <div id="rackRealTools"></div></div>
                     </div>
                     <div id="rackPortBar" class="rk-bar hidden"></div>
 
-                    <div class="flex-1 overflow-y-auto p-6 flex justify-center bg-slate-100 dark:bg-slate-950/50">
+                    <div id="rackScroll" class="flex-1 overflow-y-auto p-6 flex justify-center bg-slate-100 dark:bg-slate-950/50">
                         <div id="rackContainer" class="w-full max-w-4xl bg-white dark:bg-slate-900 border-x-8 border-slate-300 dark:border-slate-800 rounded shadow-xl p-4 flex flex-col transition-colors">
                             <div class="text-center py-20 text-slate-400 text-sm">Bitte wähle ein Rack aus.</div>
                         </div>
@@ -941,7 +963,7 @@ body.min-h-screen{min-height:calc(100vh / var(--nnz,1))}
                 <div id="floorplanWorkspace" class="flex-1 flex flex-col overflow-hidden hidden">
                     <div class="bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-2 flex items-center justify-between text-xs shadow-sm z-20">
                         <div class="flex items-center gap-3">
-                            <span class="text-slate-600 dark:text-slate-400 font-medium">💡 <b>Klick</b>: Bearbeiten | <b>Drag</b>: Verschieben | <b>Rechtsklick</b>: Neues Gerät</span>
+                            <span class="text-slate-600 dark:text-slate-400 font-medium">💡 <b>Klick</b>: Bearbeiten | <b>Drag</b>: Verschieben | <b>Rechtsklick</b>: Neues Gerät | <b>Leertaste</b> + Mausrad: Zoomen, + Ziehen: Plan schieben</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <button onclick="app.undoFloorplan()" id="btnFloorUndo" class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg font-bold transition shadow-sm flex items-center gap-1.5" title="Letzten Bauplan-Schritt rückgängig machen">
@@ -956,6 +978,12 @@ body.min-h-screen{min-height:calc(100vh / var(--nnz,1))}
                         </div>
                     </div>
                     <div id="fpBgBar" class="nnbg-bar">
+                        <span class="fpz-grp" title="Leertaste halten und Mausrad drehen: zoomen. Leertaste halten und ziehen: Plan verschieben.">
+                            <button type="button" class="nnbg-btn" onclick="app.fpZoomStep(-1)" title="Verkleinern" aria-label="Verkleinern"><i class="fa-solid fa-minus"></i></button>
+                            <button type="button" class="nnbg-btn" id="fpZoomTxt" onclick="app.fpZoomTo(1)" title="Zurück auf 100 %">100 %</button>
+                            <button type="button" class="nnbg-btn" onclick="app.fpZoomStep(1)" title="Vergrößern" aria-label="Vergrößern"><i class="fa-solid fa-plus"></i></button>
+                            <button type="button" class="nnbg-btn" onclick="app.fpZoomFit()" title="Ganzen Plan zeigen">Einpassen</button>
+                        </span>
                         <b><i class="fa-solid fa-image"></i> Grundriss</b>
                         <button type="button" id="fpBgLoadBtn" class="nnbg-btn" onclick="document.getElementById('fpBgFile').click()"><i class="fa-solid fa-upload"></i> <span id="fpBgLoadTxt">Bild laden</span></button>
                         <input type="file" id="fpBgFile" class="hidden" accept="image/png,image/jpeg,image/webp,image/gif" onchange="app.fpBgLoad(event)">
@@ -1533,7 +1561,7 @@ function zwSperre(name, vorher) {
             svgEl = q('#rackContainer svg.rk-svg'); label = 'Rack';
             if (!svgEl) { const c = q('#rackContainer'); if (c && c.children.length) { domEl = c; mode = 'dom'; } }
         }
-        else if (view === 'floorplan') { const c = q('#floorplanCanvas'); if (c && c.querySelector('.node-item')) { domEl = c; mode = 'floor'; label = 'Bauplan'; } }
+        else if (view === 'floorplan') { const c = q('#floorplanCanvas'); if (c && c.querySelector('.node-item')) { domEl = c.querySelector('.fp-stage'); mode = 'floor'; label = 'Bauplan'; } }
         else if (view === 'ipam') { const c = q('#ipamHeatmapGrid'); if (c && c.children.length) { domEl = c; mode = 'heat'; label = 'IPAM-Heatmap'; } }
         if (!svgEl && !domEl) return alert('Hier gibt es gerade kein Diagramm zum Speichern. Öffne bei „Kabel & Verbindungen“ die Diagramm-Ansicht oder wähle ein Rack bzw. eine Etage.');
         if (btn) { btn.disabled = true; btn.innerHTML = this.safeHTML('<i class="fa-solid fa-spinner fa-spin"></i> Erzeuge Bild …'); }
@@ -1558,7 +1586,7 @@ function zwSperre(name, vorher) {
             } else {
                 const XH = 'http://www.w3.org/1999/xhtml';
                 const wrap = document.createElementNS(XH, 'div');
-                const cs0 = getComputedStyle(domEl);
+                const cs0 = getComputedStyle(mode === 'floor' ? domEl.parentNode : domEl);
                 bg = this.pngBackground(domEl);
                 let pad = 24, offX = 0, offY = 0, kids;
                 if (mode === 'floor') {
@@ -1578,7 +1606,7 @@ function zwSperre(name, vorher) {
                     stage.setAttribute('style', `position:absolute;left:${offX}px;top:${offY}px;width:${domEl.scrollWidth}px;height:${domEl.scrollHeight}px`);
                     kids.forEach(k => { const c = k.cloneNode(true); this.pngInline(k, c, props); stage.appendChild(c); });
                     stage.querySelectorAll('button').forEach(bn => bn.remove()); // Bedienelemente (Löschen) gehören nicht ins Bild
-                    wrap.setAttribute('style', `position:relative;overflow:hidden;width:${W}px;height:${H}px;background-color:${bg};background-image:${cs0.backgroundImage};background-size:${cs0.backgroundSize};background-position:${cs0.backgroundPosition}`);
+                    wrap.setAttribute('style', `position:relative;overflow:hidden;width:${W}px;height:${H}px;background-color:${bg};background-image:${cs0.backgroundImage};background-size:${mode === 'floor' ? '30px 30px' : cs0.backgroundSize};background-position:${cs0.backgroundPosition}`);
                 } else {
                     const c = domEl.cloneNode(true); this.pngInline(domEl, c, props);
                     c.style.maxHeight = 'none'; c.style.overflow = 'visible'; c.style.width = domEl.scrollWidth + 'px'; c.style.height = domEl.scrollHeight + 'px';
@@ -6169,7 +6197,7 @@ runSnmpDiscovery() {
                 const d = this.fpBgDims(fp);
                 if (el) { el.style.width = d.w + 'px'; el.style.height = d.h + 'px'; el.style.opacity = String(b.op === undefined ? 0.55 : b.op); }
                 this.fpBarValues(fp);
-                const svg = document.querySelector('#floorplanCanvas > svg');
+                const svg = document.querySelector('#floorplanCanvas .fp-stage > svg');
                 if (svg && (kind === 's' || kind === 'wm')) this.renderActiveFloorplan();
                 clearTimeout(this._fpBgT);
                 this._fpBgT = setTimeout(() => this.saveLocalStorage(), 400);
@@ -6249,6 +6277,146 @@ runSnmpDiscovery() {
                 (r.cons || []).forEach(c => addRef('consumers', c));
                 if (!Array.isArray(proj.simulatedOutages)) proj.simulatedOutages = [];
                 (r.out || []).forEach(id => { if (nodeOk(id) && !proj.simulatedOutages.includes(id)) proj.simulatedOutages.push(id); });
+            }
+
+            // ===== v22.5: Bauplan zoomen und schieben (nur Ansicht, wird nicht im Projekt gespeichert) =====
+            fpViewOf(fp) {
+                const proj = this.getCurrentProject();
+                const k = (proj ? proj.id : '') + '|' + (fp ? fp.id : '');
+                if (!this._fpViews) this._fpViews = new Map();
+                if (!this._fpViews.has(k)) this._fpViews.set(k, { z: 1, l: 0, t: 0 });
+                return this._fpViews.get(k);
+            }
+
+            fpZ() { const { fp } = this.fpCur(); return fp ? this.fpViewOf(fp).z : 1; }
+
+            // Größe der Zeichenfläche: ganzer Plan, mindestens der sichtbare Bereich
+            fpStageSize(svg, container, maxX, maxY) {
+                const stage = svg.parentNode, z = this.fpZ();
+                stage._mx = maxX; stage._my = maxY;
+                stage.style.transform = z === 1 ? '' : `scale(${z})`;
+                container.style.setProperty('--fpz', String(z));
+                const set = (w, h) => { svg.setAttribute('width', w); svg.setAttribute('height', h); stage.style.width = w + 'px'; stage.style.height = h + 'px'; };
+                set(maxX, maxY);
+                set(Math.max(Math.floor(container.clientWidth / z) - 2, maxX), Math.max(Math.floor(container.clientHeight / z) - 2, maxY));
+                const t = document.getElementById('fpZoomTxt'); if (t) t.textContent = Math.round(z * 100) + ' %';
+            }
+
+            // Zoomt auf z; der Punkt px/py (im sichtbaren Bereich) bleibt stehen, ohne Angabe die Mitte
+            fpZoomTo(z, px, py) {
+                const c = document.getElementById('floorplanCanvas'), { fp } = this.fpCur();
+                const stage = c && c.querySelector('.fp-stage'), svg = stage && stage.querySelector(':scope > svg');
+                if (!fp || !svg || !Number.isFinite(z)) return;
+                const v = this.fpViewOf(fp), z0 = v.z;
+                z = Math.max(0.1, Math.min(5, z)); if (Math.abs(z - 1) < 0.002) z = 1;
+                if (px === undefined) { px = c.clientWidth / 2; py = c.clientHeight / 2; }
+                const x = (c.scrollLeft + px) / z0, y = (c.scrollTop + py) / z0;
+                v.z = z;
+                this.fpStageSize(svg, c, stage._mx, stage._my);
+                c.scrollLeft = x * z - px; c.scrollTop = y * z - py;
+            }
+
+            fpZoomStep(dir) { this.fpZoomTo(this.fpZ() * (dir > 0 ? 1.25 : 0.8)); }
+
+            fpZoomFit() {
+                const c = document.getElementById('floorplanCanvas'), stage = c && c.querySelector('.fp-stage');
+                if (!stage) return;
+                this.fpZoomTo(Math.min(2, (c.offsetWidth - 4) / stage._mx, (c.offsetHeight - 4) / stage._my));
+                c.scrollLeft = 0; c.scrollTop = 0;
+            }
+
+            fpZoomInit() { this.zoomBind(document.getElementById('floorplanCanvas'), () => this.fpZ(), (z, x, y) => this.fpZoomTo(z, x, y)); }
+
+            // Rackansicht: ein Zoom für alle Racks, Vorder- und Rückseite
+            rkZ() { return this._rkZ || 1; }
+
+            rkZoomApply(z) {
+                const el = document.getElementById('rackContainer'), sc = el && el.parentNode;
+                if (!el) return;
+                const on = z !== 1, st = el.style;
+                sc.style.justifyContent = on ? 'safe center' : '';
+                st.width = on ? Math.min(896, sc.clientWidth - 48) + 'px' : '';
+                st.maxWidth = on ? 'none' : ''; st.flex = on ? '0 0 auto' : '';
+                st.zoom = on ? String(z) : '';
+                const t = document.getElementById('rkZoomTxt'); if (t) t.textContent = Math.round(z * 100) + ' %';
+            }
+
+            rkZoomTo(z, px, py) {
+                const el = document.getElementById('rackContainer'), sc = el && el.parentNode;
+                if (!el || !Number.isFinite(z)) return;
+                z = Math.max(0.1, Math.min(5, z)); if (Math.abs(z - 1) < 0.002) z = 1;
+                if (px === undefined) { px = sc.clientWidth / 2; py = sc.clientHeight / 2; }
+                const zf = (window.__nnZ && window.__nnZ()) || 1, s = sc.getBoundingClientRect(), x = s.left + px * zf, y = s.top + py * zf;
+                const a = el.getBoundingClientRect(), z0 = this.rkZ(), dx = (x - a.left) / z0, dy = (y - a.top) / z0;
+                this._rkZ = z; this.rkZoomApply(z);
+                const b = el.getBoundingClientRect();
+                sc.scrollLeft += (b.left + dx * z - x) / zf; sc.scrollTop += (b.top + dy * z - y) / zf;
+            }
+
+            rkZoomStep(dir) { this.rkZoomTo(this.rkZ() * (dir > 0 ? 1.25 : 0.8)); }
+
+            rkZoomFit() {
+                const el = document.getElementById('rackContainer'), sc = el && el.parentNode;
+                if (!el) return;
+                const zf = (window.__nnZ && window.__nnZ()) || 1;
+                this.rkZoomApply(0.5);
+                const b = el.getBoundingClientRect(), w = b.width / zf / 0.5, h = b.height / zf / 0.5;
+                this.rkZoomTo(Math.min(2, (sc.offsetWidth - 52) / w, (sc.offsetHeight - 52) / h));
+                sc.scrollLeft = 0; sc.scrollTop = 0;
+            }
+
+            // Gemeinsame Bedienung: Leertaste + Mausrad, Leertaste + Ziehen, mittlere Maustaste, zwei Finger
+            zoomBind(c, getZ, setZ) {
+                if (!c || c._fpZoom) return;
+                c._fpZoom = true; c.classList.add('fp-zoomable');
+                const zf = () => (window.__nnZ && window.__nnZ()) || 1;
+                const at = (x, y) => { const r = c.getBoundingClientRect(); return [(x - r.left) / zf(), (y - r.top) / zf()]; };
+                let space = false, over = false, pan = null, eat = false, pinch = null;
+                const setSpace = on => { space = on; c.classList.toggle('fp-space', on); };
+                const typing = t => !!t && !!t.closest && (!!t.closest('textarea,select,[contenteditable="true"]')
+                    || (t.tagName === 'INPUT' && !['number', 'range', 'checkbox', 'button', 'file'].includes(t.type)));
+                c.addEventListener('mouseenter', () => { over = true; });
+                c.addEventListener('mouseleave', () => { over = false; });
+                document.addEventListener('keydown', e => {
+                    if (e.code !== 'Space' || typing(e.target)) return;
+                    if (!space && !over) return;
+                    e.preventDefault();
+                    if (!space) setSpace(true);
+                }, true);
+                document.addEventListener('keyup', e => { if (e.code === 'Space' && space) { e.preventDefault(); setSpace(false); } }, true);
+                const endPan = () => { if (pan) { pan = null; c.classList.remove('fp-pan'); setTimeout(() => { eat = false; }, 0); } };
+                window.addEventListener('blur', () => { setSpace(false); endPan(); });
+                c.addEventListener('wheel', e => {
+                    if (!space && !e.ctrlKey) return;
+                    e.preventDefault();
+                    const d = e.deltaY * (e.deltaMode === 1 ? 33 : (e.deltaMode === 2 ? 400 : 1));
+                    // Mausrad: feste Stufen; Touchpad liefert viele kleine Werte
+                    const k = Math.max(-0.25, Math.min(0.25, -d * (Math.abs(d) < 40 ? 0.01 : 0.002)));
+                    setZ(getZ() * Math.exp(k), ...at(e.clientX, e.clientY));
+                }, { passive: false });
+                // Schieben: Leertaste + linke Maustaste oder mittlere Maustaste – auch wenn die Maus über einem Gerät steht
+                c.addEventListener('mousedown', e => {
+                    if (!((e.button === 0 && space) || e.button === 1)) return;
+                    e.preventDefault(); e.stopPropagation();
+                    this.closeContextMenu();
+                    pan = { x: e.clientX, y: e.clientY, l: c.scrollLeft, t: c.scrollTop }; eat = true;
+                    c.classList.add('fp-pan');
+                }, true);
+                document.addEventListener('mousemove', e => {
+                    if (!pan) return;
+                    c.scrollLeft = pan.l - (e.clientX - pan.x) / zf(); c.scrollTop = pan.t - (e.clientY - pan.y) / zf();
+                });
+                document.addEventListener('mouseup', endPan);
+                c.addEventListener('click', e => { if (eat) { eat = false; e.preventDefault(); e.stopPropagation(); } }, true);
+                // Tablet und Handy: mit zwei Fingern zoomen
+                const two = e => { const a = e.touches[0], b = e.touches[1]; return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), p: at((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2) }; };
+                c.addEventListener('touchstart', e => { if (e.touches.length === 2) { pinch = { d: two(e).d || 1, z: getZ() }; } }, { passive: true });
+                c.addEventListener('touchmove', e => {
+                    if (!pinch || e.touches.length !== 2) return;
+                    e.preventDefault();
+                    const t = two(e); setZ(pinch.z * t.d / pinch.d, t.p[0], t.p[1]);
+                }, { passive: false });
+                ['touchend', 'touchcancel'].forEach(n => c.addEventListener(n, () => { pinch = null; }));
             }
 
             pushFloorplanUndoState(fp) {
@@ -7594,6 +7762,8 @@ runSnmpDiscovery() {
 
                 const impact = this.getOutageImpact(proj);
                 this.rkEnsureBound();
+                this.zoomBind(container.parentNode, () => this.rkZ(), (z, x, y) => this.rkZoomTo(z, x, y));
+                if (this.rkZ() !== 1 && container.parentNode.clientWidth > 0) this.rkZoomApply(this.rkZ());
                 this.rkRenderTools(rack);
                 if (proj.activeRackSide !== 'rear' && (proj.rackStyle || 'real') === 'real') {
                     this.renderRackReal(rack, container, proj, impact);
@@ -7759,7 +7929,13 @@ runSnmpDiscovery() {
                 }
 
                 const impact = this.getOutageImpact(proj);
+                this.fpZoomInit();
+                const view = this.fpViewOf(fp), oldStage = container.querySelector('.fp-stage');
+                if (oldStage && oldStage._view && container.clientWidth > 0) { oldStage._view.l = container.scrollLeft; oldStage._view.t = container.scrollTop; }
                 container.innerHTML = this.safeHTML('');
+                const stage = document.createElement('div');
+                stage.className = 'fp-stage'; stage._view = view;
+                container.appendChild(stage);
                 this.renderFpBgBar(fp);
                 if (fp.bg && typeof fp.bg.src === 'string' && fp.bg.nw > 0 && fp.bg.nh > 0) {
                     const bgEl = document.createElement('img');
@@ -7767,12 +7943,12 @@ runSnmpDiscovery() {
                     const dm = this.fpBgDims(fp);
                     bgEl.style.width = dm.w + 'px'; bgEl.style.height = dm.h + 'px'; bgEl.style.opacity = String(fp.bg.op === undefined ? 0.55 : fp.bg.op);
                     bgEl.src = fp.bg.src;
-                    container.appendChild(bgEl);
+                    stage.appendChild(bgEl);
                 }
 
                 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
                 svg.setAttribute('class', 'absolute left-0 top-0 pointer-events-none z-0');
-                container.appendChild(svg);
+                stage.appendChild(svg);
                 const redrawLines = () => this.drawFloorplanLines(svg, fp, impact, container);
                 redrawLines();
 
@@ -7866,9 +8042,9 @@ runSnmpDiscovery() {
                                 moved = true;
                                 this.pushFloorplanUndoState(fp);
                             }
-                            const zf = (window.__nnZ && window.__nnZ()) || 1;
-                            node.x = Math.max(0, Math.round((moveEvent.clientX - canvasRect.left - shiftX) / zf + container.scrollLeft));
-                            node.y = Math.max(0, Math.round((moveEvent.clientY - canvasRect.top - shiftY) / zf + container.scrollTop));
+                            const zf = (window.__nnZ && window.__nnZ()) || 1, z = this.fpZ();
+                            node.x = Math.max(0, Math.round(((moveEvent.clientX - canvasRect.left - shiftX) / zf + container.scrollLeft) / z));
+                            node.y = Math.max(0, Math.round(((moveEvent.clientY - canvasRect.top - shiftY) / zf + container.scrollTop) / z));
                             el.style.left = `${node.x}px`;
                             el.style.top = `${node.y}px`;
                             redrawLines(); // nur Linien neu zeichnen statt den ganzen Bauplan
@@ -7888,8 +8064,9 @@ runSnmpDiscovery() {
                         document.addEventListener('mouseup', onMouseUp);
                     };
 
-                    container.appendChild(el);
+                    stage.appendChild(el);
                 });
+                container.scrollLeft = view.l; container.scrollTop = view.t;
             }
 
             // Zeichnet die Trassen-Linien (auch während des Verschiebens) und passt die SVG-Größe an,
@@ -7901,8 +8078,7 @@ runSnmpDiscovery() {
                 const bgD = fp.bg ? this.fpBgDims(fp) : null;
                 const maxX = Math.max(fp.nodes.reduce((m, n) => Math.max(m, n.x), 0) + 300, bgD ? bgD.w : 0);
                 const maxY = Math.max(fp.nodes.reduce((m, n) => Math.max(m, n.y), 0) + 150, bgD ? bgD.h : 0);
-                svg.setAttribute('width', Math.max(container.clientWidth, maxX));
-                svg.setAttribute('height', Math.max(container.clientHeight, maxY));
+                this.fpStageSize(svg, container, maxX, maxY);
 
                 const isDown = id => impact.explicit.has(id) || impact.cascaded.has(id);
                 const addLine = (a, b, attrs) => {
@@ -8039,8 +8215,9 @@ runSnmpDiscovery() {
                 if (!container) return;
                 const rect = container.getBoundingClientRect();
                 const zf = (window.__nnZ && window.__nnZ()) || 1;
-                this.cursorX = (event.clientX - rect.left) / zf + container.scrollLeft - 80;
-                this.cursorY = (event.clientY - rect.top) / zf + container.scrollTop - 30;
+                const z = this.fpZ();
+                this.cursorX = Math.round(((event.clientX - rect.left) / zf + container.scrollLeft) / z - 80);
+                this.cursorY = Math.round(((event.clientY - rect.top) / zf + container.scrollTop) / z - 30);
 
                 const menu = document.getElementById('contextMenu');
                 if (!menu) return;
