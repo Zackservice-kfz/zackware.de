@@ -139,7 +139,7 @@ svg.bauz{display:block;max-width:100%;height:auto;border-radius:6px}
 const IS_DEMO = !!window.__ZG_DEMO__;
 const PRO = false;
 const APPNAME = 'ZackGrundriss';
-const VERSION = '2.0';
+const VERSION = '2.1';
 const DB_NAME = 'zackgrundriss' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -772,7 +772,7 @@ function buildMesh(p = proj()) {
   if (erdeWeg || nurKeller) { for (const r of findRooms(K)) { const u = nurKeller && cam.walk ? 0 : -kellerTiefe(p); prism(solid, r.axis, u - PLATTE_D, u - 0.005, rgb('#a9a8a3')); } }
   if (K && !floors.includes(K)) schachtMesh(K, -kellerTiefe(p), solid, prism, 0);
   if (cam.roof && cam.all && !cam.cut) unterDaecherMesh(p, solid, quad);
-  if (cam.roof && cam.all && p.roof.type !== 'ohne' && !cam.cut && !(cam.walk && dgDa)) { const wallTop = base - 0.25 + (unterDach(p, floors[floors.length - 1]) ? 0 : DECKE), eave = wallTop - eaveDrop(p); if (cam.stuhl) trussMesh(p, eave, solid, quad); else { roofMesh(p, eave, solid, tri, quad); if ((p.extras || []).includes('giebel')) giebelMesh(p, eave, solid, tri, quad, glass); dormerMesh(p, eave, solid, glass, tri, quad); dachfensterMesh(p, eave, solid, quad); if (floors.length && floors[floors.length - 1].attic) gableWindows(p, wallTop, solid, glass, quad); roofDeco(p, eave, solid, prism, quad); } }
+  if (cam.roof && cam.all && p.roof.type !== 'ohne' && !cam.cut && !(cam.walk && dgDa)) { const wallTop = base - 0.25 + (unterDach(p, floors[floors.length - 1]) ? 0 : DECKE), eave0 = wallTop - eaveDrop(p), eave = cam.stuhl ? eave0 : eave0 + Math.min(0.025, eaveDrop(p)) /* sonst scheint die Mauerkrone durch die Dachhaut */; if (cam.stuhl) trussMesh(p, eave, solid, quad); else { roofMesh(p, eave, solid, tri, quad); if ((p.extras || []).includes('giebel')) giebelMesh(p, eave, solid, tri, quad, glass); dormerMesh(p, eave, solid, glass, tri, quad); dachfensterMesh(p, eave, solid, quad); if (floors.length && floors[floors.length - 1].attic) gableWindows(p, wallTop, solid, glass, quad); roofDeco(p, eave, solid, prism, quad); firstMesh(p, eave, solid); } }
   if (p.site && !erdeWeg && !nurKeller) {
     const flat = (P, y, col) => { const c = typeof col === 'string' ? rgb(col) : col; for (const t of y < 0 ? ohneLoecher(triangulate(P), deckel) : triangulate(P)) tri(solid, ...t.map(q => [q.x, y, q.y]), c); };
     flat(p.site.poly, -0.02, tx('#86b45c', 5));
@@ -818,7 +818,9 @@ function deckeMesh(f, y0, y1, solid, tri, quad, prism, oben) {
 /** So weit hängt die Traufe unter die Wandkrone: Die Dachfläche liegt auf der Wand auf, der Überstand fällt weiter ab */
 function eaveDrop(p) {
   if (['flach', 'ohne', 'pult'].includes(p.roof.type)) return 0;
-  return Math.min(0.32, (p.roof.over + 0.18 - gableDepth(p)) * Math.tan(clamp(p.roof.pitch, 0, 60) * Math.PI / 180));
+  /* Zeltdach auf einem Rechteck: zwei Seiten sind flacher, sonst stünde dort die Mauer durchs Dach */
+  const R = p.roof.type === 'zelt' && !dachTeile(p) ? roofInfo(p) : null, f = R ? Math.min(R.lx, R.ly) / Math.max(R.lx, R.ly) : 1;
+  return Math.min(0.32, (p.roof.over + 0.18 - gableDepth(p)) * Math.tan(clamp(p.roof.pitch, 0, 60) * Math.PI / 180) * f);
 }
 /** +1 oder −1: auf welcher Seite der Außenwand draußen ist */
 function outside(f, w) {
@@ -3872,7 +3874,7 @@ function tri3(arr, a, b, c, col) {
   if (arr.poly) return arr.push({ pts: [a, b, c], col });
   let n = v3.kreuz(v3.minus(b, a), v3.minus(c, a)); const l = v3.lang(n) || 1; for (const q of [a, b, c]) arr.push(q[0], q[1], q[2], col[0], col[1], col[2], n[0] / l, n[1] / l, n[2] / l, col[3] || 0);
 }
-/** Dachrinnen, Fallrohre, First, Ortgang und Schornstein */
+/** Dachrinnen, Fallrohre, First (nur Zeichnung; in 3D: firstMesh), Ortgang und Schornstein */
 function roofDeco(p, y, solid, prism, quad) { if (['flach', 'pult'].includes(p.roof.type)) roofDecoTeil(p, y, solid, prism, quad); else jeDachteil(p, () => { const K = dachTeilAktiv ? fluegelSchnitt(p, dachTeilAktiv, tri3, quad, prism) : { prism, quad }; roofDecoTeil(p, y, solid, K.prism, K.quad); }); }
 function roofDecoTeil(p, y, solid, prism, quad) {
   const R2 = roofInfo(p), t = p.roof.type; if (!R2.area || t === 'flach') { if (R2.area) { const b = R2.b; for (let i = 0; i < 2; i++) { const x = b.x0 + (b.x1 - b.x0) * (0.3 + i * 0.35), z = (b.y0 + b.y1) / 2; if (dachAusstiege(p).some(A => x > A.x - 0.6 && x < A.x + A.w + 0.6 && z > A.y - 0.6 && z < A.y + A.d + 0.6) || aussenAlle(p).some(o => o.type === 'roofterrace' && aussenLevel(o) >= p.floors.length && x > o.x - 0.6 && x < o.x + o.w + 0.6 && z > o.y - 0.6 && z < o.y + o.d + 0.6)) continue; prism(solid, rectPts(x, z, 0.9, 0.9, 0), y + 0.3, y + 0.45, rgb('#dfe2e4')); prism(solid, rectPts(x, z, 0.7, 0.7, 0), y + 0.45, y + 0.52, rgb('#9fc3d8')); } } return; }
@@ -3893,7 +3895,7 @@ function roofDecoTeil(p, y, solid, prism, quad) {
   if (t === 'walm' || t === 'zelt') for (const u of [u0 - 0.05, u1 + 0.05]) prism(solid, rect(u, 0, 0.13, half * 2 + 0.1), y - 0.1, y, zinc);
   if (t === 'pult') return;
   const h = y + R2.rise, cut = t === 'walm' ? Math.min(half, (u1 - u0) / 2) : t === 'zelt' ? (u1 - u0) / 2 : t === 'krueppel' ? Math.min(half * 0.4, (u1 - u0) / 2) : 0;
-  if (u1 - u0 - 2 * cut > 0.3) prism(solid, rect((u0 + u1) / 2, 0, u1 - u0 - 2 * cut, 0.2), h - 0.03, h + 0.08, dark);
+  if (solid.poly && u1 - u0 - 2 * cut > 0.3) prism(solid, rect((u0 + u1) / 2, 0, u1 - u0 - 2 * cut, 0.2), h - 0.03, h + 0.08, dark);
   if (t === 'sattel') for (const [u, dir] of [[u0, 1], [u1, -1]]) for (const s of [-1, 1]) {
     const w = tx(p.style === 'friesen' || p.style === 'schwede' ? '#f4f3ef' : '#3a3d42', 0);
     quad(solid, P(u - dir * 0.02, s * half, y - 0.14), P(u - dir * 0.02, 0, h - 0.12), P(u - dir * 0.02, 0, h + 0.07), P(u - dir * 0.02, s * half, y + 0.05), w);
@@ -7102,7 +7104,7 @@ function giebelMesh(p, y, solid, tri, quad, glass = solid) {
   } else if (wandCol[3] === 1) box(x0 - 0.1, x1 + 0.1, y1, y1 + 0.14, 0, 0.016, tx('#7a3529', 1));   /* Sturz */
   /* Ortgangbretter an der Stirn und First */
   for (const s of [-1, 1]) teil(0, () => { const Q = (u, h) => [c + s * u, y + h + lift, vorn + 0.01]; quad(solid, Q(xe, ye - 0.17), Q(0, M.first - 0.17), Q(0, M.first + 0.03), Q(xe, ye + 0.03), brett); });
-  if (!plan) kasten(c - 0.09, c + 0.09, first + lift - 0.03, first + lift + 0.05, tief(c, M.first) - 0.05, vorn, dunkel);
+  if (!plan) ziegelReihe(solid, [c, first + lift, vorn], [c, first + lift, tief(c, M.first) - 0.05], dachCol.slice(0, 3).map(v => v * 0.92), { hang: [tg, tg] });
 }
 /** Kleine Form: Dreieck auf dem Dach mit zwei Dachflächen */
 function giebelDreieck(p, y, solid, tri, quad, glass = solid) {
@@ -8652,6 +8654,55 @@ Object.assign(ACTS, {
     toast(D.sicher ? 'Plan liegt maßstäblich darunter. Zieh die Wände nach.' : `Plan ist ${fmt(D.w, 1)} × ${fmt(D.h, 1)} m groß. Stimmt das nicht, „Maßstab setzen“ antippen.`);
   }
 });
+
+/* =========================================================
+   First- und Gratziegel in 3D: gewölbte Ziegel auf jeder Dachkante,
+   die wirklich nach außen knickt und frei liegt
+   ========================================================= */
+/** Firstlinie und Grate eines Dachteils, Höhe über der Traufe; Grate laufen von unten nach oben */
+function dachKanten(p) {
+  const S = roofShape(p); if (!S || S.flat || S.pult || S.t === 'ohne') return [];
+  const { t, u0, u1, half, rise, vc, yc, world } = S, um = (u0 + u1) / 2, k = t === 'walm' ? Math.min(half, um - u0) : t === 'zelt' ? um - u0 : S.k, A = world(u0 + k, 0, rise), B = world(u1 - k, 0, rise), L = [];
+  if (dist3({ a: A, b: B }) > 0.15) L.push({ a: A, b: B, first: true });
+  if (k > 0) for (const s of [-1, 1]) { const [v, y] = t === 'krueppel' ? [s * vc, yc] : [s * half, 0]; L.push({ a: world(u0, v, y), b: A }, { a: world(u1, v, y), b: B }); }
+  return L;
+}
+/** Sichtbare Kanten des ganzen Dachs und die Punkte, an denen Grate auf den First treffen */
+function firstLinien(p) {
+  if (['flach', 'pult', 'ohne'].includes(p.roof.type)) return { L: [], K: [] };
+  const D = dachHoehe(p), frei = q => D(q[0], q[2]) <= q[1] + 0.015, alle = []; jeDachteil(p, () => alle.push(...dachKanten(p)));
+  const L = alle.flatMap(m => stabStuecke({ a: m.a, b: m.b }, frei)).flatMap(m => knickStuecke(p, [m.a, m.b], -1)).map(Q => ({ a: Q[0], b: Q[Q.length - 1] })), K = [];
+  for (const m of alle) if (!m.first && frei(m.b) && L.some(x => dist3({ a: x.b, b: m.b }) < 0.1) && !K.some(q => dist3({ a: q, b: m.b }) < 0.05)) K.push(m.b);
+  return { L, K };
+}
+/** Eine Reihe gewölbter Ziegel von a (unten) nach b, jeder liegt über dem vorigen. hang = Gefälle links und rechts */
+function ziegelReihe(arr, a, b, col, { r = 0.125, laenge = 0.38, stufe = 0.02, hang = [0.6, 0.6] } = {}) {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), e = d.map(v => v / l), hl = Math.hypot(e[0], e[2]) || 1, n = [-e[2] / hl, 0, e[0] / hl], u = v3.kreuz(e, n).map(v => v * (e[0] * n[2] - e[2] * n[0] > 0 ? -1 : 1)), auf = u[1] < 0 ? u.map(v => -v) : u;
+  const z = Math.max(1, Math.round(l / laenge)), N = 8, put = (q, m, c) => arr.push(q[0], q[1], q[2], c[0], c[1], c[2], m[0], m[1], m[2], c[3] || 0);
+  const bogen = (s, r) => { const P = []; for (let i = -1; i <= N + 1; i++) { const w = clamp(i, 0, N) / N * Math.PI, x = Math.cos(w) * r, y = i < 0 || i > N ? -r * hang[i < 0 ? 0 : 1] - 0.05 : Math.sin(w) * r * 0.85 - r * 0.35; P.push({ q: [0, 1, 2].map(k => a[k] + e[k] * s + n[k] * x + auf[k] * y), m: [0, 1, 2].map(k => n[k] * Math.cos(w) + auf[k] * Math.sin(w)) }); } return P; };
+  for (let i = 0; i < z; i++) {
+    const s0 = l * i / z, s1 = Math.min(l, l * (i + 1) / z + 0.03), A = bogen(s0, r), B = bogen(s1, r - stufe), f = 0.94 + 0.06 * (i % 3), c = [col[0] * f, col[1] * f, col[2] * f, col[3] || 0], dunkel = [c[0] * 0.72, c[1] * 0.72, c[2] * 0.72, 0];
+    for (let j = 0; j < A.length - 1; j++) for (const [x, m] of [[A[j], 0], [A[j + 1], 0], [B[j + 1], 0], [A[j], 0], [B[j + 1], 0], [B[j], 0]]) put(x.q, x.m, c);
+    const deckel = (Q, m) => { for (let j = 1; j < Q.length - 1; j++) for (const x of [Q[0], Q[j], Q[j + 1]]) put(x.q, m, dunkel); };
+    deckel(A, e.map(v => -v)); if (i === z - 1) deckel(B, e);
+  }
+}
+/** Halbrunde Kappe, wo sich Grate und First treffen */
+function walmKappe(arr, q, r, col) {
+  const P = (i, j) => { const a = i / 14 * Math.PI * 2, b = j / 5 * Math.PI / 2, m = [Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)]; return { q: [q[0] + m[0] * r, q[1] - r * 0.45 + m[1] * r, q[2] + m[2] * r], m }; };
+  for (let i = 0; i < 14; i++) for (let j = -1; j < 5; j++) { const [a, b, c, d] = j < 0 ? [P(i, 0), P(i + 1, 0), P(i + 1, 0), P(i, 0)] : [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; if (j < 0) for (const x of [a, b]) x.q = [x.q[0], x.q[1] - r * 1.4, x.q[2]]; for (const x of [a, b, c, a, c, d]) arr.push(...x.q, col[0], col[1], col[2], ...x.m, 0); }
+}
+/** Ziegel auf First und Graten. y = Höhe der Traufe */
+function firstMesh(p, y, arr) {
+  const { L, K } = firstLinien(p); if (!L.length) return;
+  const st = styleOf(p), reet = p.roof.cover === 'reet', blech = p.roof.cover === 'metall', col = rgb(st ? st.top : ZIEGELROT).map(v => v * (reet ? 0.8 : 0.92)), D = dachHoehe(p), hoch = q => [q[0], q[1] + y, q[2]];
+  const art = reet ? { r: 0.2, laenge: 99, stufe: 0 } : blech ? { r: 0.08, laenge: 99, stufe: 0 } : {};
+  for (const { a, b } of L) {
+    const m = [0, 1, 2].map(i => (a[i] + b[i]) / 2), l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, n = [-(b[2] - a[2]) / l * 0.1, (b[0] - a[0]) / l * 0.1], hang = [1, -1].map(s => clamp((m[1] - D(m[0] + s * n[0], m[2] + s * n[1])) / 0.1, 0, 2.5));
+    ziegelReihe(arr, hoch(a), hoch(b), col, { ...art, hang });
+  }
+  for (const q of K) walmKappe(arr, hoch(q), (art.r || 0.125) + 0.035, col);
+}
 
 /* =========================================================
    Kunden und Projekte (nur Pro): Projekte je Kunde, Nummer, Bauort, Status, Suche, „Speichern unter“ und Projektdateien
