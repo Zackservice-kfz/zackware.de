@@ -138,7 +138,7 @@ svg.bauz{display:block;max-width:100%;height:auto;border-radius:6px}
 /* ZackGrundriss – eine Datei, offline, ohne Abo. © 2026 Michael Gieser – Osteel */
 const IS_DEMO = !!window.__ZG_DEMO__;
 const APPNAME = 'ZackGrundriss';
-const VERSION = '1.21';
+const VERSION = '1.22';
 const DB_NAME = 'zackgrundriss' + (IS_DEMO ? '-demo' : '');
 const LS_PREFIX = 'zgr' + (IS_DEMO ? 'd' : '') + '_';
 
@@ -692,7 +692,7 @@ function buildMesh(p = proj()) {
     for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; quad(arr, [a.x, y0, a.y], [b.x, y0, b.y], [b.x, y1, b.y], [a.x, y1, a.y], col); }
     for (const t of triangulate(P)) { tri(arr, ...t.map(q => [q.x, y1, q.y]), col); tri(arr, ...t.map(q => [q.x, y0, q.y]), col); }
   };
-  let base = 0;
+  let base = 0, dgDa = false;
   /* gewähltes Stockwerk: das Haus bis dorthin, oben offen (im Rundgang nur das Stockwerk selbst) */
   const floors = cam.all ? [...p.floors] : cam.walk ? [geschossNr(p, floorIx)] : p.floors.slice(0, floorIx + 1);
   /* Keller: allein, im offenen Haus unter dem Erdgeschoss oder mit „Keller zeigen“ ohne Erdreich */
@@ -704,8 +704,10 @@ function buildMesh(p = proj()) {
   floors.forEach((f, fi) => {
     const top = fi === floors.length - 1;
     /* Ausgebautes Dachgeschoss: unter dem Dach steht nur der Kniestock */
-    const knee = !!f.attic && top && cam.roof && cam.all && !cam.cut && !['flach', 'ohne', 'pult'].includes(p.roof.type), H = cam.cut && top ? 1.15 : knee ? KNEE : f.height;
+    const knee = !!f.attic && top && cam.roof && cam.all && !cam.cut && !cam.walk && !['flach', 'ohne', 'pult'].includes(p.roof.type), H = cam.cut && top ? 1.15 : knee ? KNEE : f.height;
     const decke = top ? (cam.all && !cam.cut && !unterDach(p, f) ? DECKE : 0) : DECKE;   // ganz oben offen nur bei Stockwerk-Auswahl und Puppenhaus
+    /* ohne Dach, im Puppenhaus, bei Stockwerk-Auswahl und im Rundgang: Wände folgen der Dachschräge */
+    const DG = !knee && f === p.floors[p.floors.length - 1] && unterDach(p, f) ? dachOffen(p, f) : null; if (DG) dgDa = true;
     const loch = treppenLoecher(floors[fi - 1] || (f === p.floors[0] ? K : null));   // Öffnung über der Treppe von unten
     for (const r of findRooms(f)) {
       const col = rgb({ Parkett: '#b98d5f', Laminat: '#c29d6e', Fliese: '#c3c8cc', Vinyl: '#a9a39a', Teppich: '#8d8f9e', Estrich: '#a5a7a6' }[r.mat] || '#b98d5f');
@@ -728,10 +730,11 @@ function buildMesh(p = proj()) {
       };
       if (knee && cam.stuhl && rohbauWand(p, f, w, base, solid, quad, col)) continue;
       if (knee) { if (w.t > 0.2 && isOuter(f, w)) piece(-e0, L + e1, 0, H); continue; }
+      if (DG) wandBisOben(w, s => Math.min(H, DG.hoch(w, s)), DG.ops.filter(o => o.wall === w.id).map(o => ({ a: o.pos - o.w / 2, b: o.pos + o.w / 2, y0: o.sill, y1: o.sill + o.h })), -e0, L + e1, base, solid, quad, col);
       let s = -e0;
-      for (const o of f.openings.filter(o => o.wall === w.id).sort((a, b) => a.pos - b.pos)) {
+      for (const o of (DG ? DG.ops : f.openings).filter(o => o.wall === w.id).sort((a, b) => a.pos - b.pos)) {
         const a = o.pos - o.w / 2, b = o.pos + o.w / 2, head = o.sill + o.h;
-        piece(s, a, 0, f.height); piece(a, b, 0, o.sill); piece(a, b, head, f.height);
+        if (!DG) { piece(s, a, 0, f.height); piece(a, b, 0, o.sill); piece(a, b, head, f.height); }
         const frame = rgb('#f5f5f2');
         if (o.type === 'window') {
           const off = w.t > 0.2 && isOuter(f, w) ? outside(f, w) * (w.t / 2 - 0.075) : 0, F = 0.08;
@@ -741,16 +744,17 @@ function buildMesh(p = proj()) {
         if (o.preset === 'haustuer' && !cam.walk) { piece(a + 0.04, b - 0.04, 0.02, head - 0.04, tx('#2f5560', 3), 0.09); piece(a, a + 0.07, 0, head, frame, w.t * 0.5); piece(b - 0.07, b, 0, head, frame, w.t * 0.5); piece(a, b, head - 0.07, head, frame, w.t * 0.5); }
         else if (o.type === 'door') {
           const G = doorGeo(f, o), u = { x: G.open.x - G.h.x, y: G.open.y - G.h.y }, l = Math.hypot(u.x, u.y) || 1, n = { x: -u.y / l * 0.022, y: u.x / l * 0.022 };
-          prism(solid, [{ x: G.h.x + n.x, y: G.h.y + n.y }, { x: G.open.x + n.x, y: G.open.y + n.y }, { x: G.open.x - n.x, y: G.open.y - n.y }, { x: G.h.x - n.x, y: G.h.y - n.y }], base + 0.02, base + Math.min(head, H), tx(o.preset === 'haustuer' ? '#3f5f6b' : '#c9a57b', 3));
+          prism(solid, [{ x: G.h.x + n.x, y: G.h.y + n.y }, { x: G.open.x + n.x, y: G.open.y + n.y }, { x: G.open.x - n.x, y: G.open.y - n.y }, { x: G.h.x - n.x, y: G.h.y - n.y }], base + 0.02, base + Math.min(head, H, DG ? DG.licht(G.open) : H), tx(o.preset === 'haustuer' ? '#3f5f6b' : '#c9a57b', 3));
         }
         s = b;
       }
-      piece(s, L + e1, 0, f.height);
+      if (!DG) piece(s, L + e1, 0, f.height);
       /* Deckenrand außen schließen, damit zwischen den Geschossen keine Fuge bleibt */
       if (decke && w.t > 0.2 && isOuter(f, w)) { const a = wallPoint(w, -e0), b = wallPoint(w, L + e1), n = { x: -d.y * w.t / 2, y: d.x * w.t / 2 }; prism(solid, [{ x: a.x + n.x, y: a.y + n.y }, { x: b.x + n.x, y: b.y + n.y }, { x: b.x - n.x, y: b.y - n.y }, { x: a.x - n.x, y: a.y - n.y }], base + f.height, base + f.height + 0.25, col); }
     }
     if (f.keller) schachtMesh(f, base, solid, prism, base + f.height + DECKE);
-    if (!cam.walk && !f.keller) facadeDeco(p, f, base, f === p.floors[0], solid, prism, H, knee);
+    if (!cam.walk && !f.keller) facadeDeco(p, f, base, f === p.floors[0], solid, prism, H, knee, DG && DG.ops);
+    if (DG && !cam.cut) schraegenMesh(p, f, DG, base, solid, glass, tri, quad);
     if (!knee) for (const it of f.items) drawItem3d(it, base, f, solid, glass, prism);
     if (!knee && fi) for (const it of floors[fi - 1].items.filter(t => t.type === 'stair' && !f.items.some(x => x.type === 'stair' && inPoly(t, itemPts(x))))) treppeAbsturz(it, base, solid, prism);
     base += (knee ? H : f.height) + 0.25;
@@ -759,7 +763,7 @@ function buildMesh(p = proj()) {
   if (erdeWeg || nurKeller) { for (const r of findRooms(K)) { const u = nurKeller && cam.walk ? 0 : -kellerTiefe(p); prism(solid, r.axis, u - PLATTE_D, u - 0.005, rgb('#a9a8a3')); } }
   if (K && !floors.includes(K)) schachtMesh(K, -kellerTiefe(p), solid, prism, 0);
   if (cam.roof && cam.all && !cam.cut) unterDaecherMesh(p, solid, quad);
-  if (cam.roof && cam.all && p.roof.type !== 'ohne' && !cam.cut) { const wallTop = base - 0.25 + (unterDach(p, floors[floors.length - 1]) ? 0 : DECKE), eave = wallTop - eaveDrop(p); if (cam.stuhl) trussMesh(p, eave, solid, quad); else { roofMesh(p, eave, solid, tri, quad); if ((p.extras || []).includes('giebel')) giebelMesh(p, eave, solid, tri, quad, glass); dormerMesh(p, eave, solid, glass, tri, quad); dachfensterMesh(p, eave, solid, quad); if (floors.length && floors[floors.length - 1].attic) gableWindows(p, wallTop, solid, glass, quad); roofDeco(p, eave, solid, prism, quad); } }
+  if (cam.roof && cam.all && p.roof.type !== 'ohne' && !cam.cut && !(cam.walk && dgDa)) { const wallTop = base - 0.25 + (unterDach(p, floors[floors.length - 1]) ? 0 : DECKE), eave = wallTop - eaveDrop(p); if (cam.stuhl) trussMesh(p, eave, solid, quad); else { roofMesh(p, eave, solid, tri, quad); if ((p.extras || []).includes('giebel')) giebelMesh(p, eave, solid, tri, quad, glass); dormerMesh(p, eave, solid, glass, tri, quad); dachfensterMesh(p, eave, solid, quad); if (floors.length && floors[floors.length - 1].attic) gableWindows(p, wallTop, solid, glass, quad); roofDeco(p, eave, solid, prism, quad); } }
   if (p.site && !erdeWeg && !nurKeller) {
     const flat = (P, y, col) => { const c = typeof col === 'string' ? rgb(col) : col; for (const t of y < 0 ? ohneLoecher(triangulate(P), deckel) : triangulate(P)) tri(solid, ...t.map(q => [q.x, y, q.y]), c); };
     flat(p.site.poly, -0.02, tx('#86b45c', 5));
@@ -3800,7 +3804,7 @@ function treeMesh(o, solid, prism) {
   }
 }
 /** Sockel, Fensterbänke, Stürze, Sprossen und Eingang an den Außenwänden eines Geschosses */
-function facadeDeco(p, f, base, groundFloor, solid, prism, H, knee) {
+function facadeDeco(p, f, base, groundFloor, solid, prism, H, knee, offen) {
   const rooms = findRooms(f), st = styleOf(p), wallHex = st ? st.wall : '#d9d4ca', mat = wallMat(p, wallHex), white = tx('#f4f3ef', 0);
   const sprossen = ['ostfriesen', 'friesen', 'land', 'schwede', 'gulfhof'].includes(p.style), shade = k => { const c = rgb(wallHex).map(v => v * k); c.push(mat); return c; };
   for (const w of visibleWalls(f)) {
@@ -3811,7 +3815,7 @@ function facadeDeco(p, f, base, groundFloor, solid, prism, H, knee) {
     /* Kasten auf der Außenseite: von s0 bis s1 an der Wand, von o0 bis o1 nach außen */
     const box = (s0, s1, y0, y1, o0, o1, col) => { if (y0 >= H) return; const a = wallPoint(w, s0), b = wallPoint(w, s1), q = (pt, o) => ({ x: pt.x + n.x * side * (w.t / 2 + o), y: pt.y + n.y * side * (w.t / 2 + o) }); prism(solid, [q(a, o0), q(b, o0), q(b, o1), q(a, o1)], base + y0, base + Math.min(y1, H), col); };
     /* im Dachgeschoss steht nur der Kniestock – dort keine Fensterbänke in der Luft */
-    const ops = knee ? [] : f.openings.filter(o => o.wall === w.id).sort((a, b) => a.pos - b.pos);
+    const ops = knee ? [] : (offen || f.openings).filter(o => o.wall === w.id).sort((a, b) => a.pos - b.pos);
     if (groundFloor) { let s = -w.t / 2; for (const o of ops.filter(o => o.sill < 0.35)) { if (o.pos - o.w / 2 > s) box(s, o.pos - o.w / 2, 0, 0.32, 0, 0.025, shade(0.62)); s = o.pos + o.w / 2; } box(s, L + w.t / 2, 0, 0.32, 0, 0.025, shade(0.62)); }
     for (const o of ops) {
       const a = o.pos - o.w / 2, b = o.pos + o.w / 2, head = o.sill + o.h;
@@ -7213,19 +7217,68 @@ function rohbauWand(p, f, w, base, solid, quad, col) {
   const T = trussMembers(p), sp = T ? T.sec[1] * 1.6 : 0.3, n = { x: -d.y * w.t / 2, y: d.x * w.t / 2 }, t2 = aussen ? w.t / 2 : 0, unten = E.L[E.L.length - 1].base;
   const hoch = s => { const q = wallPoint(w, s); return aussen ? E.eave + D(q.x, q.y) - sp + (T ? T.lift || 0 : 0) - unten : Math.min(...[-1, 0, 1].map(k => R(q.x + n.x * k, q.y + n.y * k).h)); };   /* dicke Wände: die Seite zur Traufe zählt */
   const O = wandOeffnungen(f).filter(o => o.wall === w.id).map(o => ({ a: o.pos - o.w / 2, b: o.pos + o.w / 2, y0: o.sill, y1: o.sill + o.h }));
+  wandBisOben(w, hoch, O, -t2, L + t2, base, solid, quad, col); return true;
+}
+/** Wand von s0 bis s1 mit Öffnungen O, deren Oberkante der Funktion hoch(s) folgt */
+function wandBisOben(w, hoch, O, s0, s1, base, solid, quad, col) {
+  const d = wallDir(w), L = wallLen(w), n = { x: -d.y * w.t / 2, y: d.x * w.t / 2 };
   const stueck = (a, b, u, o) => {
-    if (b - a < 0.005) return; const ya = Math.max(u, o ? Math.min(o, hoch(a)) : hoch(a)), yb = Math.max(u, o ? Math.min(o, hoch(b)) : hoch(b)); if (ya - u < 0.01 && yb - u < 0.01) return;
+    if (b - a < 0.0005) return; const ya = Math.max(u, o ? Math.min(o, hoch(a)) : hoch(a)), yb = Math.max(u, o ? Math.min(o, hoch(b)) : hoch(b)); if (ya - u < 0.01 && yb - u < 0.01) return;
     const A = wallPoint(w, a), B = wallPoint(w, b), P = (q, k, y) => [q.x + n.x * k, base + y, q.y + n.y * k];
     for (const k of [-1, 1]) quad(solid, P(A, k, u), P(B, k, u), P(B, k, yb), P(A, k, ya), col);
     quad(solid, P(A, -1, ya), P(B, -1, yb), P(B, 1, yb), P(A, 1, ya), col); quad(solid, P(A, -1, u), P(B, -1, u), P(B, 1, u), P(A, 1, u), col);
     quad(solid, P(A, -1, u), P(A, 1, u), P(A, 1, ya), P(A, -1, ya), col); quad(solid, P(B, -1, u), P(B, 1, u), P(B, 1, yb), P(B, -1, yb), col);
   };
-  const X = [-t2, L + t2, ...O.flatMap(o => [o.a, o.b])]; for (let s = 0; s < L; s += 0.3) X.push(s); X.push(L / 2); X.sort((a, b) => a - b);
+  const X = [s0, s1, ...O.flatMap(o => [o.a, o.b])]; for (let s = 0; s < L; s += 0.3) X.push(s); X.push(L / 2); X.sort((a, b) => a - b);
   /* wo die Oberkante knickt oder springt (Kehle, Gaube), genau dort teilen */
   const fein = (a, b, n) => { const m = (a + b) / 2; if (n && b - a > 0.004 && [0.25, 0.5, 0.75].some(t => Math.abs(hoch(a + (b - a) * t) - hoch(a) - (hoch(b) - hoch(a)) * t) > 0.02)) { X.push(m); fein(a, m, n - 1); fein(m, b, n - 1); } };
   for (let i = X.length - 1; i > 0; i--) fein(X[i - 1], X[i], 7); X.sort((a, b) => a - b);
   for (let i = 1; i < X.length; i++) { const a = X[i - 1], b = X[i], m = (a + b) / 2, o = O.find(o => m > o.a && m < o.b); if (!o) stueck(a, b, 0); else { stueck(a, b, 0, o.y0); stueck(a, b, o.y1); } }
-  return true;
+}
+/** Dachgeschoss ohne Dach im 3D: hoch(Wand, s) = Oberkante über dem Boden, licht = Kopfhöhe, ops = Öffnungen, die wirklich in der Wand sitzen */
+function dachOffen(p, f) {
+  const E = levels(p), lv = E.L[E.L.length - 1], K = kopfhoehe(p), D = dachHoehe(p), GM = giebelMasse(p), art = new Map(f.walls.map(w => [w.id, !isOuter(f, w) ? 'innen' : traufWand(p, w) ? 'traufe' : 'giebel']));
+  const max = f.height, licht = q => K(q.x, q.y);
+  /* Dachschräge ohne Begrenzung durch die Zimmerdecke */
+  const roh = q => { const h = licht(q); return h < max - 0.001 ? h : Math.max(max, E.eave + Math.max(D(q.x, q.y), giebelHoehe(GM, q.x, q.y)) - DACH_AUFBAU - lv.base); };
+  const hoch = (w, s) => {
+    const q = wallPoint(w, s), d = wallDir(w), a = art.get(w.id), dach = k => D(q.x - d.y * w.t / 2 * k, q.y + d.x * w.t / 2 * k);
+    if (a === 'innen') return Math.max(0, Math.min(...[-1, 0, 1].map(k => licht({ x: q.x - d.y * w.t / 2 * k, y: q.y + d.x * w.t / 2 * k }))));
+    return Math.min(max, a === 'traufe' ? Math.max(KNEE, GM ? E.eave + giebelHoehe(GM, q.x, q.y) - lv.base : 0) : E.eave + Math.min(dach(-1), dach(0), dach(1)) - lv.base);
+  };
+  const ops = f.openings.filter(o => !istDachfenster(f, o, p)).map(o => {
+    const w = f.walls.find(w => w.id === o.wall); if (!w || o.type !== 'window') return o;
+    const h = Math.min(o.h, Math.min(hoch(w, o.pos - o.w / 2), hoch(w, o.pos + o.w / 2)) - (art.get(w.id) === 'giebel' ? DACH_AUFBAU : 0.1) - o.sill); return h === o.h ? o : h > 0.4 ? { ...o, h } : null;
+  }).filter(Boolean);
+  return { hoch, licht, roh, ops, max, traufen: visibleWalls(f).filter(w => art.get(w.id) === 'traufe') };
+}
+/** Dachschrägen über den Räumen mit ihren Dachfenstern: von außen durchsichtig, im Rundgang fest (mit Dach samt Zimmerdecke) */
+function schraegenMesh(p, f, DG, base, solid, glass, tri, quad) {
+  const innen = cam.walk, zu = innen && cam.roof && cam.all, R = 0.25, V = q => [q.x, base + Math.min(DG.max, DG.licht(q)), q.y], weiss = rgb('#f1efe9'), F = dachfenster(p).filter(F => F.f === f || F.f.id === f.id);
+  const loch = F.map(({ ecken: E }) => ({ x0: Math.min(...E.map(q => q.x)), x1: Math.max(...E.map(q => q.x)), y0: Math.min(...E.map(q => q.y)), y1: Math.max(...E.map(q => q.y)) }));
+  /* Teil eines Dreiecks, in dem wert(q) ≤ 0 ist */
+  const teil = (P, wert) => P.flatMap((a, i) => { const b = P[(i + 1) % P.length], x = wert(a), y = wert(b), t = x / (x - y); return [...(x <= 0 ? [a] : []), ...((x < 0 && y > 0) || (x > 0 && y < 0) ? [{ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }] : [])]; });
+  const flaeche = (P, w, brett) => {
+    let T = ohneLoecher(triangulate(P), brett ? [] : loch);
+    for (const k of ['x', 'y']) { const c = P.map(q => q[k]), a = Math.min(...c), e = Math.max(...c); for (let g = a + R; g < e; g += R) T = T.flatMap(t => t.every(q => q[k] <= g) || t.every(q => q[k] >= g) ? [t] : [1, -1].flatMap(v => { const Q = teil(t, q => (q[k] - g) * v); return Q.slice(2).map((c, i) => [Q[0], Q[i + 1], c]); })); }
+    const malen = (Q, hoehe) => { for (let i = 1; i < Q.length - 1; i++) tri(innen ? solid : glass, ...[Q[0], Q[i], Q[i + 1]].map(hoehe), weiss); };
+    for (let t of T) {
+      let o = 0; if (w) { o = DG.hoch(w, wallProj({ x: (t[0].x + t[1].x + t[2].x) / 3, y: (t[0].y + t[1].y + t[2].y) / 3 }, w).s); t = teil(t, q => o - DG.roh(q)); }   /* nur was über die Wandkrone ragt */
+      if (brett) { malen(t, q => [q.x, base + o, q.y]); continue; }
+      malen(teil(t, q => DG.roh(q) - DG.max), V); if (zu) malen(teil(t, q => DG.max - DG.roh(q)), q => [q.x, base + DG.max, q.y]);
+    }
+  };
+  for (const r of findRooms(f)) if (r.type !== 'balkon') flaeche(r.poly);
+  /* über der Kniestockwand läuft die Schräge bis auf die Wandkrone; beim steilen Mansarddach ein Stück davor, dort liegt unten ein Brett */
+  for (const w of DG.traufen) {
+    const d = wallDir(w), a = outside(f, w), A = wallPoint(w, 0), B = wallPoint(w, wallLen(w)), P = (q, k) => ({ x: q.x - d.y * a * k, y: q.y + d.x * a * k }), h = w.t / 2;
+    const vorn = [P(A, h), P(B, h), P(B, h + 0.7), P(A, h + 0.7)]; flaeche([P(A, -h), P(B, -h), P(B, h), P(A, h)], w); flaeche(vorn, w); flaeche(vorn, w, true);
+  }
+  for (const { ecken: E } of F) {
+    const m = { x: (E[0].x + E[2].x) / 2, y: (E[0].y + E[2].y) / 2 }, I = E.map(q => ({ x: q.x + (m.x - q.x) * 0.14, y: q.y + (m.y - q.y) * 0.12 }));
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(solid, V(E[i]), V(E[j]), V(I[j]), V(I[i]), rgb('#4a4f55')); }
+    quad(glass, ...I.map(V), rgb('#8fc4e0'));
+  }
 }
 
 /* =========================================================
