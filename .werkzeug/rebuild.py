@@ -225,7 +225,7 @@ FAQ = [('Brauche ich Internet?', 'Nein. Die Apps laufen komplett auf deinem Ger�
        ('Wo liegen meine Daten?', 'Nur auf deinem PC, Tablet oder Handy. Es gibt keine Cloud und keinen fremden Server. Mit einem Klick machst du eine Sicherung auf den USB-Stick.'),
        ('Läuft das auf meinem Computer?', 'Ja – unter Windows als richtiges Programm, sonst in jedem aktuellen Browser (Chrome, Edge, Firefox, Safari). Auch auf dem Mac, dem Tablet und dem Handy.'),
        ('Was passiert bei neuen Vorschriften?', 'Neue Funktionen und Anpassungen gibt es mit dem freiwilligen Update-Paket. Deine App läuft aber auch ohne Update weiter – sie gehört dir.'),
-       ('Kann ich vorher testen?', 'Ja. Bei jeder App findest du eine kostenlose Demo mit Beispieldaten. Einfach anklicken und ausprobieren – im Browser, ohne Anmeldung.'),
+       ('Kann ich vorher testen?', 'Ja. Bei fast jeder App findest du eine kostenlose Demo mit Beispieldaten, im Browser und ohne Anmeldung. ZackGrundriss und ZackGrundriss Pro testest du 14 Tage kostenlos als Windows-Programm.'),
        ('Meine Branche fehlt – was nun?', 'Sprich mich an. Ich baue dir die passende App – oder passe eine bestehende für dich an.'),
        ('Mehrere PCs im Betrieb?', 'Bei den Apps mit Netz-Funktion (z. B. ZackBüro, ZackService Kfz, ZackElektro) kostet das nichts extra: Eine Lizenz gilt für den ganzen Betrieb. Ein PC mit dem Windows-Programm ist der Haupt-PC, alle anderen PCs, Tablets und Handys im eigenen Netz öffnen ihn im Browser. Ohne Cloud.'),
        ('Mehrere Apps?', 'Für zwei oder mehr Apps mache ich dir gern einen fairen Paketpreis.')]
