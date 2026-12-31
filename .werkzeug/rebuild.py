@@ -21,7 +21,7 @@ WORLDS = [
   ('vermieten', 'Vermieten & Gäste', 'Für Vermieter und Gastgeber', 'Mieter, Gäste, Buchungen, Kaution und Nebenkosten – ohne Zettelwirtschaft.', '#0E8C7E', '#38C9B2', 'house',
    ['zackmiete', 'zackmiete-pro', 'fewoverwaltung-pro', 'zackgast', 'zackgast-pro']),
   ('energie', 'Haus & Energie', 'Für Bauherren, Hausbesitzer und Energieberater', 'Haus planen in 2D und 3D. Sanieren mit Plan: die richtige Reihenfolge, ehrliche Kosten, KfW- und BAFA-Förderung mit allen Fristen – und Handwerker-Angebote, die man vergleichen kann.', '#4C3FA0', '#FFC233', 'bolt',
-   ['zackgrundriss', 'zackhaus', 'zackhaus-pro']),
+   ['zackgrundriss', 'zackgrundriss-pro', 'zackhaus', 'zackhaus-pro']),
   ('pflege', 'Pflege & Familie', 'Für Familien und Betreuungsdienste', 'Pflege zu Hause, Alltagsbegleitung und Vorsorge: Leistungen der Pflegekasse im Blick, Pflegetagebuch, Einsätze mit Abrechnung – und der verschlüsselte Notfall-Ordner für die Familie.', '#B4436C', '#FF8FB1', 'heart',
    ['zackpflege', 'zackpflege-pro', 'zacknotfall']),
   ('natur', 'Tiere & Natur', 'Für draußen – auch ohne Netz', 'Hof, Pferde, Hunde- und Katzenzucht, Revier und Bienen: alles dokumentiert, direkt am Stall, an der Wurfkiste, im Wald oder am Bienenstand.', '#4F7A1F', '#9CCB3B', 'leaf',
@@ -215,7 +215,7 @@ BON_ZW = (f'<div class="bon zw" data-tilt><div class="bon-h">{LOGO}<b>ZACKWARE</
 
 # Apps mit Netz-Funktion (mehrere PCs im eigenen Netz, ohne Aufpreis) – nur Apps, die es wirklich können
 NETZ = ['zackservice-kfz', 'zackbuero', 'zackservice', 'zackelektro', 'hausmeister-pro', 'zackhandel', 'zackvertrieb', 'zackplan',
-        'zackwerkstatt-it', 'zackamt', 'zackeu', 'zackhaus-pro', 'zackmiete-pro', 'zackpflege-pro', 'reitstall-pro', 'fewoverwaltung-pro', 'zackprojekt-pro', 'zackanwalt', 'zackbetreuer', 'zackgutachter', 'zackqm', 'zackbestatter', 'zackgast-pro', 'zackpyro']
+        'zackwerkstatt-it', 'zackamt', 'zackeu', 'zackhaus-pro', 'zackmiete-pro', 'zackpflege-pro', 'reitstall-pro', 'fewoverwaltung-pro', 'zackprojekt-pro', 'zackanwalt', 'zackbetreuer', 'zackgutachter', 'zackqm', 'zackbestatter', 'zackgast-pro', 'zackpyro', 'zackgrundriss-pro']
 NETZ_SVG = ('<svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
             '<rect x="62" y="6" width="96" height="42" rx="5"/><path d="M98 58h24M110 48v10"/>'
             '<rect x="8" y="76" width="44" height="30" rx="4"/><rect x="88" y="76" width="44" height="30" rx="4"/><rect x="168" y="76" width="44" height="30" rx="4"/>'
@@ -627,7 +627,7 @@ def bestellen():
 <div class="otools"><label class="osrch">{I("search")}<input id="oq" type="search" placeholder="Suchen, z. B. Rechnung, Pferd, Verein …" aria-label="Apps suchen"></label><div class="owcs">{wsel}</div></div>
 <div class="picks">{picks}</div><p class="dim" id="onone" hidden>Keine App gefunden. Deine Branche fehlt? Schreib es unten in die Nachricht – ich baue dir die passende App.</p></section>
 <section class="ost" id="s3"><h2><i>3</i> <span class="only-k">Wie willst du sie bekommen?</span><span class="only-t">Wo willst du testen?</span></h2>
-<div class="only-k opts"><label class="opt"><input type="checkbox" checked disabled><span><b>Download per E-Mail</b><small>App, Windows-Programm (außer ZackGast), Handy-App (nicht bei ZackGrundriss), Anleitung und Schlüssel – immer dabei</small></span></label>
+<div class="only-k opts"><label class="opt"><input type="checkbox" checked disabled><span><b>Download per E-Mail</b><small>App, Windows-Programm (außer ZackGast), Handy-App (nicht bei ZackGrundriss und ZackGrundriss Pro), Anleitung und Schlüssel – immer dabei</small></span></label>
 <label class="opt"><input type="checkbox" id="ostick"><span><b>Zusätzlich auf USB-Stick per Post</b><small>Alles fertig drauf, auch zum Arbeiten direkt vom Stick</small></span></label>
 <label class="opt"><input type="checkbox" id="oupd"><span><b>Update-Paket dazu</b><small>Neue Funktionen und Anpassungen an neue Vorschriften – freiwillig</small></span></label></div>
 <div class="only-t opts chipsel">{"".join(f'<label class="opt sm"><input type="checkbox" name="geraet" value="{x}"><span><b>{x}</b></span></label>' for x in ["Windows-PC", "Mac", "Tablet", "Handy"])}</div></section>
